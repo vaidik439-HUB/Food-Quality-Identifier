@@ -1,0 +1,6 @@
+{
+  "name": "BioVeritas Food Intelligence",
+  "description": "Clinical-grade produce freshness diagnostics, microbial spoilage screening, and smart pantry shelf-life tracking.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

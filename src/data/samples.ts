@@ -1,0 +1,225 @@
+import type { PantryItem } from '../types/bioveritas';
+
+export const SAMPLE_SPECIMENS: PantryItem[] = [
+  {
+    id: 'specimen-avocado-01',
+    imageUrl: '/src/assets/images/sample_fresh_avocado_1795155816625.jpg',
+    scannedAt: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
+    storageCondition: 'Countertop (21°C)',
+    status: 'active',
+    isLiveAiScan: false,
+    estimatedWeightKg: 0.36,
+    estimatedValueUsd: 3.8,
+    checkIns: [
+      {
+        timestamp: new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString(),
+        freshnessScore: 98,
+        note: 'Firm whole avocado checked right after buying.',
+      },
+      {
+        timestamp: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
+        freshnessScore: 94,
+        note: 'Cut in half at peak ripeness; bright green inside.',
+      },
+    ],
+    diagnostic: {
+      itemName: 'Avocado',
+      category: 'Fruit & Veg',
+      freshnessScore: 94,
+      verdict: 'Peak Freshness',
+      verdictAction: 'Safe to Eat',
+      confidence: 98.4,
+      shelfLifeEstimate: '4–5 days in the fridge once cut',
+      nutritionalRetention: '97% healthy fats & vitamins still fresh',
+      microbialRisk: 'Low',
+      microbialSummary: 'Looks completely clean with no mold, rot, or dark spots.',
+      surfaceTextureScore: 95,
+      surfaceTextureNote: 'Smooth, creamy inside with a firm outer skin.',
+      browningIndexScore: 96,
+      browningIndexNote: 'Bright green color with almost no brown spots.',
+      moistureLevelScore: 91,
+      moistureLevelNote: 'Naturally moist, not dry or watery.',
+      spoilageFlags: [],
+      storageRecommendation:
+        'Eat the cut half soon, or rub a little lemon juice on it, wrap it tightly, and put it in the fridge.',
+      degradationCurve: [
+        { day: 0, optimalScore: 94, ambientScore: 94 },
+        { day: 1, optimalScore: 91, ambientScore: 84 },
+        { day: 2, optimalScore: 87, ambientScore: 68 },
+        { day: 3, optimalScore: 81, ambientScore: 49 },
+        { day: 5, optimalScore: 69, ambientScore: 22 },
+        { day: 7, optimalScore: 54, ambientScore: 10 },
+      ],
+    },
+  },
+  {
+    id: 'specimen-strawberries-02',
+    imageUrl: '/src/assets/images/sample_aging_strawberries_1795155816532.jpg',
+    scannedAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
+    storageCondition: 'Refrigerated (4°C)',
+    status: 'active',
+    isLiveAiScan: false,
+    estimatedWeightKg: 0.45,
+    estimatedValueUsd: 5.5,
+    checkIns: [
+      {
+        timestamp: new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString(),
+        freshnessScore: 93,
+        note: 'First check: firm red berries and bright green tops.',
+      },
+      {
+        timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+        freshnessScore: 80,
+        note: 'A few berries at the bottom feel a little soft.',
+      },
+      {
+        timestamp: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
+        freshnessScore: 68,
+        note: 'Eat soon — green tops are drying out.',
+      },
+    ],
+    diagnostic: {
+      itemName: 'Strawberries',
+      category: 'Berries',
+      freshnessScore: 68,
+      verdict: 'Consume Soon',
+      verdictAction: 'Eat Within 1 Day',
+      confidence: 95.8,
+      shelfLifeEstimate: 'About 1 day in the fridge',
+      nutritionalRetention: '81% vitamin C still good',
+      microbialRisk: 'Moderate',
+      microbialSummary: 'Soft spots and dry green tops mean mold could start growing in 1 to 2 days.',
+      surfaceTextureScore: 64,
+      surfaceTextureNote: 'A few berries at the bottom are soft; the rest are still firm.',
+      browningIndexScore: 71,
+      browningIndexNote: 'Dark red soft spots on two berries.',
+      moistureLevelScore: 69,
+      moistureLevelNote: 'Slightly wet on the outside — wait to wash until right before eating.',
+      spoilageFlags: [
+        'Soft bruised spots on 2 berries in front',
+        'Dry green tops show they are a few days old',
+      ],
+      storageRecommendation:
+        'Take out any soft berries right away, put a dry paper towel in the box, and eat them today or tomorrow.',
+      degradationCurve: [
+        { day: 0, optimalScore: 68, ambientScore: 68 },
+        { day: 1, optimalScore: 54, ambientScore: 34 },
+        { day: 2, optimalScore: 38, ambientScore: 16 },
+        { day: 3, optimalScore: 24, ambientScore: 8 },
+        { day: 5, optimalScore: 12, ambientScore: 4 },
+        { day: 7, optimalScore: 5, ambientScore: 0 },
+      ],
+    },
+  },
+  {
+    id: 'specimen-sourdough-03',
+    imageUrl: '/src/assets/images/sample_spoiled_bread_1795155815793.jpg',
+    scannedAt: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(),
+    storageCondition: 'Countertop (21°C)',
+    status: 'active',
+    isLiveAiScan: false,
+    estimatedWeightKg: 0.65,
+    estimatedValueUsd: 6.75,
+    checkIns: [
+      {
+        timestamp: new Date(Date.now() - 96 * 60 * 60 * 1000).toISOString(),
+        freshnessScore: 91,
+        note: 'Fresh sliced bread loaf.',
+      },
+      {
+        timestamp: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(),
+        freshnessScore: 14,
+        note: 'Green and white mold spots found in the middle of the bread.',
+      },
+    ],
+    diagnostic: {
+      itemName: 'Bread Loaf',
+      category: 'Bakery',
+      freshnessScore: 14,
+      verdict: 'Spoiled / Unsafe',
+      verdictAction: 'Throw Away Safely',
+      confidence: 99.2,
+      shelfLifeEstimate: '0 days — not safe to eat',
+      nutritionalRetention: 'Spoiled by mold',
+      microbialRisk: 'High',
+      microbialSummary: 'Blue-green and white fuzzy mold spots are growing inside the bread.',
+      surfaceTextureScore: 22,
+      surfaceTextureNote: 'Hard crust and stale, dry inside.',
+      browningIndexScore: 18,
+      browningIndexNote: 'Clear green mold patches in the center.',
+      moistureLevelScore: 28,
+      moistureLevelNote: 'Trapped dampness inside the bag caused mold to grow.',
+      spoilageFlags: [
+        'Green mold spots in the center of the slice',
+        'White fuzzy mold spreading into soft holes',
+        'Cannot cut off mold on bread — roots spread deep inside',
+      ],
+      storageRecommendation:
+        'Do not cut off the moldy part and eat the rest — invisible mold roots spread deep inside soft bread. Put the whole loaf in a bag and throw it away or compost it.',
+      degradationCurve: [
+        { day: 0, optimalScore: 14, ambientScore: 14 },
+        { day: 1, optimalScore: 9, ambientScore: 6 },
+        { day: 2, optimalScore: 5, ambientScore: 2 },
+        { day: 3, optimalScore: 2, ambientScore: 0 },
+        { day: 5, optimalScore: 0, ambientScore: 0 },
+        { day: 7, optimalScore: 0, ambientScore: 0 },
+      ],
+    },
+  },
+  {
+    id: 'specimen-greens-04',
+    imageUrl: '/src/assets/images/sample_crisp_greens_1795155816225.jpg',
+    scannedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    storageCondition: 'Crisper Drawer (2°C)',
+    status: 'active',
+    isLiveAiScan: false,
+    estimatedWeightKg: 0.3,
+    estimatedValueUsd: 4.25,
+    checkIns: [
+      {
+        timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+        freshnessScore: 96,
+        note: 'Crisp, fresh green leaves.',
+      },
+    ],
+    diagnostic: {
+      itemName: 'Spinach & Kale',
+      category: 'Leafy Greens',
+      freshnessScore: 96,
+      verdict: 'Peak Freshness',
+      verdictAction: 'Safe to Eat',
+      confidence: 98.9,
+      shelfLifeEstimate: '5–6 days in the fridge veggie drawer',
+      nutritionalRetention: '98% vitamins & iron still fresh',
+      microbialRisk: 'Low',
+      microbialSummary: 'Crisp, clean leaves with no slimy or soggy spots.',
+      surfaceTextureScore: 97,
+      surfaceTextureNote: 'Firm stems and crisp leaves.',
+      browningIndexScore: 96,
+      browningIndexNote: 'Deep fresh green color with no yellow leaves.',
+      moistureLevelScore: 95,
+      moistureLevelNote: 'Clean drops on leaves; pat dry before putting away.',
+      spoilageFlags: [],
+      storageRecommendation:
+        'Dry the leaves gently and keep them in a box or bag lined with a dry paper towel inside the fridge veggie drawer.',
+      degradationCurve: [
+        { day: 0, optimalScore: 96, ambientScore: 96 },
+        { day: 1, optimalScore: 93, ambientScore: 76 },
+        { day: 2, optimalScore: 89, ambientScore: 55 },
+        { day: 3, optimalScore: 84, ambientScore: 36 },
+        { day: 5, optimalScore: 74, ambientScore: 15 },
+        { day: 7, optimalScore: 61, ambientScore: 5 },
+      ],
+    },
+  },
+];
+
+export function estimateItemWeightAndValue(category: string): { weightKg: number; valueUsd: number } {
+  const c = category.toLowerCase();
+  if (c.includes('berr')) return { weightKg: 0.4, valueUsd: 5.25 };
+  if (c.includes('bak')) return { weightKg: 0.6, valueUsd: 6.0 };
+  if (c.includes('leaf') || c.includes('green')) return { weightKg: 0.3, valueUsd: 4.0 };
+  if (c.includes('protein') || c.includes('meat') || c.includes('fish')) return { weightKg: 0.5, valueUsd: 9.5 };
+  if (c.includes('dairy')) return { weightKg: 0.5, valueUsd: 4.75 };
+  return { weightKg: 0.4, valueUsd: 4.2 };
+}

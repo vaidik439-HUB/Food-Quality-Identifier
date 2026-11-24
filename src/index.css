@@ -1,0 +1,202 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --bv-canvas: #f6faf8;
+  --bv-surface: rgba(255, 255, 255, 0.88);
+  --bv-surface-tint: #f1f5f9;
+  --bv-ink: #1e293b;
+  --bv-ink-muted: #475569;
+  --bv-primary: #0d9f6e;
+  --bv-primary-deep: #006947;
+  --bv-secondary: #ea7317;
+  --bv-tertiary: #2563eb;
+  --bv-error: #e11d48;
+  --bv-border: rgba(226, 232, 240, 0.92);
+  --bv-px: 0;
+  --bv-py: 0;
+}
+
+.dark {
+  --bv-canvas: #060a11;
+  --bv-surface: rgba(13, 20, 34, 0.80);
+  --bv-surface-tint: #0f172a;
+  --bv-ink: #f1f5f9;
+  --bv-ink-muted: #94a3b8;
+  --bv-border: rgba(51, 65, 85, 0.62);
+}
+
+@layer base {
+  html {
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    color: var(--bv-ink);
+    background-color: var(--bv-canvas);
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+}
+
+.bv-botanical-canvas {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--bv-canvas);
+}
+
+.bv-botanical-canvas::before,
+.bv-botanical-canvas::after {
+  content: "";
+  position: fixed;
+  inset: -48px;
+  pointer-events: none;
+  z-index: -1;
+  will-change: transform;
+}
+
+/* Far depth plane: wide emerald & bottom-right botanical glow */
+.bv-botanical-canvas::before {
+  background-image:
+    radial-gradient(62% 46% at 14% 6%, rgba(16, 185, 129, 0.17) 0%, rgba(16, 185, 129, 0.045) 48%, transparent 74%),
+    radial-gradient(48% 40% at 78% 74%, rgba(13, 159, 110, 0.10) 0%, transparent 70%);
+  transform: translate3d(calc(var(--bv-px, 0) * 18px), calc(var(--bv-py, 0) * 14px), 0);
+}
+
+/* Near counter-depth plane: warm amber & sky-blue highlights */
+.bv-botanical-canvas::after {
+  background-image:
+    radial-gradient(54% 42% at 88% 8%, rgba(245, 158, 11, 0.13) 0%, rgba(245, 158, 11, 0.035) 46%, transparent 72%),
+    radial-gradient(45% 38% at 12% 84%, rgba(56, 189, 248, 0.09) 0%, transparent 68%);
+  transform: translate3d(calc(var(--bv-px, 0) * -12px), calc(var(--bv-py, 0) * -9px), 0);
+}
+
+.dark .bv-botanical-canvas {
+  background-color: var(--bv-canvas);
+}
+
+.dark .bv-botanical-canvas::before {
+  background-image:
+    radial-gradient(60% 48% at 14% 5%, rgba(16, 185, 129, 0.18) 0%, rgba(16, 185, 129, 0.045) 46%, transparent 74%),
+    radial-gradient(48% 42% at 80% 78%, rgba(16, 185, 129, 0.09) 0%, transparent 68%);
+}
+
+.dark .bv-botanical-canvas::after {
+  background-image:
+    radial-gradient(52% 42% at 88% 10%, rgba(13, 159, 110, 0.13) 0%, rgba(245, 158, 11, 0.045) 44%, transparent 72%),
+    radial-gradient(44% 38% at 10% 85%, rgba(37, 99, 235, 0.10) 0%, transparent 68%);
+}
+
+.bv-card {
+  background-color: var(--bv-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--bv-border);
+  box-shadow:
+    0px 2px 6px rgba(15, 23, 42, 0.035),
+    0px 10px 24px -6px rgba(13, 159, 110, 0.07);
+}
+
+.dark .bv-card {
+  border-color: rgba(16, 185, 129, 0.18);
+  box-shadow:
+    0 12px 32px -10px rgba(2, 6, 15, 0.72),
+    0 0 24px -10px rgba(16, 185, 129, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.bv-glass-panel {
+  background-color: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(13, 159, 110, 0.28);
+}
+
+.dark .bv-glass-panel {
+  background-color: rgba(9, 13, 22, 0.84);
+  border-color: rgba(16, 185, 129, 0.32);
+}
+
+.bv-obsidian-dock {
+  background-color: rgba(9, 13, 22, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  box-shadow:
+    0 10px 30px -10px rgba(9, 13, 22, 0.45),
+    0 0 24px -8px rgba(13, 159, 110, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+@keyframes bv-scan-sweep {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(340%);
+    opacity: 0;
+  }
+}
+
+@keyframes bv-laser-vertical {
+  0% {
+    transform: translateY(-10%);
+    opacity: 0.25;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(100%);
+    opacity: 0.25;
+  }
+}
+
+@keyframes bv-float-slow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.bv-scan-beam {
+  animation: bv-scan-sweep 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.bv-laser-beam {
+  animation: bv-laser-vertical 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
+  will-change: transform, opacity;
+}
+
+.bv-float-slow {
+  animation: bv-float-slow 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bv-scan-beam,
+  .bv-laser-beam,
+  .bv-float-slow,
+  .bv-botanical-canvas::before,
+  .bv-botanical-canvas::after {
+    animation: none !important;
+    transform: none !important;
+  }
+}

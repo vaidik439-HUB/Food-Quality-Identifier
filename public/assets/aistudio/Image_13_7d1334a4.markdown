@@ -1,0 +1,195 @@
+---
+name: BioVeritas Food Intelligence
+colors:
+  surface: '#f9f9ff'
+  surface-dim: '#cfdaf2'
+  surface-bright: '#f9f9ff'
+  surface-container-lowest: '#ffffff'
+  surface-container-low: '#f0f3ff'
+  surface-container: '#e7eeff'
+  surface-container-high: '#dee8ff'
+  surface-container-highest: '#d8e3fb'
+  on-surface: '#111c2d'
+  on-surface-variant: '#3d4a42'
+  inverse-surface: '#263143'
+  inverse-on-surface: '#ecf1ff'
+  outline: '#6d7a71'
+  outline-variant: '#bccac0'
+  surface-tint: '#006c49'
+  primary: '#006947'
+  on-primary: '#ffffff'
+  primary-container: '#00855b'
+  on-primary-container: '#f5fff6'
+  inverse-primary: '#63dca6'
+  secondary: '#9a4600'
+  on-secondary: '#ffffff'
+  secondary-container: '#fd8127'
+  on-secondary-container: '#602a00'
+  tertiary: '#0051d5'
+  on-tertiary: '#ffffff'
+  tertiary-container: '#316bf3'
+  on-tertiary-container: '#fefcff'
+  error: '#ba1a1a'
+  on-error: '#ffffff'
+  error-container: '#ffdad6'
+  on-error-container: '#93000a'
+  primary-fixed: '#80f9c1'
+  primary-fixed-dim: '#63dca6'
+  on-primary-fixed: '#002113'
+  on-primary-fixed-variant: '#005236'
+  secondary-fixed: '#ffdbc9'
+  secondary-fixed-dim: '#ffb68c'
+  on-secondary-fixed: '#321200'
+  on-secondary-fixed-variant: '#753400'
+  tertiary-fixed: '#dbe1ff'
+  tertiary-fixed-dim: '#b4c5ff'
+  on-tertiary-fixed: '#00174b'
+  on-tertiary-fixed-variant: '#003ea8'
+  background: '#f9f9ff'
+  on-background: '#111c2d'
+  surface-variant: '#d8e3fb'
+typography:
+  headline-xl:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 40px
+    fontWeight: '800'
+    lineHeight: 48px
+  headline-xl-mobile:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 30px
+    fontWeight: '800'
+    lineHeight: 38px
+  headline-lg:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 28px
+    fontWeight: '700'
+    lineHeight: 36px
+  headline-md:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 22px
+    fontWeight: '700'
+    lineHeight: 28px
+  headline-sm:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 18px
+    fontWeight: '600'
+    lineHeight: 24px
+  body-lg:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 16px
+    fontWeight: '400'
+    lineHeight: 24px
+  body-md:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 14px
+    fontWeight: '400'
+    lineHeight: 20px
+  body-sm:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 12px
+    fontWeight: '400'
+    lineHeight: 16px
+  label-lg:
+    fontFamily: Space Grotesk
+    fontSize: 14px
+    fontWeight: '700'
+    lineHeight: 18px
+  label-md:
+    fontFamily: Space Grotesk
+    fontSize: 12px
+    fontWeight: '600'
+    lineHeight: 16px
+  label-sm:
+    fontFamily: Space Grotesk
+    fontSize: 10px
+    fontWeight: '600'
+    lineHeight: 12px
+rounded:
+  sm: 0.25rem
+  DEFAULT: 0.5rem
+  md: 0.75rem
+  lg: 1rem
+  xl: 1.5rem
+  full: 9999px
+spacing:
+  gutter: 1rem
+  gutter-mobile: 0.75rem
+  margin: 1.25rem
+  margin-mobile: 1rem
+  space-xs: 0.25rem
+  space-sm: 0.5rem
+  space-md: 1rem
+  space-lg: 1.5rem
+  space-xl: 2.25rem
+---
+
+## Brand & Style
+
+This design system delivers a reassuring, scientifically grounded, and effortlessly friendly mobile experience for everyday consumers, students, parents, and culinary professionals evaluating food freshness. Grounded in the findings of food waste mitigation, microbial detection, and consumer uncertainty, the system translates complex computer vision metrics into instant, unambiguous decisions: eat, store, consume promptly, or discard.
+
+The design movement combines **Modern Tactile Minimalism** with **Calibrated Clinical Assurance**. The interface relies on warm, organic neutrals to avoid the cold alienation of traditional medical software, paired with vivid emerald biological green and cautionary citrus tones. Touch surfaces feel soft and physical through delicate container borders and subtle inner ambient glows, inspiring trust without overwhelming users during rapid supermarket or kitchen inspection workflows.
+
+## Colors
+
+The palette is engineered for rapid visual categorization in diverse lighting environments—from dimly lit pantry shelves to over-illuminated supermarket aisles:
+
+- **Primary (`#0D9F6E` - Bio-Emerald):** Communicates safe, verified freshness, premium quality, and optimal nutritional vitality. Used for confirmation states, high freshness meters (80–100%), and primary action triggers.
+- **Secondary (`#EA7317` - Cautionary Amber/Tangerine):** Indicates time sensitivity, approaching expiration, early oxidation, or moderate confidence scans that warrant closer tactile inspection.
+- **Tertiary (`#2563EB` - Data & Science Cobalt):** Highlights AI diagnostic diagnostics, model confidence, spectral/texture scanning overlays, and nutritional breakdowns.
+- **Neutral (`#1E293B` - Deep Slate Charcoal):** Provides high-contrast optical clarity for typography, ensuring effortless readability for shoppers and inspectors.
+- **Surface Foundations:** Rendered in soft warm cream-slate (`#F8FAFC` base with `#FFFFFF` card elevations) to eliminate glare and provide high-fidelity separation against produce camera feeds.
+- **Critical Spoilage Accent (`#E11D48`):** Reserved strictly for toxic mold, dangerous spoilage warnings, and discard directives.
+
+## Typography
+
+The type system blends the welcoming, human geometric contours of **Plus Jakarta Sans** for interfaces and narrative feedback with the precise, technical cadence of **Space Grotesk** for algorithmic confidence scores, microbial ratings, and batch timestamps.
+
+- **Headlines:** Use heavy weights (`700` and `800`) to provide instant diagnostic verdicts (e.g., "Peak Freshness", "Consume Within 24h").
+- **Body Text:** Balanced at regular (`400`) weight with generous line-height for accessibility across age groups and hurried mobile environments.
+- **Labels & Metrics:** Space Grotesk operates in upper and title case for tabular shelf-life counts, confidence percentages (e.g., `98.4% CONFIDENCE`), and AI sensor telemetry, reinforcing clinical precision.
+
+## Layout & Spacing
+
+The layout employs an adaptive fluid column system optimized primarily for single-handed mobile navigation:
+- **Mobile (portrait < 640px):** 4-column layout with 16px screen margins and 12px gutters. Primary inspection actions (Scan, Freeze Frame, Light) are anchored within a 72px thumb-reach zone at the lower viewport.
+- **Tablet / Large Displays (>= 640px):** 8-column layout, expanding to 24px margins, accommodating split-screen comparisons (e.g., historical batch degradation vs. fresh sample).
+- **Rhythm:** Spacing follows a strict 4px/8px modular base. Compact micro-gaps (`space-xs` and `space-sm`) group related food metrics together within cards, while generous structural gaps (`space-lg` and `space-xl`) separate camera previews, summary diagnostics, and remediation recommendations.
+
+## Elevation & Depth
+
+Visual hierarchy uses **tonal layer stacking combined with ultra-subtle tinted ambient occlusion**:
+
+- **Level 0 (Canvas):** Underlying canvas rendered in soft slate `#F8FAFC`, serving as a non-distracting field.
+- **Level 1 (Card Surfaces):** Pure white (`#FFFFFF`) containers lifted with a soft, dual-layer shadow: `0px 2px 4px rgba(30, 41, 59, 0.04), 0px 8px 16px rgba(13, 159, 110, 0.04)`. A gentle 1px border (`#E2E8F0`) guarantees contrast on high-brightness OLED displays.
+- **Level 2 (Active Diagnostics & Scan Target Bins):** Elevated cards floating over active live viewfinders utilize backdrop blur (`blur(16px)`) with semi-transparent backing (`rgba(255, 255, 255, 0.88)`), accented with primary bio-emerald hairline boundaries.
+- **Level 3 (Modal Alerts & Spoilage Overlays):** Deep ambient shadows (`0px 16px 32px rgba(15, 23, 42, 0.12)`) paired with high-contrast alert borders for unambiguous warning states.
+
+## Shapes
+
+The interface embraces a **modern rounded visual posture (`roundedness: 2`)** to communicate friendliness, natural produce contours, and non-threatening reassurance:
+
+- **Cards & Result Surfaces:** Standardized at `rounded-lg` (1rem / 16px) to emulate natural, ergonomic handheld devices.
+- **Status Pills, Quality Scores, and Indicators:** Sculpted with complete pill geometry (`rounded-full`) to differentiate metadata tags from functional actionable elements.
+- **Action Buttons & Inputs:** Formed with `0.75rem` (12px) corners for crisp, positive tactile targets.
+- **Viewport Scan Reticle:** Uses soft rounded corners (24px) with animated bounding bracket accents to gently frame produce.
+
+## Components
+
+### Buttons
+- **Primary ("Analyze Sample" / "Log to Pantry"):** Full-width or prominent touch target (minimum height 48px), solid Bio-Emerald (`#0D9F6E`) fill, crisp white typography (`Plus Jakarta Sans, 600`), with an active compress scale of 0.98.
+- **Secondary / Warning ("Review Spoilage Flags"):** Surface tinted with secondary amber-orange at 10% opacity (`#EA73171A`), 1.5px border in `#EA7317`, text set in high-contrast amber.
+- **Tertiary Ghost ("Scan Details"):** Flat background, neutral slate interactive labels with subtle background hover/press states (`#F1F5F9`).
+
+### Quality Score Badges & Freshness Meters
+- **Metric Rings:** Radial gauges utilizing SVG path offsets with 8px stroke weight. Bio-Emerald for 85–100% (Prime), Amber for 50–84% (Consume Soon), and Crimson for <50% (Spoiled/Unsafe).
+- **Confidence Badges:** `Space Grotesk` uppercase text framed in pill badges displaying algorithm confidence (e.g., `99.2% ACCURACY`), utilizing low-saturation green or gray tints with matching 1px container boundaries.
+
+### Diagnostic Cards
+- **Produce Status Card:** High-contrast white card containing the scanned item's name, an instant semantic status icon (Shield Check, Clock Warning, Biohazard Exclamation), shelf-life projection, and nutritional retention status.
+- **Sensory Breakdown Sub-card:** Micro-grids itemizing Surface Texture, Browning Index, and Moisture Level using segmented progress meters.
+
+### Input Fields & Search Bars
+- Background set to `#FFFFFF` with `#E2E8F0` border, shifting to `#0D9F6E` with a 3px ambient focus halo on interaction. Accompanying camera quick-trigger buttons sit flush within the trailing slot.
+
+### Spoilage Alert Banners
+- Urgent notifications featuring a soft pastel red wash (`#FEF2F2`), left accent bar in `#E11D48`, charcoal warning text, and actionable resolution buttons ("Mark as Composted", "Discard Safely").

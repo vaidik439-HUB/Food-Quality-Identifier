@@ -1,0 +1,396 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Food Quality Identifier user profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "PantryBatch": {
+      "title": "PantryBatch",
+      "description": "Optical produce inspection record and shelf-life tracking state.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "scannedAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "storageCondition": {
+          "type": "string",
+          "enum": ["Refrigerated (4°C)", "Crisper Drawer (2°C)", "Countertop (21°C)"],
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "consumed", "composted", "discarded"],
+          "maxLength": 20
+        },
+        "isLiveAiScan": {
+          "type": "boolean"
+        },
+        "estimatedWeightKg": {
+          "type": "number"
+        },
+        "estimatedValueUsd": {
+          "type": "number"
+        },
+        "freshnessScore": {
+          "type": "integer"
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["Peak Freshness", "Consume Soon", "Spoiled / Unsafe"],
+          "maxLength": 32
+        },
+        "verdictAction": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "shelfLifeEstimate": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "nutritionalRetention": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "microbialRisk": {
+          "type": "string",
+          "enum": ["Low", "Moderate", "High"],
+          "maxLength": 20
+        },
+        "microbialSummary": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "surfaceTextureScore": {
+          "type": "integer"
+        },
+        "surfaceTextureNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "browningIndexScore": {
+          "type": "integer"
+        },
+        "browningIndexNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "moistureLevelScore": {
+          "type": "integer"
+        },
+        "moistureLevelNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "spoilageFlags": {
+          "type": "array"
+        },
+        "storageRecommendation": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "degradationCurve": {
+          "type": "array"
+        },
+        "checkIns": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "itemName",
+        "category",
+        "imageUrl",
+        "scannedAt",
+        "storageCondition",
+        "status",
+        "isLiveAiScan",
+        "estimatedWeightKg",
+        "estimatedValueUsd",
+        "freshnessScore",
+        "verdict",
+        "verdictAction",
+        "confidence",
+        "shelfLifeEstimate",
+        "nutritionalRetention",
+        "microbialRisk",
+        "microbialSummary",
+        "surfaceTextureScore",
+        "surfaceTextureNote",
+        "browningIndexScore",
+        "browningIndexNote",
+        "moistureLevelScore",
+        "moistureLevelNote",
+        "spoilageFlags",
+        "storageRecommendation",
+        "degradationCurve",
+        "checkIns",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Multi-turn Gemini food safety and search-grounded assistant message.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "model"],
+          "maxLength": 16
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "modelUsed": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "sources": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "role", "text", "modelUsed", "sources", "createdAt"]
+    },
+    "DirectMessage": {
+      "title": "DirectMessage",
+      "description": "Two-way direct support message between a signed-in user and the site administrator.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["user", "admin"],
+          "maxLength": 16
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "senderEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "readByUser": {
+          "type": "boolean"
+        },
+        "readByAdmin": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "senderRole",
+        "senderName",
+        "senderEmail",
+        "text",
+        "readByUser",
+        "readByAdmin",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserFeedback": {
+      "title": "UserFeedback",
+      "description": "User rating and optional comment submitted on a food quality scan.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "userEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "rating": {
+          "type": "string",
+          "enum": ["helpful", "needs_work"],
+          "maxLength": 20
+        },
+        "itemName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "comment": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "hi", "gu", "es", "fr", "ar"],
+          "maxLength": 10
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "userName", "userEmail", "rating", "itemName", "comment", "language", "createdAt"]
+    },
+    "NewsletterSignup": {
+      "title": "NewsletterSignup",
+      "description": "Weekly kitchen freshness tips email subscription for signed-in users.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "hi", "gu", "es", "fr", "ar"],
+          "maxLength": 10
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "userName", "email", "language", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document readable by the verified owner or verified admin."
+    },
+    "/users/{userId}/pantryItems/{itemId}": {
+      "schema": { "$ref": "#/entities/PantryBatch" },
+      "description": "User-owned pantry produce inspection batches and check-in history."
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "User-owned multi-turn Gemini food intelligence chat thread."
+    },
+    "/users/{userId}/directMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/DirectMessage" },
+      "description": "Direct user-to-admin messages and admin replies visible inside the user's app."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/UserFeedback" },
+      "description": "Signed-in user scan helpfulness ratings and comments reviewed by admin."
+    },
+    "/newsletterSignups/{signupId}": {
+      "schema": { "$ref": "#/entities/NewsletterSignup" },
+      "description": "Weekly kitchen freshness tips signups managed by admin."
+    }
+  }
+}
