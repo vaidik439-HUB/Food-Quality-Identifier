@@ -14,10 +14,16 @@ import {
   Square,
   Users,
   Lock,
+  BookOpen,
+  ChevronDown,
+  ChevronUp,
+  Search,
 } from 'lucide-react';
 import type { ChatMessageRecord, ChatMode, DirectMessageRecord, PantryItem } from '../types/bioveritas';
 import { TRANSLATIONS, type SupportedLanguage } from '../i18n/translations';
 import { ADMIN_STRINGS } from '../i18n/adminStrings';
+import { V2_STRINGS } from '../i18n/v2Strings';
+import { searchKnowledgeTopics } from '../data/knowledgeBase';
 import { useSpeechPlayer, useVoiceInput } from '../utils/voice';
 import { SignInGateCard } from './SignInGateCard';
 import { formatRelativeTime } from '../utils/imageHelpers';
@@ -56,9 +62,13 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
   const canUseTeamInbox = isCloudSignedIn ?? isSignedIn;
   const t = TRANSLATIONS[language];
   const adminStr = ADMIN_STRINGS[language];
+  const v2Knowledge = V2_STRINGS[language].knowledge;
   const [helperTab, setHelperTab] = useState<'ai' | 'team'>('ai');
   const [mode, setMode] = useState<ChatMode>('general');
   const [input, setInput] = useState('');
+  const [guidesExpanded, setGuidesExpanded] = useState(false);
+  const [guideSearch, setGuideSearch] = useState('');
+  const [openTopicId, setOpenTopicId] = useState<string | null>('expiry-labels');
   const [teamInput, setTeamInput] = useState('');
   const [teamSending, setTeamSending] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(true);
@@ -339,6 +349,108 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
         )
       ) : (
         <>
+
+      {/* Offline Multilingual Food Knowledge Guides (Works 100% without Paid APIs) */}
+      <div className="bv-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <button
+          type="button"
+          onClick={() => setGuidesExpanded((v) => !v)}
+          className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <BookOpen className="w-4 h-4 text-[#0D9F6E] dark:text-emerald-400 shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-[#1E293B] dark:text-slate-100">
+                {v2Knowledge.quickGuidesTitle}
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                {v2Knowledge.quickGuidesSubtitle}
+              </p>
+            </div>
+          </div>
+          {guidesExpanded ? (
+            <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+          )}
+        </button>
+
+        {guidesExpanded && (
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-3">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={guideSearch}
+                onChange={(e) => setGuideSearch(e.target.value)}
+                placeholder={v2Knowledge.searchPlaceholder}
+                className="w-full min-h-[38px] pl-9 pr-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-xs text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#0D9F6E]"
+              />
+            </div>
+
+            {(() => {
+              const matchedTopics = searchKnowledgeTopics(guideSearch, language);
+              if (matchedTopics.length === 0) {
+                return (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 py-2">
+                    {v2Knowledge.noMatches}
+                  </p>
+                );
+              }
+              return (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  {matchedTopics.map((topic) => {
+                    const isOpen = openTopicId === topic.id;
+                    return (
+                      <div
+                        key={topic.id}
+                        className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-3 space-y-2"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setOpenTopicId(isOpen ? null : topic.id)}
+                          className="w-full flex items-start justify-between gap-2 text-left cursor-pointer"
+                        >
+                          <div>
+                            <p className="text-xs font-bold text-[#1E293B] dark:text-slate-100">
+                              {topic.title[language]}
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                              {topic.summary[language]}
+                            </p>
+                          </div>
+                          {isOpen ? (
+                            <ChevronUp className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                          ) : (
+                            <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                          )}
+                        </button>
+
+                        {isOpen && (
+                          <div className="space-y-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-800">
+                            <ul className="list-disc list-inside space-y-1 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                              {topic.bullets[language].map((b) => (
+                                <li key={b}>{b}</li>
+                              ))}
+                            </ul>
+                            <button
+                              type="button"
+                              onClick={() => void onSendMessage(topic.title[language], mode)}
+                              className="min-h-[30px] px-2.5 py-1 rounded-lg bg-[#0D9F6E]/10 dark:bg-emerald-500/15 hover:bg-[#0D9F6E]/20 text-[11px] font-semibold text-[#006947] dark:text-emerald-300 cursor-pointer"
+                            >
+                              {v2Knowledge.askAssistantBtn}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+          </div>
+        )}
+      </div>
 
       {/* Mode Segmented Selector */}
       <div className="bv-card rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

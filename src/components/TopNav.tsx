@@ -6,6 +6,7 @@ import type { AppTab } from '../types/bioveritas';
 import { TRANSLATIONS, type SupportedLanguage } from '../i18n/translations';
 import { ADMIN_STRINGS } from '../i18n/adminStrings';
 import { UPGRADE_STRINGS } from '../i18n/upgradeStrings';
+import { V2_STRINGS } from '../i18n/v2Strings';
 import type { LocalGuestProfile } from '../utils/localAuth';
 
 interface TopNavProps {
@@ -77,6 +78,7 @@ export const TopNav: React.FC<TopNavProps> = ({
       label: t.nav.assistant,
       badge: unreadSupportCount > 0 ? unreadSupportCount : undefined,
     },
+    { id: 'business' as AppTab, label: V2_STRINGS[language].nav.business },
     ...(isAdmin ? [{ id: 'admin' as AppTab, label: adminLabel }] : []),
   ];
 

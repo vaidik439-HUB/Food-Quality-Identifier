@@ -26,6 +26,10 @@ import {
   Lock,
   Cpu,
   Zap,
+  Barcode,
+  ScanLine,
+  Download,
+  HelpCircle,
 } from 'lucide-react';
 import type {
   AnalysisEngine,
@@ -44,17 +48,22 @@ import {
 import { EXTRA_STRINGS } from '../i18n/extraStrings';
 import { ADMIN_STRINGS } from '../i18n/adminStrings';
 import { UPGRADE_STRINGS } from '../i18n/upgradeStrings';
+import { V2_STRINGS } from '../i18n/v2Strings';
 import { useSpeechPlayer } from '../utils/voice';
 import { FreshnessRing } from './FreshnessRing';
 import { SegmentedMeter } from './SegmentedMeter';
 import { ProduceImage } from './ProduceImage';
 import { SignInGateCard } from './SignInGateCard';
 import { MagneticTiltCard } from './MagneticTiltCard';
+import { ImageCropModal } from './ImageCropModal';
+import { BarcodeScannerPanel } from './BarcodeScannerPanel';
 import {
   canvasToFastScanPayloads,
   computeSha256Hex,
   fileToCompressedBase64,
+  fileToEditableDataUrl,
   imageUrlToBase64,
+  isProbablyImageFile,
 } from '../utils/imageHelpers';
 import {
   buildScanCacheKey,
@@ -63,9 +72,11 @@ import {
 } from '../utils/scanCache';
 import {
   analyzeProduceWithEdgeAi,
+  isOfflineEdgeModelCached,
+  prewarmEdgeAiModel,
   runClientOpenFdaFallback,
 } from '../services/edgeAiAnalyzer';
-import { apiFetch } from '../utils/security';
+import { apiFetch, safeParseJsonResponse } from '../utils/security';
 import { trackEvent } from '../utils/analytics';
 
 interface ScannerViewProps {
@@ -80,6 +91,8 @@ interface ScannerViewProps {
   onOpenDetails: () => void;
   onOpenRescueRecipes: () => void;
   fileInputTriggerRef: React.MutableRefObject<HTMLInputElement | null>;
+  pendingUploadFile?: File | null;
+  onClearPendingUploadFile?: () => void;
   pantryIds: Set<string>;
   isSignedIn: boolean;
   onRequireSignIn: () => void;
@@ -110,6 +123,8 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   onOpenDetails,
   onOpenRescueRecipes,
   fileInputTriggerRef,
+  pendingUploadFile = null,
+  onClearPendingUploadFile,
   pantryIds,
   isSignedIn,
   onRequireSignIn,
@@ -121,14 +136,19 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   const extra = EXTRA_STRINGS[language].scannerConversion;
   const adminStr = ADMIN_STRINGS[language];
   const upg = UPGRADE_STRINGS[language];
+  const v2 = V2_STRINGS[language];
   const viewItem = localizeItemForView(activeItem, language);
 
+  const [scannerMode, setScannerMode] = useState<'photo' | 'barcode'>('photo');
   const [spectralMode, setSpectralMode] = useState(false);
   const [showGrid, setShowGrid] = useState(true);
   const [storageCondition, setStorageCondition] = useState<StorageCondition>(
     activeItem.storageCondition
   );
   const [enginePreference, setEnginePreference] = useState<EnginePreference>('auto');
+  const [modelCached, setModelCached] = useState<boolean>(() => isOfflineEdgeModelCached());
+  const [cachingModel, setCachingModel] = useState(false);
+
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [loaderStep, setLoaderStep] = useState(0);
   const [cacheHitNotice, setCacheHitNotice] = useState(false);
@@ -140,6 +160,9 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   const [feedbackComment, setFeedbackComment] = useState('');
   const [feedbackSent, setFeedbackSent] = useState(false);
   const [gatePrompt, setGatePrompt] = useState<'recalls' | 'saveFood' | 'feedback' | null>(null);
+
+  // Crop modal state
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
 
   // Safety & recall check state
   const [safetyLoading, setSafetyLoading] = useState(false);
@@ -196,6 +219,31 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
     };
   }, [stop]);
 
+  const openFileForCropOrScan = async (file: File) => {
+    setErrorMessage(null);
+    stopCamera();
+    try {
+      const editableDataUrl = await fileToEditableDataUrl(file, language);
+      setCropImageSrc(editableDataUrl);
+    } catch {
+      try {
+        const { base64, mimeType, previewUrl } = await fileToCompressedBase64(file, language);
+        await runDualEngineInspection(base64, mimeType, previewUrl);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : upg.errors.uploadFailed;
+        setErrorMessage(message);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (pendingUploadFile) {
+      void openFileForCropOrScan(pendingUploadFile).finally(() => {
+        onClearPendingUploadFile?.();
+      });
+    }
+  }, [pendingUploadFile]);
+
   const stopCamera = () => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
@@ -228,6 +276,17 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
     }
   };
 
+  const handleDownloadOfflineModel = async () => {
+    if (cachingModel || modelCached) return;
+    setCachingModel(true);
+    try {
+      const m = await prewarmEdgeAiModel();
+      if (m) setModelCached(true);
+    } finally {
+      setCachingModel(false);
+    }
+  };
+
   const runDualEngineInspection = async (
     base64: string,
     mimeType: string,
@@ -238,7 +297,6 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
     setErrorMessage(null);
     setCacheHitNotice(false);
 
-    // 0ms SHA-256 + language cache lookup
     const imageSha = await computeSha256Hex(base64);
     const cacheKey = buildScanCacheKey(
       imageSha,
@@ -281,17 +339,20 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               language,
             }),
           });
-          const rawBody = await response.text();
-          if (response.ok && rawBody) {
-            const parsed = JSON.parse(rawBody) as {
-              diagnostic?: PantryItem['diagnostic'];
-              fallbackToEdge?: boolean;
-              engineUsed?: AnalysisEngine;
-            };
-            if (!parsed.fallbackToEdge && parsed.diagnostic) {
-              diagnostic = parsed.diagnostic;
-              engineUsed = parsed.engineUsed || 'gemini-vision';
-            }
+          const parsedResp = await safeParseJsonResponse<{
+            diagnostic?: PantryItem['diagnostic'];
+            fallbackToEdge?: boolean;
+            engineUsed?: AnalysisEngine;
+          }>(response);
+          if (
+            !parsedResp.isHtml &&
+            parsedResp.ok &&
+            parsedResp.data &&
+            !parsedResp.data.fallbackToEdge &&
+            parsedResp.data.diagnostic
+          ) {
+            diagnostic = parsedResp.data.diagnostic;
+            engineUsed = parsedResp.data.engineUsed || 'gemini-vision';
           }
         } catch {
           // Gracefully degrade to browser Edge AI
@@ -309,6 +370,11 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
           itemHint,
         });
         engineUsed = 'edge-offline';
+        setModelCached(isOfflineEdgeModelCached());
+      }
+
+      if (!diagnostic.visualDisclaimer) {
+        diagnostic = { ...diagnostic, visualDisclaimer: v2.safety.visualDisclaimer };
       }
 
       const { weightKg, valueUsd } = estimateItemWeightAndValue(diagnostic.category || '');
@@ -359,11 +425,9 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
       if (!ctx) return;
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-      const { base64, mimeType, firestoreThumbnailUrl } =
-        await canvasToFastScanPayloads(canvas);
-
+      const { previewUrl } = await canvasToFastScanPayloads(canvas);
       stopCamera();
-      await runDualEngineInspection(base64, mimeType, firestoreThumbnailUrl);
+      setCropImageSrc(previewUrl);
       return;
     }
 
@@ -383,37 +447,19 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    stopCamera();
-    try {
-      const { base64, mimeType, firestoreThumbnailUrl } = await fileToCompressedBase64(
-        file,
-        language
-      );
-      await runDualEngineInspection(base64, mimeType, firestoreThumbnailUrl);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : upg.errors.uploadFailed;
-      setErrorMessage(message);
-    } finally {
-      e.target.value = '';
-    }
+    await openFileForCropOrScan(file);
   };
 
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     const file = e.dataTransfer.files?.[0];
-    if (!file || !file.type.startsWith('image/')) return;
-    stopCamera();
-    try {
-      const { base64, mimeType, firestoreThumbnailUrl } = await fileToCompressedBase64(
-        file,
-        language
-      );
-      await runDualEngineInspection(base64, mimeType, firestoreThumbnailUrl);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : upg.errors.dropFailed;
-      setErrorMessage(message);
+    if (!file || !isProbablyImageFile(file)) {
+      setErrorMessage(upg.errors.photoFormat);
+      return;
     }
+    await openFileForCropOrScan(file);
   };
 
   const handleStorageChange = async (nextStorage: StorageCondition) => {
@@ -448,28 +494,21 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
           language,
         }),
       });
-      const rawBody = await response.text();
-      let data: {
+      const parsed = await safeParseJsonResponse<{
         summary?: string;
         sources?: GroundingSource[];
         fallbackToEdge?: boolean;
-        error?: string;
-      } = {};
-      try {
-        data = rawBody ? JSON.parse(rawBody) : {};
-      } catch {
-        data = { fallbackToEdge: true };
-      }
+      }>(response);
 
-      if (!response.ok || data.fallbackToEdge || !data.summary?.trim()) {
+      if (parsed.isHtml || !parsed.ok || !parsed.data || parsed.data.fallbackToEdge || !parsed.data.summary?.trim()) {
         const fda = await runClientOpenFdaFallback(viewItem.diagnostic.itemName, language);
         setSafetySummary(fda.summary);
         setSafetySources(fda.sources);
         return;
       }
 
-      setSafetySummary(data.summary);
-      setSafetySources(data.sources || []);
+      setSafetySummary(parsed.data.summary);
+      setSafetySources(parsed.data.sources || []);
     } catch {
       try {
         const fda = await runClientOpenFdaFallback(viewItem.diagnostic.itemName, language);
@@ -484,13 +523,16 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   };
 
   const diag = viewItem.diagnostic;
-  const isSpoiled = diag.verdict === 'Spoiled / Unsafe' || diag.freshnessScore < 50;
-  const isWarning = !isSpoiled && (diag.verdict === 'Consume Soon' || diag.freshnessScore < 85);
-  const verdictLabel = isSpoiled
-    ? t.scanner.verdictSpoiled
-    : isWarning
-      ? t.scanner.verdictSoon
-      : t.scanner.verdictFresh;
+  const isInconclusive = Boolean(diag.isInconclusive || (diag.confidence > 0 && diag.confidence < 35));
+  const isSpoiled = !isInconclusive && (diag.verdict === 'Spoiled / Unsafe' || diag.freshnessScore < 50);
+  const isWarning = !isInconclusive && !isSpoiled && (diag.verdict === 'Consume Soon' || diag.freshnessScore < 85);
+  const verdictLabel = isInconclusive
+    ? v2.safety.inconclusiveTitle
+    : isSpoiled
+      ? t.scanner.verdictSpoiled
+      : isWarning
+        ? t.scanner.verdictSoon
+        : t.scanner.verdictFresh;
   const isLoggedInPantry = pantryIds.has(activeItem.id);
 
   const engineBadgeLabel = !activeItem.isLiveAiScan
@@ -564,7 +606,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
         await onSubmitFeedbackToCloud(feedbackChoice, diag.itemName, feedbackComment.trim());
       }
     } catch {
-      // Keep UI acknowledgment non-blocking
+      // Non-blocking
     }
   };
 
@@ -584,9 +626,23 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   const isSafetySpeaking = speakingKey === 'safety-result';
   const isSafetyLoading = loadingKey === 'safety-result';
 
+  const defectTitleMap: Record<string, string> = {
+    bruising: v2.defects.bruising,
+    discoloration: v2.defects.discoloration,
+    mold_like: v2.defects.moldLike,
+    physical_damage: v2.defects.physicalDamage,
+  };
+
+  const defectLevelLabel = (lvl: string) => {
+    if (lvl === 'severe') return v2.defects.severe;
+    if (lvl === 'moderate') return v2.defects.moderate;
+    if (lvl === 'mild') return v2.defects.mild;
+    return v2.defects.none;
+  };
+
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1E293B] dark:text-slate-100">
             {t.scanner.title}
@@ -596,6 +652,37 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          {/* Scanner Mode Tabs: Food Photo AI vs Barcode & Packaged Food */}
+          <div className="flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-900/90 border border-transparent dark:border-slate-800 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setScannerMode('photo')}
+              className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                scannerMode === 'photo'
+                  ? 'bg-white dark:bg-slate-800 text-[#1E293B] dark:text-slate-100 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-[#1E293B] dark:hover:text-slate-100'
+              }`}
+            >
+              <ScanLine className="w-3.5 h-3.5 text-[#0D9F6E] dark:text-emerald-400" />
+              <span>{v2.scannerModes.photoTab}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                stopCamera();
+                setScannerMode('barcode');
+              }}
+              className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                scannerMode === 'barcode'
+                  ? 'bg-white dark:bg-slate-800 text-[#1E293B] dark:text-slate-100 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-[#1E293B] dark:hover:text-slate-100'
+              }`}
+            >
+              <Barcode className="w-3.5 h-3.5 text-[#2563EB] dark:text-sky-400" />
+              <span>{v2.scannerModes.barcodeTab}</span>
+            </button>
+          </div>
+
           <div className="flex items-center gap-2">
             <label htmlFor="ai-engine-mode" className="text-xs font-medium text-slate-600 dark:text-slate-300 inline-flex items-center gap-1">
               <Cpu className="w-3.5 h-3.5 text-[#0D9F6E] dark:text-emerald-400" />
@@ -606,7 +693,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               disabled={isAnalyzing}
               value={enginePreference}
               onChange={(e) => setEnginePreference(e.target.value as EnginePreference)}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#0D9F6E] focus:ring-3 focus:ring-[#0D9F6E]/15 disabled:opacity-60"
+              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#0D9F6E] disabled:opacity-60"
             >
               <option value="auto">{upg.engine.autoOption}</option>
               <option value="force-edge">{upg.engine.forceEdgeOption}</option>
@@ -622,7 +709,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               disabled={isRecalibrating}
               value={storageCondition}
               onChange={(e) => handleStorageChange(e.target.value as StorageCondition)}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#0D9F6E] focus:ring-3 focus:ring-[#0D9F6E]/15 disabled:opacity-60"
+              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#0D9F6E] disabled:opacity-60"
             >
               {STORAGE_OPTIONS.map((opt) => (
                 <option key={opt} value={opt}>
@@ -637,708 +724,825 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Left: Camera / Photo Viewfinder & Examples */}
-        <div className="lg:col-span-7 flex flex-col gap-4">
-          <div
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={handleDrop}
-            className={`relative rounded-[24px] overflow-hidden bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-sm aspect-[4/3] w-full ${
-              spectralMode ? 'cursor-crosshair' : ''
-            }`}
-          >
-            {isCameraActive ? (
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                className={`w-full h-full object-cover ${
-                  spectralMode ? 'contrast-125 saturate-150 hue-rotate-15' : ''
-                }`}
-              />
-            ) : (
-              <ProduceImage
-                src={activeItem.imageUrl}
-                alt={diag.itemName}
-                isScanning={isAnalyzing}
-                className={`w-full h-full object-cover transition-all duration-200 ${
-                  spectralMode ? 'contrast-125 saturate-150 brightness-105' : ''
-                }`}
-              />
-            )}
-
-            <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 z-10">
-              <div className="bv-glass-panel bv-float-slow rounded-full px-3 py-1.5 flex items-center gap-2 text-xs font-medium text-[#1E293B] dark:text-slate-100">
-                <span className="font-mono font-semibold text-[#006947] dark:text-emerald-300 tabular-nums">
-                  {isCameraActive
-                    ? t.scanner.liveFeed
-                    : activeItem.isLiveAiScan
-                      ? t.scanner.aiChecked
-                      : t.scanner.sampleTag}
-                </span>
-                <span className="text-slate-400 dark:text-slate-500" aria-hidden="true">·</span>
-                <span className="truncate max-w-[140px] sm:max-w-xs">
-                  {isCameraActive ? t.scanner.readyToSnap : diag.itemName}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setSpectralMode((v) => !v)}
-                  aria-pressed={spectralMode}
-                  className={`min-h-[36px] px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                    spectralMode
-                      ? 'bg-[#2563EB] text-white'
-                      : 'bg-white/90 dark:bg-slate-900/90 text-[#1E293B] dark:text-slate-100 dark:border dark:border-white/15 hover:bg-white dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{t.scanner.clearView}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowGrid((v) => !v)}
-                  aria-pressed={showGrid}
-                  aria-label={t.scanner.toggleGrid}
-                  className={`min-h-[36px] min-w-[36px] px-2.5 rounded-full text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
-                    showGrid
-                      ? 'bg-[#1E293B]/85 dark:bg-emerald-500/20 dark:border dark:border-emerald-400/40 text-white dark:text-emerald-200'
-                      : 'bg-white/90 dark:bg-slate-900/90 text-[#1E293B] dark:text-slate-100 dark:border dark:border-white/15 hover:bg-white dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <Grid3X3 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-
-            {showGrid && (
-              <div className="pointer-events-none absolute inset-5 sm:inset-8 rounded-[20px]">
-                <div className="absolute top-0 left-0 w-7 h-7 border-t-[3px] border-l-[3px] border-[#0D9F6E] rounded-tl-2xl" />
-                <div className="absolute top-0 right-0 w-7 h-7 border-t-[3px] border-r-[3px] border-[#0D9F6E] rounded-tr-2xl" />
-                <div className="absolute bottom-0 left-0 w-7 h-7 border-b-[3px] border-l-[3px] border-[#0D9F6E] rounded-bl-2xl" />
-                <div className="absolute bottom-0 right-0 w-7 h-7 border-b-[3px] border-r-[3px] border-[#0D9F6E] rounded-br-2xl" />
-              </div>
-            )}
-
-            {isAnalyzing && (
-              <div className="absolute inset-0 bg-[#090D16]/45 backdrop-blur-[2px] flex flex-col items-center justify-center z-20 p-4">
-                <div className="bv-glass-panel rounded-2xl px-5 py-4 max-w-sm w-full shadow-lg space-y-2.5">
-                  <div className="flex items-center gap-3">
-                    <Loader2 className="w-5 h-5 text-[#006947] dark:text-emerald-400 animate-spin shrink-0" />
-                    <div>
-                      <p className="text-sm font-bold text-[#1E293B] dark:text-slate-100">{t.scanner.analyzingTitle}</p>
-                      <p className="text-xs text-slate-600 dark:text-slate-300">{loaderMessages[loaderStep]}</p>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-3 gap-1.5 pt-1">
-                    {loaderMessages.map((msg, idx) => (
-                      <div
-                        key={msg}
-                        className={`h-1.5 rounded-full transition-colors duration-300 ${
-                          idx <= loaderStep ? 'bg-[#0D9F6E]' : 'bg-slate-200 dark:bg-slate-700'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {!isAnalyzing && (
-              <div className="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between gap-3">
-                <div className="bv-glass-panel rounded-2xl px-3.5 py-2 flex items-center justify-between gap-4 w-full">
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#1E293B] dark:text-slate-100 truncate">
-                      {isCameraActive
-                        ? t.scanner.cameraPrompt
-                        : `${diag.itemName} · ${diag.shelfLifeEstimate}`}
-                    </p>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
-                      {isCameraActive ? t.scanner.cameraHint : t.scanner.dropHint}
-                    </p>
-                  </div>
-                  {!isCameraActive && (
-                    <span className="font-mono text-xs font-bold tabular-nums text-[#006947] dark:text-emerald-300 shrink-0">
-                      {diag.freshnessScore}/100
-                    </span>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {(errorMessage || cameraError) && (
+      {scannerMode === 'barcode' ? (
+        <BarcodeScannerPanel
+          language={language}
+          storageCondition={storageCondition}
+          isSignedIn={isSignedIn}
+          onRequireSignIn={onRequireSignIn}
+          onSaveProductToPantry={(item) => {
+            onLogToPantry(item);
+          }}
+        />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {/* Left: Camera / Photo Viewfinder & Examples */}
+          <div className="lg:col-span-7 flex flex-col gap-4">
             <div
-              role="alert"
-              className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/35 px-4 py-3 text-xs text-rose-900 dark:text-rose-200 flex items-start gap-2.5"
-            >
-              <AlertTriangle className="w-4 h-4 text-[#E11D48] dark:text-rose-400 shrink-0 mt-0.5" />
-              <span>{errorMessage || cameraError}</span>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-            <button
-              type="button"
-              disabled={isAnalyzing}
-              onClick={handleAnalyzeActiveOrCamera}
-              className="sm:col-span-6 min-h-[48px] px-5 py-3 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9F6E]"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>{isCameraActive ? t.scanner.snapAndCheck : t.scanner.analyzeWithAi}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={isCameraActive ? stopCamera : startCamera}
-              className="sm:col-span-3 min-h-[48px] px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900/90 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-[#1E293B] dark:text-slate-100 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={handleDrop}
+              className={`relative rounded-[24px] overflow-hidden bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-sm aspect-[4/3] w-full ${
+                spectralMode ? 'cursor-crosshair' : ''
+              }`}
             >
               {isCameraActive ? (
-                <VideoOff className="w-4 h-4 text-slate-600 dark:text-slate-300" />
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className={`w-full h-full object-cover ${
+                    spectralMode ? 'contrast-125 saturate-150 hue-rotate-15' : ''
+                  }`}
+                />
               ) : (
-                <Camera className="w-4 h-4 text-[#0D9F6E] dark:text-emerald-400" />
+                <ProduceImage
+                  src={activeItem.imageUrl}
+                  alt={diag.itemName}
+                  isScanning={isAnalyzing}
+                  className={`w-full h-full object-cover transition-all duration-200 ${
+                    spectralMode ? 'contrast-125 saturate-150 brightness-105' : ''
+                  }`}
+                />
               )}
-              <span>{isCameraActive ? t.scanner.stopCamera : t.scanner.liveCamera}</span>
-            </button>
 
-            <button
-              type="button"
-              onClick={() => fileInputTriggerRef.current?.click()}
-              className="sm:col-span-3 min-h-[48px] px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900/90 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-[#1E293B] dark:text-slate-100 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
-            >
-              <Upload className="w-4 h-4 text-[#2563EB] dark:text-sky-400" />
-              <span>{t.scanner.uploadPhoto}</span>
-            </button>
+              <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 z-10">
+                <div className="bv-glass-panel bv-float-slow rounded-full px-3 py-1.5 flex items-center gap-2 text-xs font-medium text-[#1E293B] dark:text-slate-100">
+                  <span className="font-mono font-semibold text-[#006947] dark:text-emerald-300 tabular-nums">
+                    {isCameraActive
+                      ? t.scanner.liveFeed
+                      : activeItem.isLiveAiScan
+                        ? t.scanner.aiChecked
+                        : t.scanner.sampleTag}
+                  </span>
+                  <span className="text-slate-400 dark:text-slate-500" aria-hidden="true">·</span>
+                  <span className="truncate max-w-[140px] sm:max-w-xs">
+                    {isCameraActive ? t.scanner.readyToSnap : diag.itemName}
+                  </span>
+                </div>
 
-            <input
-              ref={fileInputTriggerRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              onChange={handleFileUpload}
-              className="hidden"
-              aria-label={t.scanner.uploadPhoto}
-            />
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSpectralMode((v) => !v)}
+                    aria-pressed={spectralMode}
+                    className={`min-h-[36px] px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                      spectralMode
+                        ? 'bg-[#2563EB] text-white'
+                        : 'bg-white/90 dark:bg-slate-900/90 text-[#1E293B] dark:text-slate-100 dark:border dark:border-white/15 hover:bg-white dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">{t.scanner.clearView}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowGrid((v) => !v)}
+                    aria-pressed={showGrid}
+                    aria-label={t.scanner.toggleGrid}
+                    className={`min-h-[36px] min-w-[36px] px-2.5 rounded-full text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
+                      showGrid
+                        ? 'bg-[#1E293B]/85 dark:bg-emerald-500/20 dark:border dark:border-emerald-400/40 text-white dark:text-emerald-200'
+                        : 'bg-white/90 dark:bg-slate-900/90 text-[#1E293B] dark:text-slate-100 dark:border dark:border-white/15 hover:bg-white dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <Grid3X3 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {showGrid && (
+                <div className="pointer-events-none absolute inset-5 sm:inset-8 rounded-[20px]">
+                  <div className="absolute top-0 left-0 w-7 h-7 border-t-[3px] border-l-[3px] border-[#0D9F6E] rounded-tl-2xl" />
+                  <div className="absolute top-0 right-0 w-7 h-7 border-t-[3px] border-r-[3px] border-[#0D9F6E] rounded-tr-2xl" />
+                  <div className="absolute bottom-0 left-0 w-7 h-7 border-b-[3px] border-l-[3px] border-[#0D9F6E] rounded-bl-2xl" />
+                  <div className="absolute bottom-0 right-0 w-7 h-7 border-b-[3px] border-r-[3px] border-[#0D9F6E] rounded-br-2xl" />
+                </div>
+              )}
+
+              {isAnalyzing && (
+                <div className="absolute inset-0 bg-[#090D16]/45 backdrop-blur-[2px] flex flex-col items-center justify-center z-20 p-4">
+                  <div className="bv-glass-panel rounded-2xl px-5 py-4 max-w-sm w-full shadow-lg space-y-2.5">
+                    <div className="flex items-center gap-3">
+                      <Loader2 className="w-5 h-5 text-[#006947] dark:text-emerald-400 animate-spin shrink-0" />
+                      <div>
+                        <p className="text-sm font-bold text-[#1E293B] dark:text-slate-100">{t.scanner.analyzingTitle}</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-300">{loaderMessages[loaderStep]}</p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5 pt-1">
+                      {loaderMessages.map((msg, idx) => (
+                        <div
+                          key={msg}
+                          className={`h-1.5 rounded-full transition-colors duration-300 ${
+                            idx <= loaderStep ? 'bg-[#0D9F6E]' : 'bg-slate-200 dark:bg-slate-700'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {!isAnalyzing && (
+                <div className="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between gap-3">
+                  <div className="bv-glass-panel rounded-2xl px-3.5 py-2 flex items-center justify-between gap-4 w-full">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-[#1E293B] dark:text-slate-100 truncate">
+                        {isCameraActive
+                          ? t.scanner.cameraPrompt
+                          : `${diag.itemName} · ${diag.shelfLifeEstimate}`}
+                      </p>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                        {isCameraActive ? t.scanner.cameraHint : t.scanner.dropHint}
+                      </p>
+                    </div>
+                    {!isCameraActive && (
+                      <span className="font-mono text-xs font-bold tabular-nums text-[#006947] dark:text-emerald-300 shrink-0">
+                        {diag.freshnessScore}/100
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {(errorMessage || cameraError) && (
+              <div
+                role="alert"
+                className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/35 px-4 py-3 text-xs text-rose-900 dark:text-rose-200 flex items-start gap-2.5"
+              >
+                <AlertTriangle className="w-4 h-4 text-[#E11D48] dark:text-rose-400 shrink-0 mt-0.5" />
+                <span>{errorMessage || cameraError}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <button
+                type="button"
+                disabled={isAnalyzing}
+                onClick={handleAnalyzeActiveOrCamera}
+                className="sm:col-span-6 min-h-[48px] px-5 py-3 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98] cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>{isCameraActive ? t.scanner.snapAndCheck : t.scanner.analyzeWithAi}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={isCameraActive ? stopCamera : startCamera}
+                className="sm:col-span-3 min-h-[48px] px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900/90 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-[#1E293B] dark:text-slate-100 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                {isCameraActive ? (
+                  <VideoOff className="w-4 h-4 text-slate-600 dark:text-slate-300" />
+                ) : (
+                  <Camera className="w-4 h-4 text-[#0D9F6E] dark:text-emerald-400" />
+                )}
+                <span>{isCameraActive ? t.scanner.stopCamera : t.scanner.liveCamera}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => fileInputTriggerRef.current?.click()}
+                className="sm:col-span-3 min-h-[48px] px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900/90 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-[#1E293B] dark:text-slate-100 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <Upload className="w-4 h-4 text-[#2563EB] dark:text-sky-400" />
+                <span>{t.scanner.uploadPhoto}</span>
+              </button>
+
+              {/* FIXED: No capture="environment" so gallery/files always open cleanly */}
+              <input
+                ref={fileInputTriggerRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileUpload}
+                className="hidden"
+                aria-label={t.scanner.uploadPhoto}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="inline-flex items-center gap-1.5">
+                <Lock className="w-3 h-3 text-[#0D9F6E] dark:text-emerald-400 shrink-0" />
+                <span>{extra.photoPrivacyNote}</span>
+              </p>
+
+              <button
+                type="button"
+                disabled={cachingModel || modelCached}
+                onClick={() => void handleDownloadOfflineModel()}
+                className={`inline-flex items-center gap-1 font-semibold cursor-pointer ${
+                  modelCached
+                    ? 'text-[#006947] dark:text-emerald-400 cursor-default'
+                    : 'text-[#2563EB] dark:text-sky-400 hover:underline'
+                }`}
+              >
+                {cachingModel ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : modelCached ? (
+                  <Check className="w-3 h-3" />
+                ) : (
+                  <Download className="w-3 h-3" />
+                )}
+                <span>
+                  {cachingModel
+                    ? v2.scannerModes.cachingModelBtn
+                    : modelCached
+                      ? v2.scannerModes.modelCacheReady
+                      : v2.scannerModes.cacheModelBtn}
+                </span>
+              </button>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  {t.scanner.examplesHeading}
+                </span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">{t.scanner.examplesHint}</span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {samples.map((rawSample) => {
+                  const sample = localizeItemForView(rawSample, language);
+                  const isSelected = activeItem.id === rawSample.id && !isCameraActive;
+                  const sampleVerdict =
+                    sample.diagnostic.freshnessScore < 50
+                      ? t.scanner.verdictSpoiled
+                      : sample.diagnostic.freshnessScore < 85
+                        ? t.scanner.verdictSoon
+                        : t.scanner.verdictFresh;
+                  return (
+                    <MagneticTiltCard
+                      key={rawSample.id}
+                      glowTone={sample.diagnostic.freshnessScore < 50 ? 'rose' : 'emerald'}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          stopCamera();
+                          setErrorMessage(null);
+                          setCacheHitNotice(false);
+                          onSelectSample(rawSample);
+                        }}
+                        className={`w-full group text-left rounded-xl p-2 border transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-white dark:bg-slate-900/95 border-[#0D9F6E] dark:border-emerald-400 ring-2 ring-[#0D9F6E]/15 dark:ring-emerald-500/25'
+                            : 'bg-white dark:bg-slate-900/75 border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600'
+                        }`}
+                      >
+                        <div className="aspect-[4/3] rounded-lg overflow-hidden mb-2 bg-slate-100 dark:bg-slate-800">
+                          <ProduceImage
+                            src={sample.imageUrl}
+                            alt={sample.diagnostic.itemName}
+                            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+                          />
+                        </div>
+                        <p className="text-xs font-semibold text-[#1E293B] dark:text-slate-100 truncate">
+                          {sample.diagnostic.itemName}
+                        </p>
+                        <p className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                          {sample.diagnostic.freshnessScore}% · {sampleVerdict}
+                        </p>
+                      </button>
+                    </MagneticTiltCard>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 inline-flex items-center gap-1.5">
-            <Lock className="w-3 h-3 text-[#0D9F6E] dark:text-emerald-400 shrink-0" />
-            <span>{extra.photoPrivacyNote}</span>
-          </p>
+          {/* Right: Result Card, Defect Signals & Safety Notice */}
+          <div className="lg:col-span-5 flex flex-col gap-4">
+            {isInconclusive && (
+              <div
+                role="status"
+                className="rounded-2xl bg-amber-50 dark:bg-amber-950/45 border border-amber-300 dark:border-amber-500/40 p-4 shadow-sm flex items-start gap-3"
+              >
+                <HelpCircle className="w-5 h-5 text-[#EA7317] dark:text-amber-400 shrink-0 mt-0.5" />
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-sm font-bold text-[#602A00] dark:text-amber-100">
+                    {v2.safety.inconclusiveTitle}
+                  </h2>
+                  <p className="text-xs text-[#78350F] dark:text-amber-200/90 mt-1 leading-relaxed">
+                    {diag.inconclusiveReason || v2.safety.inconclusiveHint}
+                  </p>
+                </div>
+              </div>
+            )}
 
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                {t.scanner.examplesHeading}
-              </span>
-              <span className="text-xs text-slate-500 dark:text-slate-400">{t.scanner.examplesHint}</span>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {samples.map((rawSample) => {
-                const sample = localizeItemForView(rawSample, language);
-                const isSelected = activeItem.id === rawSample.id && !isCameraActive;
-                const sampleVerdict =
-                  sample.diagnostic.freshnessScore < 50
-                    ? t.scanner.verdictSpoiled
-                    : sample.diagnostic.freshnessScore < 85
-                      ? t.scanner.verdictSoon
-                      : t.scanner.verdictFresh;
-                return (
-                  <MagneticTiltCard
-                    key={rawSample.id}
-                    glowTone={sample.diagnostic.freshnessScore < 50 ? 'rose' : 'emerald'}
-                  >
+            {isSpoiled && (
+              <div
+                role="alert"
+                className="rounded-2xl bg-[#FEF2F2] dark:bg-rose-950/45 border border-[#FECDD3] dark:border-rose-500/35 p-4 shadow-sm"
+              >
+                <div className="flex items-start gap-3">
+                  <ShieldAlert className="w-5 h-5 text-[#E11D48] dark:text-rose-400 shrink-0 mt-0.5" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-sm font-bold text-[#1E293B] dark:text-rose-100">
+                        {t.scanner.spoilageAlertTitle}
+                      </h2>
+                      <span className="font-mono text-[11px] font-semibold text-[#BA1A1A] dark:text-rose-300 uppercase">
+                        {t.scanner.highRisk}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-700 dark:text-rose-200/90 mt-1 leading-relaxed">
+                      {diag.microbialSummary}
+                    </p>
+                    {diag.spoilageFlags.length > 0 && (
+                      <ul className="mt-2 space-y-1 text-xs text-rose-900 dark:text-rose-200">
+                        {diag.spoilageFlags.map((flag, i) => (
+                          <li key={i} className="flex items-start gap-1.5">
+                            <span aria-hidden="true">•</span>
+                            <span>{flag}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onResolveSpoilage(activeItem.id, 'composted')}
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900/90 hover:bg-rose-100/60 dark:hover:bg-slate-800 border border-rose-200 dark:border-rose-500/35 text-xs font-semibold text-[#1E293B] dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Recycle className="w-3.5 h-3.5 text-[#0D9F6E] dark:text-emerald-400" />
+                        <span>{t.scanner.markComposted}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onResolveSpoilage(activeItem.id, 'discarded')}
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#E11D48] hover:bg-[#BA1A1A] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>{t.scanner.throwAwaySafely}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <MagneticTiltCard
+              maxTilt={2}
+              glowTone={isInconclusive ? 'amber' : isSpoiled ? 'rose' : isWarning ? 'amber' : 'emerald'}
+              className="flex-1 flex flex-col"
+            >
+              <div className="bv-card rounded-2xl p-5 sm:p-6 flex-1 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 mb-3">
+                    <div className="flex items-center gap-2 truncate">
+                      <span
+                        title={v2.safety.uncalibratedNote}
+                        className="font-mono font-semibold text-slate-700 dark:text-slate-200 tabular-nums"
+                      >
+                        {diag.confidence.toFixed(0)}% {t.scanner.confidence}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="truncate">{diag.category}</span>
+                    </div>
                     <button
                       type="button"
                       onClick={() => {
-                        stopCamera();
-                        setErrorMessage(null);
-                        setCacheHitNotice(false);
-                        onSelectSample(rawSample);
+                        trackEvent('voice_listen', { target: 'scan_result', language });
+                        void speak(resultSpeechText, language, 'scan-result');
                       }}
-                      className={`w-full group text-left rounded-xl p-2 border transition-all cursor-pointer ${
-                        isSelected
-                          ? 'bg-white dark:bg-slate-900/95 border-[#0D9F6E] dark:border-emerald-400 ring-2 ring-[#0D9F6E]/15 dark:ring-emerald-500/25'
-                          : 'bg-white dark:bg-slate-900/75 border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600'
+                      className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
+                        isResultSpeaking
+                          ? 'bg-[#1E293B] dark:bg-emerald-500 text-white'
+                          : 'bg-[#0D9F6E]/10 dark:bg-emerald-500/15 hover:bg-[#0D9F6E]/20 dark:hover:bg-emerald-500/25 text-[#006947] dark:text-emerald-300'
                       }`}
                     >
-                      <div className="aspect-[4/3] rounded-lg overflow-hidden mb-2 bg-slate-100 dark:bg-slate-800">
-                        <ProduceImage
-                          src={sample.imageUrl}
-                          alt={sample.diagnostic.itemName}
-                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
-                        />
-                      </div>
-                      <p className="text-xs font-semibold text-[#1E293B] dark:text-slate-100 truncate">
-                        {sample.diagnostic.itemName}
-                      </p>
-                      <p className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                        {sample.diagnostic.freshnessScore}% · {sampleVerdict}
-                      </p>
-                    </button>
-                  </MagneticTiltCard>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Simple Result Card & Listen Button */}
-        <div className="lg:col-span-5 flex flex-col gap-4">
-          {isSpoiled && (
-            <div
-              role="alert"
-              className="rounded-2xl bg-[#FEF2F2] dark:bg-rose-950/45 border border-[#FECDD3] dark:border-rose-500/35 p-4 shadow-sm"
-            >
-              <div className="flex items-start gap-3">
-                <ShieldAlert className="w-5 h-5 text-[#E11D48] dark:text-rose-400 shrink-0 mt-0.5" />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-sm font-bold text-[#1E293B] dark:text-rose-100">
-                      {t.scanner.spoilageAlertTitle}
-                    </h2>
-                    <span className="font-mono text-[11px] font-semibold text-[#BA1A1A] dark:text-rose-300 uppercase">
-                      {t.scanner.highRisk}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-700 dark:text-rose-200/90 mt-1 leading-relaxed">
-                    {diag.microbialSummary}
-                  </p>
-                  {diag.spoilageFlags.length > 0 && (
-                    <ul className="mt-2 space-y-1 text-xs text-rose-900 dark:text-rose-200">
-                      {diag.spoilageFlags.map((flag, i) => (
-                        <li key={i} className="flex items-start gap-1.5">
-                          <span aria-hidden="true">•</span>
-                          <span>{flag}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onResolveSpoilage(activeItem.id, 'composted')}
-                      className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900/90 hover:bg-rose-100/60 dark:hover:bg-slate-800 border border-rose-200 dark:border-rose-500/35 text-xs font-semibold text-[#1E293B] dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <Recycle className="w-3.5 h-3.5 text-[#0D9F6E] dark:text-emerald-400" />
-                      <span>{t.scanner.markComposted}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onResolveSpoilage(activeItem.id, 'discarded')}
-                      className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#E11D48] hover:bg-[#BA1A1A] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>{t.scanner.throwAwaySafely}</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <MagneticTiltCard
-            maxTilt={2}
-            glowTone={isSpoiled ? 'rose' : isWarning ? 'amber' : 'emerald'}
-            className="flex-1 flex flex-col"
-          >
-            <div className="bv-card rounded-2xl p-5 sm:p-6 flex-1 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 mb-3">
-                  <div className="flex items-center gap-2 truncate">
-                    <span className="font-mono font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                      {diag.confidence.toFixed(0)}% {t.scanner.confidence}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="truncate">{diag.category}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      trackEvent('voice_listen', { target: 'scan_result', language });
-                      void speak(resultSpeechText, language, 'scan-result');
-                    }}
-                    className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
-                      isResultSpeaking
-                        ? 'bg-[#1E293B] dark:bg-emerald-500 text-white'
-                        : 'bg-[#0D9F6E]/10 dark:bg-emerald-500/15 hover:bg-[#0D9F6E]/20 dark:hover:bg-emerald-500/25 text-[#006947] dark:text-emerald-300'
-                    }`}
-                  >
-                    {isResultLoading ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : isResultSpeaking ? (
-                      <Square className="w-3.5 h-3.5" />
-                    ) : (
-                      <Volume2 className="w-3.5 h-3.5" />
-                    )}
-                    <span>
-                      {isResultLoading
-                        ? t.scanner.loadingVoice
-                        : isResultSpeaking
-                          ? t.scanner.stopVoice
-                          : t.scanner.listenResult}
-                    </span>
-                  </button>
-                </div>
-
-                {/* Engine attribution & 0ms cache badge */}
-                <div className="flex flex-wrap items-center gap-2 mb-4">
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
-                      activeItem.analysisEngine === 'edge-offline'
-                        ? 'bg-amber-50 dark:bg-amber-950/50 text-[#9A4600] dark:text-amber-300 border border-amber-200 dark:border-amber-500/35'
-                        : activeItem.isLiveAiScan
-                          ? 'bg-emerald-50 dark:bg-emerald-950/50 text-[#006947] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/35'
-                          : 'bg-slate-100 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
-                    }`}
-                  >
-                    <Cpu className="w-3 h-3 shrink-0" />
-                    <span>{engineBadgeLabel}</span>
-                  </span>
-                  {cacheHitNotice && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-50 dark:bg-sky-950/50 text-[#003EA8] dark:text-sky-300 border border-blue-200 dark:border-sky-500/35">
-                      <Zap className="w-3 h-3 shrink-0" />
-                      <span>{upg.engine.cachedInstant}</span>
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-5 pb-5 border-b border-slate-100 dark:border-slate-800">
-                  <FreshnessRing score={diag.freshnessScore} size={96} strokeWidth={8} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 mb-1">
-                      {isSpoiled ? (
-                        <ShieldAlert className="w-4 h-4 text-[#E11D48] dark:text-rose-400 shrink-0" />
-                      ) : isWarning ? (
-                        <Clock className="w-4 h-4 text-[#EA7317] dark:text-amber-400 shrink-0" />
-                      ) : (
-                        <ShieldCheck className="w-4 h-4 text-[#0D9F6E] dark:text-emerald-400 shrink-0" />
-                      )}
-                      <span
-                        className={`text-xs font-bold uppercase tracking-wide font-mono ${
-                          isSpoiled
-                            ? 'text-[#BA1A1A] dark:text-rose-400'
-                            : isWarning
-                              ? 'text-[#9A4600] dark:text-amber-300'
-                              : 'text-[#006947] dark:text-emerald-400'
-                        }`}
-                      >
-                        {diag.verdictAction}
-                      </span>
-                    </div>
-                    <h2 className="text-xl sm:text-2xl font-extrabold text-[#1E293B] dark:text-slate-100 leading-tight">
-                      {verdictLabel}
-                    </h2>
-                    <p className="text-sm font-semibold text-slate-700 dark:text-slate-300 mt-0.5 truncate">
-                      {diag.itemName}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="py-4 border-b border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      {t.scanner.shelfLifeLabel}
-                    </p>
-                    <p className="text-sm font-semibold text-[#1E293B] dark:text-slate-100 mt-0.5">
-                      {isRecalibrating ? t.scanner.updating : diag.shelfLifeEstimate}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      {t.scanner.vitaminsLabel}
-                    </p>
-                    <p className="text-sm font-semibold text-[#1E293B] dark:text-slate-100 mt-0.5">
-                      {diag.nutritionalRetention}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="py-4 border-b border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
-                  <SegmentedMeter
-                    label={t.scanner.firmnessLabel}
-                    score={diag.surfaceTextureScore}
-                    note={diag.surfaceTextureNote}
-                  />
-                  <SegmentedMeter
-                    label={t.scanner.colorLabel}
-                    score={diag.browningIndexScore}
-                    note={diag.browningIndexNote}
-                  />
-                  <SegmentedMeter
-                    label={t.scanner.moistureLabel}
-                    score={diag.moistureLevelScore}
-                    note={diag.moistureLevelNote}
-                  />
-                </div>
-
-                <div className="py-4 space-y-3">
-                  <div>
-                    <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                      {t.scanner.bestStorageLabel} ({translateStorageLabel(storageCondition, language)})
-                    </p>
-                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                      {diag.storageRecommendation}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    {isWarning && diag.spoilageFlags.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowFlagModal((v) => !v)}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#EA7317]/10 dark:bg-amber-500/15 border-[1.5px] border-[#EA7317] dark:border-amber-400/70 text-xs font-semibold text-[#9A4600] dark:text-amber-300 hover:bg-[#EA7317]/15 dark:hover:bg-amber-500/25 transition-colors cursor-pointer"
-                      >
-                        {showFlagModal
-                          ? t.scanner.hideProblemSpots
-                          : `${t.scanner.seeProblemSpots} (${diag.spoilageFlags.length})`}
-                      </button>
-                    )}
-
-                    {isWarning && (
-                      <button
-                        type="button"
-                        onClick={onOpenRescueRecipes}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#0D9F6E]/10 dark:bg-emerald-500/15 hover:bg-[#0D9F6E]/20 dark:hover:bg-emerald-500/25 text-xs font-semibold text-[#006947] dark:text-emerald-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                      >
-                        <Utensils className="w-3.5 h-3.5" />
-                        <span>{t.scanner.findRecipes}</span>
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      disabled={safetyLoading}
-                      onClick={() => void handleSafetySearch()}
-                      className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#2563EB]/10 dark:bg-sky-500/15 hover:bg-[#2563EB]/15 dark:hover:bg-sky-500/25 disabled:opacity-60 text-xs font-semibold text-[#003EA8] dark:text-sky-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      {safetyLoading ? (
+                      {isResultLoading ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : !isSignedIn ? (
-                        <Lock className="w-3.5 h-3.5" />
+                      ) : isResultSpeaking ? (
+                        <Square className="w-3.5 h-3.5" />
                       ) : (
-                        <Globe className="w-3.5 h-3.5" />
+                        <Volume2 className="w-3.5 h-3.5" />
                       )}
-                      <span>{safetyLoading ? t.scanner.checkingRecalls : t.scanner.checkRecalls}</span>
+                      <span>
+                        {isResultLoading
+                          ? t.scanner.loadingVoice
+                          : isResultSpeaking
+                            ? t.scanner.stopVoice
+                            : t.scanner.listenResult}
+                      </span>
                     </button>
                   </div>
 
-                  {!isSignedIn && gatePrompt && (
-                    <SignInGateCard
-                      compact
-                      title={
-                        gatePrompt === 'recalls'
-                          ? adminStr.gates.recallsTitle
-                          : gatePrompt === 'saveFood'
-                            ? adminStr.gates.saveFoodTitle
-                            : adminStr.gates.feedbackSignInHint
-                      }
-                      description={
-                        gatePrompt === 'recalls'
-                          ? adminStr.gates.recallsDesc
-                          : gatePrompt === 'saveFood'
-                            ? adminStr.gates.saveFoodDesc
-                            : adminStr.gates.supportDesc
-                      }
-                      language={language}
-                      onSignIn={onRequireSignIn}
-                      onGuestSignIn={onGuestSignIn}
-                    />
-                  )}
-
-                  {isWarning && showFlagModal && diag.spoilageFlags.length > 0 && (
-                    <ul className="space-y-1.5 text-xs text-[#602A00] dark:text-amber-200 bg-amber-50/70 dark:bg-amber-950/45 border border-amber-200 dark:border-amber-500/35 rounded-xl p-3">
-                      {diag.spoilageFlags.map((flag, idx) => (
-                        <li key={idx} className="flex items-start gap-2">
-                          <span aria-hidden="true">•</span>
-                          <span>{flag}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  {safetyError && (
-                    <div
-                      role="alert"
-                      className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/35 px-3.5 py-2.5 text-xs text-rose-900 dark:text-rose-200 flex items-start justify-between gap-2.5"
+                  {/* Engine attribution & 0ms cache badge */}
+                  <div className="flex flex-wrap items-center gap-2 mb-4">
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
+                        activeItem.analysisEngine === 'edge-offline'
+                          ? 'bg-amber-50 dark:bg-amber-950/50 text-[#9A4600] dark:text-amber-300 border border-amber-200 dark:border-amber-500/35'
+                          : activeItem.isLiveAiScan
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-[#006947] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/35'
+                            : 'bg-slate-100 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                      }`}
                     >
-                      <div className="flex items-start gap-2">
-                        <AlertTriangle className="w-4 h-4 text-[#E11D48] dark:text-rose-400 shrink-0 mt-0.5" />
-                        <span>{safetyError}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void handleSafetySearch()}
-                        className="font-semibold text-[#BA1A1A] dark:text-rose-300 hover:underline shrink-0 cursor-pointer"
-                      >
-                        {t.scanner.retry}
-                      </button>
-                    </div>
-                  )}
+                      <Cpu className="w-3 h-3 shrink-0" />
+                      <span>{engineBadgeLabel}</span>
+                    </span>
+                    {cacheHitNotice && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-50 dark:bg-sky-950/50 text-[#003EA8] dark:text-sky-300 border border-blue-200 dark:border-sky-500/35">
+                        <Zap className="w-3 h-3 shrink-0" />
+                        <span>{upg.engine.cachedInstant}</span>
+                      </span>
+                    )}
+                  </div>
 
-                  {safetySummary && (
-                    <div className="rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 p-3.5 space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-mono text-[10px] uppercase tracking-wider text-[#2563EB] dark:text-sky-400 font-semibold">
-                          {t.scanner.recallHeading} · {diag.itemName}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            trackEvent('voice_listen', { target: 'safety_result', language });
-                            void speak(safetySummary, language, 'safety-result');
-                          }}
-                          className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
-                            isSafetySpeaking
-                              ? 'bg-[#1E293B] dark:bg-sky-500 text-white'
-                              : 'bg-[#2563EB]/10 dark:bg-sky-500/15 hover:bg-[#2563EB]/20 dark:hover:bg-sky-500/25 text-[#003EA8] dark:text-sky-300'
+                  <div className="flex items-center gap-5 pb-5 border-b border-slate-100 dark:border-slate-800">
+                    <FreshnessRing score={diag.freshnessScore} size={96} strokeWidth={8} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        {isInconclusive ? (
+                          <HelpCircle className="w-4 h-4 text-[#EA7317] dark:text-amber-400 shrink-0" />
+                        ) : isSpoiled ? (
+                          <ShieldAlert className="w-4 h-4 text-[#E11D48] dark:text-rose-400 shrink-0" />
+                        ) : isWarning ? (
+                          <Clock className="w-4 h-4 text-[#EA7317] dark:text-amber-400 shrink-0" />
+                        ) : (
+                          <ShieldCheck className="w-4 h-4 text-[#0D9F6E] dark:text-emerald-400 shrink-0" />
+                        )}
+                        <span
+                          className={`text-xs font-bold uppercase tracking-wide font-mono ${
+                            isInconclusive
+                              ? 'text-[#9A4600] dark:text-amber-300'
+                              : isSpoiled
+                                ? 'text-[#BA1A1A] dark:text-rose-400'
+                                : isWarning
+                                  ? 'text-[#9A4600] dark:text-amber-300'
+                                  : 'text-[#006947] dark:text-emerald-400'
                           }`}
                         >
-                          {isSafetyLoading ? (
-                            <Loader2 className="w-3 h-3 animate-spin" />
-                          ) : isSafetySpeaking ? (
-                            <Square className="w-3 h-3" />
-                          ) : (
-                            <Volume2 className="w-3 h-3" />
-                          )}
-                          <span>
-                            {isSafetySpeaking ? t.scanner.stopVoice : t.scanner.listenSafety}
-                          </span>
+                          {diag.verdictAction}
+                        </span>
+                      </div>
+                      <h2 className="text-xl sm:text-2xl font-extrabold text-[#1E293B] dark:text-slate-100 leading-tight">
+                        {verdictLabel}
+                      </h2>
+                      <p className="text-sm font-semibold text-slate-700 dark:text-slate-300 mt-0.5 truncate">
+                        {diag.itemName}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="py-4 border-b border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        {t.scanner.shelfLifeLabel}
+                      </p>
+                      <p className="text-sm font-semibold text-[#1E293B] dark:text-slate-100 mt-0.5">
+                        {isRecalibrating ? t.scanner.updating : diag.shelfLifeEstimate}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        {t.scanner.vitaminsLabel}
+                      </p>
+                      <p className="text-sm font-semibold text-[#1E293B] dark:text-slate-100 mt-0.5">
+                        {diag.nutritionalRetention}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="py-4 border-b border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+                    <SegmentedMeter
+                      label={t.scanner.firmnessLabel}
+                      score={diag.surfaceTextureScore}
+                      note={diag.surfaceTextureNote}
+                    />
+                    <SegmentedMeter
+                      label={t.scanner.colorLabel}
+                      score={diag.browningIndexScore}
+                      note={diag.browningIndexNote}
+                    />
+                    <SegmentedMeter
+                      label={t.scanner.moistureLabel}
+                      score={diag.moistureLevelScore}
+                      note={diag.moistureLevelNote}
+                    />
+                  </div>
+
+                  {diag.defectIndicators && diag.defectIndicators.length > 0 && (
+                    <div className="py-3.5 border-b border-slate-100 dark:border-slate-800 space-y-2">
+                      <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        {v2.defects.heading}
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {diag.defectIndicators.map((ind) => (
+                          <div
+                            key={ind.type}
+                            className="rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-100 dark:border-slate-800 px-2.5 py-2 text-xs"
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="font-semibold text-[#1E293B] dark:text-slate-200 truncate">
+                                {defectTitleMap[ind.type] || ind.type}
+                              </span>
+                              <span
+                                className={`font-mono text-[10px] font-bold uppercase ${
+                                  ind.level === 'severe'
+                                    ? 'text-[#BA1A1A] dark:text-rose-400'
+                                    : ind.level === 'moderate' || ind.level === 'mild'
+                                      ? 'text-[#9A4600] dark:text-amber-300'
+                                      : 'text-[#006947] dark:text-emerald-400'
+                                }`}
+                              >
+                                {defectLevelLabel(ind.level)}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="py-4 space-y-3">
+                    <div>
+                      <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                        {t.scanner.bestStorageLabel} ({translateStorageLabel(storageCondition, language)})
+                      </p>
+                      <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                        {diag.storageRecommendation}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 px-3 py-2 text-[11px] text-slate-600 dark:text-slate-400 flex items-start gap-2">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                      <span>{diag.visualDisclaimer || v2.safety.visualDisclaimer}</span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isWarning && diag.spoilageFlags.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowFlagModal((v) => !v)}
+                          className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#EA7317]/10 dark:bg-amber-500/15 border-[1.5px] border-[#EA7317] dark:border-amber-400/70 text-xs font-semibold text-[#9A4600] dark:text-amber-300 hover:bg-[#EA7317]/15 dark:hover:bg-amber-500/25 transition-colors cursor-pointer"
+                        >
+                          {showFlagModal
+                            ? t.scanner.hideProblemSpots
+                            : `${t.scanner.seeProblemSpots} (${diag.spoilageFlags.length})`}
+                        </button>
+                      )}
+
+                      {isWarning && (
+                        <button
+                          type="button"
+                          onClick={onOpenRescueRecipes}
+                          className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#0D9F6E]/10 dark:bg-emerald-500/15 hover:bg-[#0D9F6E]/20 dark:hover:bg-emerald-500/25 text-xs font-semibold text-[#006947] dark:text-emerald-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <Utensils className="w-3.5 h-3.5" />
+                          <span>{t.scanner.findRecipes}</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        disabled={safetyLoading}
+                        onClick={() => void handleSafetySearch()}
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#2563EB]/10 dark:bg-sky-500/15 hover:bg-[#2563EB]/15 dark:hover:bg-sky-500/25 disabled:opacity-60 text-xs font-semibold text-[#003EA8] dark:text-sky-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        {safetyLoading ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : !isSignedIn ? (
+                          <Lock className="w-3.5 h-3.5" />
+                        ) : (
+                          <Globe className="w-3.5 h-3.5" />
+                        )}
+                        <span>{safetyLoading ? t.scanner.checkingRecalls : t.scanner.checkRecalls}</span>
+                      </button>
+                    </div>
+
+                    {!isSignedIn && gatePrompt && (
+                      <SignInGateCard
+                        compact
+                        title={
+                          gatePrompt === 'recalls'
+                            ? adminStr.gates.recallsTitle
+                            : gatePrompt === 'saveFood'
+                              ? adminStr.gates.saveFoodTitle
+                              : adminStr.gates.feedbackSignInHint
+                        }
+                        description={
+                          gatePrompt === 'recalls'
+                            ? adminStr.gates.recallsDesc
+                            : gatePrompt === 'saveFood'
+                              ? adminStr.gates.saveFoodDesc
+                              : adminStr.gates.supportDesc
+                        }
+                        language={language}
+                        onSignIn={onRequireSignIn}
+                        onGuestSignIn={onGuestSignIn}
+                      />
+                    )}
+
+                    {isWarning && showFlagModal && diag.spoilageFlags.length > 0 && (
+                      <ul className="space-y-1.5 text-xs text-[#602A00] dark:text-amber-200 bg-amber-50/70 dark:bg-amber-950/45 border border-amber-200 dark:border-amber-500/35 rounded-xl p-3">
+                        {diag.spoilageFlags.map((flag, idx) => (
+                          <li key={idx} className="flex items-start gap-2">
+                            <span aria-hidden="true">•</span>
+                            <span>{flag}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {safetyError && (
+                      <div
+                        role="alert"
+                        className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/35 px-3.5 py-2.5 text-xs text-rose-900 dark:text-rose-200 flex items-start justify-between gap-2.5"
+                      >
+                        <div className="flex items-start gap-2">
+                          <AlertTriangle className="w-4 h-4 text-[#E11D48] dark:text-rose-400 shrink-0 mt-0.5" />
+                          <span>{safetyError}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleSafetySearch()}
+                          className="font-semibold text-[#BA1A1A] dark:text-rose-300 hover:underline shrink-0 cursor-pointer"
+                        >
+                          {t.scanner.retry}
                         </button>
                       </div>
-                      <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
-                        {safetySummary}
-                      </p>
-                      {safetySources.length > 0 && (
-                        <div className="pt-2 border-t border-slate-200 dark:border-slate-700/80 flex flex-col gap-1">
-                          {safetySources.map((src, i) => (
-                            <a
-                              key={`${src.uri}-${i}`}
-                              href={src.uri}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#2563EB] dark:text-sky-400 hover:underline truncate"
-                            >
-                              <ExternalLink className="w-3 h-3 shrink-0" />
-                              <span className="truncate">{src.title || src.uri}</span>
-                            </a>
-                          ))}
+                    )}
+
+                    {safetySummary && (
+                      <div className="rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 p-3.5 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-mono text-[10px] uppercase tracking-wider text-[#2563EB] dark:text-sky-400 font-semibold">
+                            {t.scanner.recallHeading} · {diag.itemName}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              trackEvent('voice_listen', { target: 'safety_result', language });
+                              void speak(safetySummary, language, 'safety-result');
+                            }}
+                            className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
+                              isSafetySpeaking
+                                ? 'bg-[#1E293B] dark:bg-sky-500 text-white'
+                                : 'bg-[#2563EB]/10 dark:bg-sky-500/15 hover:bg-[#2563EB]/20 dark:hover:bg-sky-500/25 text-[#003EA8] dark:text-sky-300'
+                            }`}
+                          >
+                            {isSafetyLoading ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : isSafetySpeaking ? (
+                              <Square className="w-3 h-3" />
+                            ) : (
+                              <Volume2 className="w-3 h-3" />
+                            )}
+                            <span>
+                              {isSafetySpeaking ? t.scanner.stopVoice : t.scanner.listenSafety}
+                            </span>
+                          </button>
+                        </div>
+                        <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
+                          {safetySummary}
+                        </p>
+                        {safetySources.length > 0 && (
+                          <div className="pt-2 border-t border-slate-200 dark:border-slate-700/80 flex flex-col gap-1">
+                            {safetySources.map((src, i) => (
+                              <a
+                                key={`${src.uri}-${i}`}
+                                href={src.uri}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#2563EB] dark:text-sky-400 hover:underline truncate"
+                              >
+                                <ExternalLink className="w-3 h-3 shrink-0" />
+                                <span className="truncate">{src.title || src.uri}</span>
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="pt-2 space-y-3">
+                  <div className="flex flex-col sm:flex-row gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleLogClick}
+                      className="flex-1 min-h-[48px] px-5 py-3 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98] cursor-pointer"
+                    >
+                      {justLoggedId === activeItem.id || (isSignedIn && isLoggedInPantry) ? (
+                        <>
+                          <Check className="w-4 h-4" />
+                          <span>
+                            {justLoggedId === activeItem.id ? t.scanner.savedNow : t.scanner.alreadySaved}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          {!isSignedIn && <Lock className="w-4 h-4" />}
+                          <span>{t.scanner.saveToMyFood}</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={onOpenDetails}
+                      className="min-h-[48px] px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800/85 hover:bg-slate-200/80 dark:hover:bg-slate-700/85 text-[#1E293B] dark:text-slate-100 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <span>{t.scanner.moreDetails}</span>
+                      <ArrowRight className="w-4 h-4 text-slate-600 dark:text-slate-300" />
+                    </button>
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleShareResult()}
+                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/85 hover:bg-slate-200/80 dark:hover:bg-slate-700/85 text-[#1E293B] dark:text-slate-100 font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        {shareCopied ? (
+                          <Check className="w-3.5 h-3.5 text-[#0D9F6E] dark:text-emerald-400" />
+                        ) : (
+                          <Share2 className="w-3.5 h-3.5 text-[#2563EB] dark:text-sky-400" />
+                        )}
+                        <span>{shareCopied ? extra.shareCopied : extra.shareBtn}</span>
+                      </button>
+
+                      {feedbackSent ? (
+                        <span className="text-[#006947] dark:text-emerald-400 font-semibold inline-flex items-center gap-1">
+                          <Check className="w-3.5 h-3.5" />
+                          <span>{extra.feedbackThanks}</span>
+                        </span>
+                      ) : (
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-slate-500 dark:text-slate-400">{extra.feedbackQuestion}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleSelectFeedbackRating('helpful')}
+                            className={`min-h-[34px] px-2.5 py-1 rounded-lg font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                              feedbackChoice === 'helpful'
+                                ? 'bg-[#0D9F6E] text-white'
+                                : 'bg-slate-100 dark:bg-slate-800 hover:bg-[#0D9F6E]/15 dark:hover:bg-emerald-500/20 hover:text-[#006947] dark:hover:text-emerald-300 text-slate-700 dark:text-slate-300'
+                            }`}
+                          >
+                            <ThumbsUp className="w-3 h-3" />
+                            <span>{extra.helpfulYes}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSelectFeedbackRating('needs_work')}
+                            className={`min-h-[34px] px-2.5 py-1 rounded-lg font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                              feedbackChoice === 'needs_work'
+                                ? 'bg-[#EA7317] text-white'
+                                : 'bg-slate-100 dark:bg-slate-800 hover:bg-amber-100/70 dark:hover:bg-amber-500/20 hover:text-[#9A4600] dark:hover:text-amber-300 text-slate-700 dark:text-slate-300'
+                            }`}
+                          >
+                            <ThumbsDown className="w-3 h-3" />
+                            <span>{extra.helpfulNo}</span>
+                          </button>
                         </div>
                       )}
                     </div>
-                  )}
-                </div>
-              </div>
 
-              <div className="pt-2 space-y-3">
-                <div className="flex flex-col sm:flex-row gap-2.5">
-                  <button
-                    type="button"
-                    onClick={handleLogClick}
-                    className="flex-1 min-h-[48px] px-5 py-3 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98] cursor-pointer"
-                  >
-                    {justLoggedId === activeItem.id || (isSignedIn && isLoggedInPantry) ? (
-                      <>
-                        <Check className="w-4 h-4" />
-                        <span>
-                          {justLoggedId === activeItem.id ? t.scanner.savedNow : t.scanner.alreadySaved}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        {!isSignedIn && <Lock className="w-4 h-4" />}
-                        <span>{t.scanner.saveToMyFood}</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={onOpenDetails}
-                    className="min-h-[48px] px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800/85 hover:bg-slate-200/80 dark:hover:bg-slate-700/85 text-[#1E293B] dark:text-slate-100 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <span>{t.scanner.moreDetails}</span>
-                    <ArrowRight className="w-4 h-4 text-slate-600 dark:text-slate-300" />
-                  </button>
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void handleShareResult()}
-                      className="min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/85 hover:bg-slate-200/80 dark:hover:bg-slate-700/85 text-[#1E293B] dark:text-slate-100 font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      {shareCopied ? (
-                        <Check className="w-3.5 h-3.5 text-[#0D9F6E] dark:text-emerald-400" />
-                      ) : (
-                        <Share2 className="w-3.5 h-3.5 text-[#2563EB] dark:text-sky-400" />
-                      )}
-                      <span>{shareCopied ? extra.shareCopied : extra.shareBtn}</span>
-                    </button>
-
-                    {feedbackSent ? (
-                      <span className="text-[#006947] dark:text-emerald-400 font-semibold inline-flex items-center gap-1">
-                        <Check className="w-3.5 h-3.5" />
-                        <span>{extra.feedbackThanks}</span>
-                      </span>
-                    ) : (
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-slate-500 dark:text-slate-400">{extra.feedbackQuestion}</span>
+                    {feedbackChoice && !feedbackSent && isSignedIn && (
+                      <form onSubmit={handleSubmitFeedback} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={feedbackComment}
+                          onChange={(e) => setFeedbackComment(e.target.value)}
+                          placeholder={adminStr.feedbackCommentPlaceholder}
+                          aria-label={adminStr.feedbackCommentPlaceholder}
+                          className="flex-1 min-h-[36px] px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-xs text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0D9F6E]"
+                        />
                         <button
-                          type="button"
-                          onClick={() => handleSelectFeedbackRating('helpful')}
-                          className={`min-h-[34px] px-2.5 py-1 rounded-lg font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
-                            feedbackChoice === 'helpful'
-                              ? 'bg-[#0D9F6E] text-white'
-                              : 'bg-slate-100 dark:bg-slate-800 hover:bg-[#0D9F6E]/15 dark:hover:bg-emerald-500/20 hover:text-[#006947] dark:hover:text-emerald-300 text-slate-700 dark:text-slate-300'
-                          }`}
+                          type="submit"
+                          className="min-h-[36px] px-3.5 py-1 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] text-white text-xs font-semibold shrink-0 cursor-pointer"
                         >
-                          <ThumbsUp className="w-3 h-3" />
-                          <span>{extra.helpfulYes}</span>
+                          {adminStr.feedbackSendBtn}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => handleSelectFeedbackRating('needs_work')}
-                          className={`min-h-[34px] px-2.5 py-1 rounded-lg font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
-                            feedbackChoice === 'needs_work'
-                              ? 'bg-[#EA7317] text-white'
-                              : 'bg-slate-100 dark:bg-slate-800 hover:bg-amber-100/70 dark:hover:bg-amber-500/20 hover:text-[#9A4600] dark:hover:text-amber-300 text-slate-700 dark:text-slate-300'
-                          }`}
-                        >
-                          <ThumbsDown className="w-3 h-3" />
-                          <span>{extra.helpfulNo}</span>
-                        </button>
-                      </div>
+                      </form>
                     )}
                   </div>
-
-                  {feedbackChoice && !feedbackSent && isSignedIn && (
-                    <form onSubmit={handleSubmitFeedback} className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        value={feedbackComment}
-                        onChange={(e) => setFeedbackComment(e.target.value)}
-                        placeholder={adminStr.feedbackCommentPlaceholder}
-                        aria-label={adminStr.feedbackCommentPlaceholder}
-                        className="flex-1 min-h-[36px] px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-xs text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0D9F6E]"
-                      />
-                      <button
-                        type="submit"
-                        className="min-h-[36px] px-3.5 py-1 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] text-white text-xs font-semibold shrink-0 cursor-pointer"
-                      >
-                        {adminStr.feedbackSendBtn}
-                      </button>
-                    </form>
-                  )}
                 </div>
               </div>
-            </div>
-          </MagneticTiltCard>
+            </MagneticTiltCard>
+          </div>
         </div>
-      </div>
+      )}
+
+      <ImageCropModal
+        open={Boolean(cropImageSrc)}
+        imageSrc={cropImageSrc}
+        language={language}
+        onCancel={() => setCropImageSrc(null)}
+        onRetakeOrReplace={() => {
+          setCropImageSrc(null);
+          fileInputTriggerRef.current?.click();
+        }}
+        onConfirm={({ base64, mimeType, previewUrl }) => {
+          setCropImageSrc(null);
+          void runDualEngineInspection(base64, mimeType, previewUrl);
+        }}
+      />
     </section>
   );
 };

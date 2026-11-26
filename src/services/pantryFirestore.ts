@@ -31,6 +31,7 @@ function clampStr(val: string, maxLen: number): string {
 
 function sanitizeImageForFirestore(imageUrl: string): string {
   if (!imageUrl) return '';
+  if (imageUrl.startsWith('data:') && imageUrl.length > 2048) return '';
   if (imageUrl.length <= 190000) return imageUrl;
   return '';
 }

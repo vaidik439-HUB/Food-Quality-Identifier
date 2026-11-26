@@ -5,7 +5,7 @@ import type { SupportedLanguage } from '../i18n/translations';
 import { EXTRA_STRINGS } from '../i18n/extraStrings';
 import { ADMIN_STRINGS } from '../i18n/adminStrings';
 import { UPGRADE_STRINGS } from '../i18n/upgradeStrings';
-import { apiFetch } from '../utils/security';
+import { apiFetch, safeParseJsonResponse } from '../utils/security';
 import { trackEvent } from '../utils/analytics';
 import { saveNewsletterSignupToFirestore } from '../services/pantryFirestore';
 import { saveLocalNewsletter, type LocalGuestProfile } from '../utils/localAuth';
@@ -71,9 +71,9 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: trimmed, language }),
       });
-      const data = (await resp.json()) as { ok?: boolean; error?: string };
-      if (!resp.ok || !data.ok) {
-        throw new Error(data.error || errStr.emailInvalid);
+      const parsed = await safeParseJsonResponse<{ ok?: boolean; error?: string }>(resp);
+      if (!parsed.isHtml && parsed.data && (!parsed.ok || !parsed.data.ok)) {
+        throw new Error(parsed.data.error || errStr.emailInvalid);
       }
       if (user) {
         await saveNewsletterSignupToFirestore(user, trimmed, language);

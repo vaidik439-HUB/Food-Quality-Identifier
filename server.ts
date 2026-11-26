@@ -21,6 +21,32 @@ const ALLOWED_IMAGE_MIME_TYPES = new Set([
 const MAX_BASE64_IMAGE_CHARS = 11_000_000; // ~8 MB decoded image limit
 const MAX_BASE64_AUDIO_CHARS = 8_000_000;
 
+function hasValidImageMagicBytes(base64: string): boolean {
+  try {
+    const buf = Buffer.from(base64.slice(0, 32), 'base64');
+    if (buf.length < 4) return false;
+    if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return true; // JPEG
+    if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return true; // PNG
+    if (buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38) return true; // GIF
+    if (
+      buf.length >= 12 &&
+      buf[0] === 0x52 &&
+      buf[1] === 0x49 &&
+      buf[2] === 0x46 &&
+      buf[3] === 0x46 &&
+      buf[8] === 0x57 &&
+      buf[9] === 0x45 &&
+      buf[10] === 0x42 &&
+      buf[11] === 0x50
+    ) {
+      return true; // WEBP
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 function parseCookies(cookieHeader?: string): Record<string, string> {
   const result: Record<string, string> = {};
   if (!cookieHeader) return result;
@@ -410,7 +436,19 @@ const diagnosticSchema = {
     },
     confidence: {
       type: Type.NUMBER,
-      description: 'Diagnostic confidence percentage between 75.0 and 99.9.',
+      description: 'Diagnostic confidence percentage between 15.0 and 96.0 (honest calibrated certainty).',
+    },
+    isInconclusive: {
+      type: Type.BOOLEAN,
+      description: 'True ONLY if the photo is blurry, dark, unrecognizable, or not clearly food/produce.',
+    },
+    inconclusiveReason: {
+      type: Type.STRING,
+      description: 'Short explanation when isInconclusive is true; empty string otherwise.',
+    },
+    visualDisclaimer: {
+      type: Type.STRING,
+      description: 'Short reminder that visual screening cannot detect invisible bacteria, toxins, or chemical contamination.',
     },
     shelfLifeEstimate: {
       type: Type.STRING,
@@ -519,7 +557,7 @@ async function startServer() {
         "font-src 'self' https://fonts.gstatic.com data:",
         "img-src 'self' data: blob: https:",
         "media-src 'self' data: blob:",
-        "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://api.fda.gov https://storage.googleapis.com https://tfhub.dev https://*.kaggle.com https://cdn.jsdelivr.net https://www.themealdb.com ws: wss:",
+        "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://api.fda.gov https://world.openfoodfacts.org https://storage.googleapis.com https://tfhub.dev https://*.kaggle.com https://cdn.jsdelivr.net https://www.themealdb.com ws: wss:",
         "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
         "frame-ancestors 'self' https://aistudio.google.com https://*.google.com",
       ].join('; ')
@@ -604,6 +642,10 @@ async function startServer() {
         res.status(400).json({ error: 'Photo size must be under 8 MB.' });
         return;
       }
+      if (!hasValidImageMagicBytes(cleanBase64)) {
+        res.status(400).json({ error: 'Invalid image file header.' });
+        return;
+      }
       const ai = getOptionalGeminiClient();
       if (!ai) {
         res.json({ fallbackToEdge: true, reason: 'API_UNAVAILABLE' });
@@ -612,15 +654,17 @@ async function startServer() {
       const targetLanguage = getLanguageLabel(language);
 
       const promptText = [
-        'Look closely at this food photo and tell the user if it is fresh, safe to eat, or spoiled.',
+        'Look closely at this food photo for visual quality screening.',
         itemHint ? `User hint: ${itemHint}.` : '',
         storageCondition ? `Where they plan to keep it: ${storageCondition}.` : '',
-        'Check how firm it looks, its color/brown spots, moisture/dryness, and any signs of mold or rot.',
+        'Check surface firmness, color/brown spots, bruising, physical damage, moisture/dryness, and any mold-like spots.',
+        'If the image is blurry, too dark, obstructed, or NOT clearly food/produce, set "isInconclusive" to true and explain briefly in "inconclusiveReason".',
+        'CRITICAL SAFETY RULE: NEVER claim that looking at a photo proves food is microbiologically or chemically safe. Always state a concise reminder in "visualDisclaimer".',
         'Scoring rules:',
         '- 85 to 100: verdict MUST be exactly "Peak Freshness", microbialRisk MUST be "Low".',
         '- 50 to 84: verdict MUST be exactly "Consume Soon", microbialRisk MUST be "Moderate" or "Low".',
         '- 0 to 49 (or any visible mold / rot): verdict MUST be exactly "Spoiled / Unsafe", microbialRisk MUST be "High".',
-        `IMPORTANT: Keep the JSON field "verdict" strictly one of ("Peak Freshness", "Consume Soon", "Spoiled / Unsafe") and "microbialRisk" strictly one of ("Low", "Moderate", "High"). Write ALL other text fields (itemName, category, verdictAction, shelfLifeEstimate, nutritionalRetention, microbialSummary, surfaceTextureNote, browningIndexNote, moistureLevelNote, spoilageFlags, storageRecommendation) in ${targetLanguage}.`,
+        `IMPORTANT: Keep the JSON field "verdict" strictly one of ("Peak Freshness", "Consume Soon", "Spoiled / Unsafe") and "microbialRisk" strictly one of ("Low", "Moderate", "High"). Write ALL other text fields in ${targetLanguage}.`,
         PLAIN_LANGUAGE_RULE,
       ]
         .filter(Boolean)

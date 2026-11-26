@@ -1,5 +1,16 @@
 import React, { useMemo } from 'react';
-import { Leaf, AlertCircle, Droplets, Thermometer, BookOpen } from 'lucide-react';
+import { Leaf, AlertCircle, Droplets, Thermometer, BookOpen, Download } from 'lucide-react';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+} from 'recharts';
 import type { DietaryFilter, PantryItem, RescueRecipe } from '../types/bioveritas';
 import {
   TRANSLATIONS,
@@ -7,6 +18,8 @@ import {
   type SupportedLanguage,
 } from '../i18n/translations';
 import { EXTRA_STRINGS } from '../i18n/extraStrings';
+import { V2_STRINGS } from '../i18n/v2Strings';
+import { exportPantryInsightsPdf } from '../utils/pdfReport';
 import { RescueRecipesPanel } from './RescueRecipesPanel';
 
 interface InsightsViewProps {
@@ -46,6 +59,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
 }) => {
   const t = TRANSLATIONS[language];
   const guidesLabels = EXTRA_STRINGS[language].guides;
+  const v2Insights = V2_STRINGS[language].insights2;
 
   const summary = useMemo(() => {
     const total = Math.max(1, items.length);
@@ -88,6 +102,12 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
       avg: Math.round(val.totalScore / val.count),
     }));
 
+    const pieData = [
+      { name: v2Insights.freshLabel, value: prime, color: '#0D9F6E' },
+      { name: v2Insights.soonLabel, value: warning, color: '#EA7317' },
+      { name: v2Insights.spoiledLabel, value: spoiled, color: '#E11D48' },
+    ].filter((slice) => slice.value > 0);
+
     return {
       totalCount: items.length,
       avgScore,
@@ -99,19 +119,30 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
       valueSavedUsd,
       co2eAvoidedKg,
       categories,
+      pieData,
       priorityItems: items.filter(
         (i) => i.status === 'active' && i.diagnostic.freshnessScore < 85
       ),
     };
-  }, [items, language]);
+  }, [items, language, v2Insights.freshLabel, v2Insights.soonLabel, v2Insights.spoiledLabel]);
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1E293B] dark:text-slate-100">
-          {t.insights.title}
-        </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{t.insights.subtitle}</p>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1E293B] dark:text-slate-100">
+            {t.insights.title}
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{t.insights.subtitle}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => exportPantryInsightsPdf(items, summary.avgScore)}
+          className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] text-white text-xs font-semibold inline-flex items-center gap-2 shrink-0 self-start sm:self-auto cursor-pointer"
+        >
+          <Download className="w-4 h-4" />
+          <span>{v2Insights.downloadPdfBtn}</span>
+        </button>
       </div>
 
       {/* Savings & Waste KPI Strip */}
@@ -139,6 +170,98 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
           <p className="font-mono text-2xl font-bold tabular-nums text-[#006947] dark:text-emerald-400 mt-1">
             {summary.co2eAvoidedKg.toFixed(2)} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">kg CO₂e</span>
           </p>
+        </div>
+      </div>
+
+      {/* Interactive Recharts Visual Analytics */}
+      <div className="bv-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div>
+          <h2 className="text-base sm:text-lg font-bold text-[#1E293B] dark:text-slate-100">
+            {v2Insights.chartsTitle}
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            {v2Insights.chartsSubtitle}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-7 space-y-2">
+            <p className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              {v2Insights.categoryChartTitle}
+            </p>
+            <div className="h-64 w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={summary.categories} margin={{ top: 8, right: 12, left: -16, bottom: 8 }}>
+                  <XAxis
+                    dataKey="category"
+                    tick={{ fontSize: 11, fill: '#94a3b8' }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    domain={[0, 100]}
+                    tick={{ fontSize: 11, fill: '#94a3b8' }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#0f172a',
+                      border: '1px solid rgba(52,211,153,0.3)',
+                      borderRadius: '10px',
+                      color: '#f8fafc',
+                      fontSize: '12px',
+                    }}
+                  />
+                  <Bar
+                    dataKey="avg"
+                    name={v2Insights.avgScoreLabel}
+                    fill="#0D9F6E"
+                    radius={[8, 8, 0, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 space-y-2">
+            <p className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              {v2Insights.statusChartTitle}
+            </p>
+            <div className="h-64 w-full min-w-0 flex flex-col items-center justify-center">
+              {summary.pieData.length === 0 ? (
+                <p className="text-xs text-slate-400">{t.insights.allFreshEmpty}</p>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={summary.pieData}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={48}
+                      outerRadius={80}
+                      paddingAngle={4}
+                    >
+                      {summary.pieData.map((entry) => (
+                        <Cell key={entry.name} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#0f172a',
+                        border: '1px solid rgba(52,211,153,0.3)',
+                        borderRadius: '10px',
+                        color: '#f8fafc',
+                        fontSize: '12px',
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 

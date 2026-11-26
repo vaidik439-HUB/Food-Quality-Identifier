@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Leaf } from 'lucide-react';
 
 interface ProduceImageProps {
@@ -15,6 +15,10 @@ export const ProduceImage: React.FC<ProduceImageProps> = ({
   isScanning = false,
 }) => {
   const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    setHasError(false);
+  }, [src]);
 
   const scanOverlay = isScanning ? (
     <div

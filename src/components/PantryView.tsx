@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search,
   Camera,
@@ -10,8 +10,14 @@ import {
   Clock,
   ShieldAlert,
   Download,
+  Plus,
+  Calendar,
+  List,
+  Pencil,
+  AlertTriangle,
+  X,
 } from 'lucide-react';
-import type { PantryItem } from '../types/bioveritas';
+import type { PantryItem, StorageCondition, StorageZone } from '../types/bioveritas';
 import {
   TRANSLATIONS,
   localizeItemForView,
@@ -22,20 +28,24 @@ import { FreshnessRing } from './FreshnessRing';
 import { ProduceImage } from './ProduceImage';
 import { formatRelativeTime } from '../utils/imageHelpers';
 import { ADMIN_STRINGS } from '../i18n/adminStrings';
+import { V2_STRINGS } from '../i18n/v2Strings';
 import { SignInGateCard } from './SignInGateCard';
+import { buildDegradationCurve } from '../services/edgeAiAnalyzer';
+import { estimateItemWeightAndValue } from '../data/samples';
 
 interface PantryViewProps {
   items: PantryItem[];
   onInspectItem: (item: PantryItem) => void;
   onUpdateStatus: (id: string, status: 'consumed' | 'composted' | 'discarded' | 'active') => void;
-  onQuickCameraScan: () => void;
+  onSaveCustomItem: (item: PantryItem) => void;
+  onQuickPhotoSelected: (file: File) => void;
   isSignedIn: boolean;
   onRequireSignIn: () => void;
   onGuestSignIn?: () => void;
   language: SupportedLanguage;
 }
 
-type PantryFilter = 'all' | 'prime' | 'soon' | 'spoiled';
+type PantryFilter = 'all' | 'prime' | 'soon' | 'expiring' | 'spoiled';
 
 function escapeCsvCell(value: string | number): string {
   const str = String(value);
@@ -45,11 +55,27 @@ function escapeCsvCell(value: string | number): string {
   return str;
 }
 
+function getDaysUntilExpiry(expiryDate?: string): number | null {
+  if (!expiryDate) return null;
+  const target = new Date(`${expiryDate}T00:00:00`).getTime();
+  if (Number.isNaN(target)) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((target - today.getTime()) / (24 * 60 * 60 * 1000));
+}
+
+function zoneToStorageCondition(zone: StorageZone): StorageCondition {
+  if (zone === 'crisper') return 'Crisper Drawer (2°C)';
+  if (zone === 'counter' || zone === 'pantry') return 'Countertop (21°C)';
+  return 'Refrigerated (4°C)';
+}
+
 export const PantryView: React.FC<PantryViewProps> = ({
   items,
   onInspectItem,
   onUpdateStatus,
-  onQuickCameraScan,
+  onSaveCustomItem,
+  onQuickPhotoSelected,
   isSignedIn,
   onRequireSignIn,
   onGuestSignIn,
@@ -57,9 +83,30 @@ export const PantryView: React.FC<PantryViewProps> = ({
 }) => {
   const t = TRANSLATIONS[language];
   const gateStr = ADMIN_STRINGS[language].gates;
+  const p2 = V2_STRINGS[language].pantry2;
+  const safety = V2_STRINGS[language].safety;
+
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [filter, setFilter] = useState<PantryFilter>('all');
+  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
+
+  const quickFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Add/Edit Modal state
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<PantryItem | null>(null);
+  const [formName, setFormName] = useState('');
+  const [formCategory, setFormCategory] = useState('Produce');
+  const [formBrand, setFormBrand] = useState('');
+  const [formPurchaseDate, setFormPurchaseDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [formExpiryDate, setFormExpiryDate] = useState(() =>
+    new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  );
+  const [formQuantity, setFormQuantity] = useState(1);
+  const [formUnit, setFormUnit] = useState('pack');
+  const [formZone, setFormZone] = useState<StorageZone>('fridge');
+  const [formNotes, setFormNotes] = useState('');
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -68,12 +115,141 @@ export const PantryView: React.FC<PantryViewProps> = ({
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
+  const openAddModal = () => {
+    if (!isSignedIn) {
+      onRequireSignIn();
+      return;
+    }
+    setEditingItem(null);
+    setFormName('');
+    setFormCategory('Produce');
+    setFormBrand('');
+    setFormPurchaseDate(new Date().toISOString().slice(0, 10));
+    setFormExpiryDate(new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10));
+    setFormQuantity(1);
+    setFormUnit('pack');
+    setFormZone('fridge');
+    setFormNotes('');
+    setModalOpen(true);
+  };
+
+  const openEditModal = (item: PantryItem) => {
+    if (!isSignedIn) {
+      onRequireSignIn();
+      return;
+    }
+    setEditingItem(item);
+    setFormName(item.diagnostic.itemName);
+    setFormCategory(item.diagnostic.category);
+    setFormBrand(item.brand || '');
+    setFormPurchaseDate(item.purchaseDate || item.scannedAt.slice(0, 10));
+    setFormExpiryDate(item.expiryDate || '');
+    setFormQuantity(item.quantity ?? 1);
+    setFormUnit(item.unit || 'pack');
+    setFormZone(
+      item.storageZone ||
+        (item.storageCondition.includes('Crisper')
+          ? 'crisper'
+          : item.storageCondition.includes('Countertop')
+            ? 'counter'
+            : 'fridge')
+    );
+    setFormNotes(item.notes || '');
+    setModalOpen(true);
+  };
+
+  const handleSaveModal = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = formName.trim();
+    if (!cleanName) return;
+
+    const storageCond = zoneToStorageCondition(formZone);
+    const nowIso = new Date().toISOString();
+
+    if (editingItem) {
+      const updated: PantryItem = {
+        ...editingItem,
+        storageCondition: storageCond,
+        purchaseDate: formPurchaseDate || undefined,
+        expiryDate: formExpiryDate || undefined,
+        quantity: Math.max(0.1, Number(formQuantity) || 1),
+        unit: formUnit.trim() || 'pack',
+        storageZone: formZone,
+        brand: formBrand.trim() || undefined,
+        notes: formNotes.trim() || undefined,
+        diagnostic: {
+          ...editingItem.diagnostic,
+          itemName: cleanName,
+          category: formCategory.trim() || editingItem.diagnostic.category,
+          shelfLifeEstimate: formExpiryDate
+            ? `Best-Before ${formExpiryDate}`
+            : editingItem.diagnostic.shelfLifeEstimate,
+        },
+      };
+      onSaveCustomItem(updated);
+    } else {
+      const { weightKg, valueUsd } = estimateItemWeightAndValue(formCategory);
+      const newItem: PantryItem = {
+        id: `manual-${Date.now()}`,
+        imageUrl: '/src/assets/images/sample_crisp_greens_1795155816225.jpg',
+        scannedAt: nowIso,
+        storageCondition: storageCond,
+        status: 'active',
+        isLiveAiScan: false,
+        estimatedWeightKg: weightKg,
+        estimatedValueUsd: valueUsd,
+        purchaseDate: formPurchaseDate || undefined,
+        expiryDate: formExpiryDate || undefined,
+        quantity: Math.max(0.1, Number(formQuantity) || 1),
+        unit: formUnit.trim() || 'pack',
+        storageZone: formZone,
+        brand: formBrand.trim() || undefined,
+        notes: formNotes.trim() || undefined,
+        checkIns: [
+          {
+            timestamp: nowIso,
+            freshnessScore: 90,
+            note: `Added to pantry (${formQuantity} ${formUnit})`,
+          },
+        ],
+        diagnostic: {
+          itemName: cleanName,
+          category: formCategory.trim() || 'Produce',
+          freshnessScore: 90,
+          verdict: 'Peak Freshness',
+          verdictAction: 'Tracked in Pantry',
+          confidence: 90,
+          visualDisclaimer: safety.expirySafetyNotice,
+          shelfLifeEstimate: formExpiryDate ? `Best-Before ${formExpiryDate}` : 'Check freshness before use',
+          nutritionalRetention: 'Tracked item',
+          microbialRisk: 'Low',
+          microbialSummary: safety.expirySafetyNotice,
+          surfaceTextureScore: 90,
+          surfaceTextureNote: 'Manual pantry entry — check before eating.',
+          browningIndexScore: 90,
+          browningIndexNote: 'Verify visual appearance before cooking.',
+          moistureLevelScore: 90,
+          moistureLevelNote: p2.zones[formZone],
+          spoilageFlags: [],
+          storageRecommendation: `Store in ${p2.zones[formZone]}. ${safety.expirySafetyNotice}`,
+          degradationCurve: buildDegradationCurve(90, storageCond),
+        },
+      };
+      onSaveCustomItem(newItem);
+    }
+    setModalOpen(false);
+  };
+
   const stats = useMemo(() => {
     const active = items.filter((i) => i.status === 'active');
     const primeCount = active.filter((i) => i.diagnostic.freshnessScore >= 85).length;
-    const consumeSoonCount = active.filter(
-      (i) => i.diagnostic.freshnessScore >= 50 && i.diagnostic.freshnessScore < 85
-    ).length;
+    const consumeSoonCount = active.filter((i) => {
+      const days = getDaysUntilExpiry(i.expiryDate);
+      return (
+        (i.diagnostic.freshnessScore >= 50 && i.diagnostic.freshnessScore < 85) ||
+        (days !== null && days <= 3)
+      );
+    }).length;
     const resolvedCount = items.filter((i) => i.status !== 'active').length;
     return {
       activeCount: active.length,
@@ -88,6 +264,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
       const viewItem = localizeItemForView(rawItem, language);
       const q = debouncedQuery.trim().toLowerCase();
       const storageLabel = translateStorageLabel(rawItem.storageCondition, language).toLowerCase();
+      const zoneLabel = rawItem.storageZone ? p2.zones[rawItem.storageZone].toLowerCase() : '';
       const freshnessLabel =
         rawItem.diagnostic.freshnessScore >= 85
           ? t.pantry.statusPrime
@@ -99,10 +276,13 @@ export const PantryView: React.FC<PantryViewProps> = ({
         viewItem.diagnostic.itemName.toLowerCase().includes(q) ||
         viewItem.diagnostic.category.toLowerCase().includes(q) ||
         rawItem.diagnostic.itemName.toLowerCase().includes(q) ||
+        (rawItem.brand || '').toLowerCase().includes(q) ||
+        (rawItem.notes || '').toLowerCase().includes(q) ||
         rawItem.diagnostic.verdict.toLowerCase().includes(q) ||
         freshnessLabel.toLowerCase().includes(q) ||
         rawItem.storageCondition.toLowerCase().includes(q) ||
-        storageLabel.includes(q);
+        storageLabel.includes(q) ||
+        zoneLabel.includes(q);
       if (!matchesSearch) return false;
 
       if (filter === 'prime') {
@@ -115,21 +295,52 @@ export const PantryView: React.FC<PantryViewProps> = ({
           rawItem.diagnostic.freshnessScore < 85
         );
       }
+      if (filter === 'expiring') {
+        const d = getDaysUntilExpiry(rawItem.expiryDate);
+        return rawItem.status === 'active' && d !== null && d <= 3;
+      }
       if (filter === 'spoiled') {
         return rawItem.status !== 'active' || rawItem.diagnostic.freshnessScore < 50;
       }
       return true;
     });
-  }, [items, debouncedQuery, filter, language, t.pantry.statusPrime, t.pantry.statusSoon, t.pantry.statusSpoiled]);
+  }, [items, debouncedQuery, filter, language, p2.zones, t.pantry.statusPrime, t.pantry.statusSoon, t.pantry.statusSpoiled]);
+
+  const calendarGroups = useMemo(() => {
+    const dated = filteredItems
+      .filter((i) => i.expiryDate)
+      .sort((a, b) => String(a.expiryDate).localeCompare(String(b.expiryDate)));
+    const undated = filteredItems.filter((i) => !i.expiryDate);
+
+    const groups: Array<{ dateKey: string; items: PantryItem[] }> = [];
+    const map = new Map<string, PantryItem[]>();
+    for (const item of dated) {
+      const k = item.expiryDate!;
+      const arr = map.get(k) || [];
+      arr.push(item);
+      map.set(k, arr);
+    }
+    for (const [dateKey, grpItems] of map.entries()) {
+      groups.push({ dateKey, items: grpItems });
+    }
+    if (undated.length > 0) {
+      groups.push({ dateKey: 'NO_DATE', items: undated });
+    }
+    return groups;
+  }, [filteredItems]);
 
   const handleExportCsv = () => {
     const headers = [
       'Food Name',
+      'Brand',
       'Category',
+      'Quantity',
+      'Unit',
+      'Expiry Date',
       'Freshness Score (%)',
       'Verdict',
       'Status',
-      'Storage Place',
+      'Storage Zone',
       'How Long It Stays Good',
       'Weight (kg)',
       'Value (USD)',
@@ -139,11 +350,15 @@ export const PantryView: React.FC<PantryViewProps> = ({
       const item = localizeItemForView(rawItem, language);
       return [
         item.diagnostic.itemName,
+        rawItem.brand || '',
         item.diagnostic.category,
+        rawItem.quantity ?? 1,
+        rawItem.unit || 'pack',
+        rawItem.expiryDate || '',
         item.diagnostic.freshnessScore,
         item.diagnostic.verdict,
         item.status,
-        translateStorageLabel(item.storageCondition, language),
+        rawItem.storageZone ? p2.zones[rawItem.storageZone] : translateStorageLabel(item.storageCondition, language),
         item.diagnostic.shelfLifeEstimate,
         item.estimatedWeightKg.toFixed(2),
         item.estimatedValueUsd.toFixed(2),
@@ -155,11 +370,35 @@ export const PantryView: React.FC<PantryViewProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `food-quality-identifier-list-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `food-quality-smart-pantry-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+  };
+
+  const renderExpiryBadge = (expiryDate?: string) => {
+    const days = getDaysUntilExpiry(expiryDate);
+    if (days === null) return null;
+    if (days < 0) {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/70 text-[#BA1A1A] dark:text-rose-300 font-mono text-[10px] font-bold">
+          {p2.expiredBadge} ({Math.abs(days)}{p2.daysAgo})
+        </span>
+      );
+    }
+    if (days <= 3) {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/70 text-[#9A4600] dark:text-amber-300 font-mono text-[10px] font-bold">
+          {p2.expiringSoonBadge} ({days}{p2.daysLeft})
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-[#006947] dark:text-emerald-300 font-mono text-[10px] font-semibold">
+        {expiryDate} ({days}{p2.daysLeft})
+      </span>
+    );
   };
 
   const renderVerdictLabel = (item: PantryItem) => {
@@ -206,8 +445,8 @@ export const PantryView: React.FC<PantryViewProps> = ({
           <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{t.pantry.subtitle}</p>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-          <div className="relative w-full sm:w-80 flex items-center">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative w-full sm:w-72 flex items-center">
             <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 pointer-events-none" />
             <input
               type="search"
@@ -215,17 +454,38 @@ export const PantryView: React.FC<PantryViewProps> = ({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t.pantry.searchPlaceholder}
               aria-label={t.pantry.searchPlaceholder}
-              className="w-full min-h-[44px] pl-10 pr-12 py-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-sm text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0D9F6E] focus:ring-3 focus:ring-[#0D9F6E]/15 transition-shadow"
+              className="w-full min-h-[44px] pl-10 pr-12 py-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-sm text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0D9F6E]"
             />
             <button
               type="button"
-              onClick={onQuickCameraScan}
+              onClick={() => quickFileInputRef.current?.click()}
               aria-label={t.pantry.quickPhotoLabel}
               className="absolute right-1.5 min-h-[36px] min-w-[36px] rounded-lg bg-[#0D9F6E]/10 dark:bg-emerald-500/15 hover:bg-[#0D9F6E]/20 dark:hover:bg-emerald-500/25 text-[#006947] dark:text-emerald-300 flex items-center justify-center transition-colors cursor-pointer"
             >
               <Camera className="w-4 h-4" />
             </button>
+            <input
+              ref={quickFileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (f) onQuickPhotoSelected(f);
+              }}
+              className="hidden"
+              aria-label={t.pantry.quickPhotoLabel}
+            />
           </div>
+
+          <button
+            type="button"
+            onClick={openAddModal}
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{p2.addItemBtn}</span>
+          </button>
 
           <button
             type="button"
@@ -236,6 +496,12 @@ export const PantryView: React.FC<PantryViewProps> = ({
             <span>{t.pantry.downloadList}</span>
           </button>
         </div>
+      </div>
+
+      {/* Mandatory Expiry Safety Reminder */}
+      <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-500/30 px-4 py-2.5 text-xs text-[#602A00] dark:text-amber-200 flex items-start gap-2">
+        <AlertTriangle className="w-4 h-4 text-[#EA7317] dark:text-amber-400 shrink-0 mt-0.5" />
+        <span>{safety.expirySafetyNotice}</span>
       </div>
 
       {!isSignedIn && (
@@ -276,97 +542,235 @@ export const PantryView: React.FC<PantryViewProps> = ({
         </div>
       </div>
 
-      {/* Interactive Filter Segmented Control */}
-      <div className="flex items-center gap-1 p-1 bg-slate-200/60 dark:bg-slate-900/90 border border-transparent dark:border-slate-800 rounded-xl w-fit overflow-x-auto max-w-full">
-        {(
-          [
-            { id: 'all', label: t.pantry.filterAll },
-            { id: 'prime', label: t.pantry.filterFresh },
-            { id: 'soon', label: t.pantry.filterSoon },
-            { id: 'spoiled', label: t.pantry.filterBadDone },
-          ] as { id: PantryFilter; label: string }[]
-        ).map((tab) => {
-          const active = filter === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilter(tab.id)}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                active
-                  ? 'bg-white dark:bg-slate-800 text-[#1E293B] dark:text-slate-100 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#1E293B] dark:hover:text-slate-100'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Saved Food List */}
-      <div className="bv-card rounded-2xl divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
-        {filteredItems.length === 0 ? (
-          <div className="p-10 text-center">
-            <p className="text-sm font-semibold text-[#1E293B] dark:text-slate-100">{t.pantry.emptyTitle}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t.pantry.emptyHint}</p>
-          </div>
-        ) : (
-          filteredItems.map((rawItem) => {
-            const item = localizeItemForView(rawItem, language);
-            const isResolved = item.status !== 'active';
+      {/* Filters + List / Expiry Calendar Switch */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1 p-1 bg-slate-200/60 dark:bg-slate-900/90 border border-transparent dark:border-slate-800 rounded-xl w-fit overflow-x-auto max-w-full">
+          {(
+            [
+              { id: 'all', label: t.pantry.filterAll },
+              { id: 'expiring', label: p2.filterExpiring },
+              { id: 'prime', label: t.pantry.filterFresh },
+              { id: 'soon', label: t.pantry.filterSoon },
+              { id: 'spoiled', label: t.pantry.filterBadDone },
+            ] as { id: PantryFilter; label: string }[]
+          ).map((tab) => {
+            const active = filter === tab.id;
             return (
-              <div
-                key={rawItem.id}
-                className={`p-4 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/45 ${
-                  isResolved ? 'opacity-75' : ''
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFilter(tab.id)}
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                  active
+                    ? 'bg-white dark:bg-slate-800 text-[#1E293B] dark:text-slate-100 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-[#1E293B] dark:hover:text-slate-100'
                 }`}
               >
-                <button
-                  type="button"
-                  onClick={() => onInspectItem(rawItem)}
-                  className="flex items-center gap-4 text-left min-w-0 flex-1 cursor-pointer group"
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-1 p-1 bg-slate-200/60 dark:bg-slate-900/90 border border-transparent dark:border-slate-800 rounded-xl">
+          <button
+            type="button"
+            onClick={() => setViewMode('list')}
+            className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+              viewMode === 'list'
+                ? 'bg-white dark:bg-slate-800 text-[#1E293B] dark:text-slate-100 shadow-sm'
+                : 'text-slate-600 dark:text-slate-400'
+            }`}
+          >
+            <List className="w-3.5 h-3.5" />
+            <span>{p2.listViewBtn}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('calendar')}
+            className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+              viewMode === 'calendar'
+                ? 'bg-white dark:bg-slate-800 text-[#1E293B] dark:text-slate-100 shadow-sm'
+                : 'text-slate-600 dark:text-slate-400'
+            }`}
+          >
+            <Calendar className="w-3.5 h-3.5" />
+            <span>{p2.calendarViewBtn}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* View Mode: Calendar or List */}
+      {viewMode === 'calendar' ? (
+        <div className="space-y-4">
+          {calendarGroups.length === 0 ? (
+            <div className="bv-card rounded-2xl p-10 text-center">
+              <p className="text-sm font-semibold text-[#1E293B] dark:text-slate-100">{p2.calendarEmpty}</p>
+            </div>
+          ) : (
+            calendarGroups.map((grp) => (
+              <div key={grp.dateKey} className="bv-card rounded-2xl overflow-hidden">
+                <div className="px-5 py-3 bg-slate-50/80 dark:bg-slate-900/80 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-[#0D9F6E] dark:text-emerald-400" />
+                    <span className="font-mono text-xs font-bold text-[#1E293B] dark:text-slate-100">
+                      {grp.dateKey === 'NO_DATE' ? p2.calendarNoDate : grp.dateKey}
+                    </span>
+                  </div>
+                  {grp.dateKey !== 'NO_DATE' && renderExpiryBadge(grp.dateKey)}
+                </div>
+                <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {grp.items.map((rawItem) => {
+                    const item = localizeItemForView(rawItem, language);
+                    return (
+                      <div
+                        key={rawItem.id}
+                        className="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/45"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => onInspectItem(rawItem)}
+                          className="flex items-center gap-3 text-left min-w-0 flex-1 cursor-pointer"
+                        >
+                          <div className="w-12 h-10 rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0">
+                            <ProduceImage
+                              src={item.imageUrl}
+                              alt={item.diagnostic.itemName}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-[#1E293B] dark:text-slate-100 truncate">
+                              {item.diagnostic.itemName}
+                            </p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                              {rawItem.quantity ? `${rawItem.quantity} ${rawItem.unit || 'pack'} · ` : ''}
+                              {rawItem.storageZone
+                                ? p2.zones[rawItem.storageZone]
+                                : translateStorageLabel(rawItem.storageCondition, language)}
+                            </p>
+                          </div>
+                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(rawItem)}
+                            className="min-h-[34px] px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Pencil className="w-3 h-3" />
+                            <span>{p2.editBtn}</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      ) : (
+        <div className="bv-card rounded-2xl divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+          {filteredItems.length === 0 ? (
+            <div className="p-10 text-center">
+              <p className="text-sm font-semibold text-[#1E293B] dark:text-slate-100">{t.pantry.emptyTitle}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t.pantry.emptyHint}</p>
+            </div>
+          ) : (
+            filteredItems.map((rawItem) => {
+              const item = localizeItemForView(rawItem, language);
+              const isResolved = item.status !== 'active';
+              return (
+                <div
+                  key={rawItem.id}
+                  className={`p-4 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/45 ${
+                    isResolved ? 'opacity-75' : ''
+                  }`}
                 >
-                  <div className="w-16 h-14 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0">
-                    <ProduceImage
-                      src={item.imageUrl}
-                      alt={item.diagnostic.itemName}
-                      className="w-full h-full object-cover"
+                  <button
+                    type="button"
+                    onClick={() => onInspectItem(rawItem)}
+                    className="flex items-center gap-4 text-left min-w-0 flex-1 cursor-pointer group"
+                  >
+                    <div className="w-16 h-14 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0">
+                      <ProduceImage
+                        src={item.imageUrl}
+                        alt={item.diagnostic.itemName}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h2 className="text-sm sm:text-base font-bold text-[#1E293B] dark:text-slate-100 group-hover:text-[#006947] dark:group-hover:text-emerald-400 transition-colors truncate">
+                          {item.diagnostic.itemName}
+                        </h2>
+                        {renderVerdictLabel(item)}
+                        {renderExpiryBadge(rawItem.expiryDate)}
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-1 flex-wrap">
+                        <span>{item.diagnostic.category}</span>
+                        {rawItem.quantity && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
+                              {rawItem.quantity} {rawItem.unit || 'pack'}
+                            </span>
+                          </>
+                        )}
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          {rawItem.storageZone
+                            ? p2.zones[rawItem.storageZone]
+                            : translateStorageLabel(item.storageCondition, language)}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{formatRelativeTime(item.scannedAt, language)}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-slate-700 dark:text-slate-300 font-medium">
+                          {item.diagnostic.shelfLifeEstimate}
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+
+                  <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 flex-wrap">
+                    <FreshnessRing
+                      score={item.diagnostic.freshnessScore}
+                      size={48}
+                      strokeWidth={5}
+                      showLabel={false}
                     />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2.5 flex-wrap">
-                      <h2 className="text-sm sm:text-base font-bold text-[#1E293B] dark:text-slate-100 group-hover:text-[#006947] dark:group-hover:text-emerald-400 transition-colors truncate">
-                        {item.diagnostic.itemName}
-                      </h2>
-                      {renderVerdictLabel(item)}
-                    </div>
-                    <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-1 flex-wrap">
-                      <span>{item.diagnostic.category}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{translateStorageLabel(item.storageCondition, language)}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{formatRelativeTime(item.scannedAt, language)}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="text-slate-700 dark:text-slate-300 font-medium">
-                        {item.diagnostic.shelfLifeEstimate}
-                      </span>
-                    </div>
-                  </div>
-                </button>
 
-                <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                  <FreshnessRing
-                    score={item.diagnostic.freshnessScore}
-                    size={48}
-                    strokeWidth={5}
-                    showLabel={false}
-                  />
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(rawItem)}
+                        title={p2.editBtn}
+                        className="min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span className="hidden md:inline">{p2.editBtn}</span>
+                      </button>
 
-                  <div className="flex items-center gap-1.5">
-                    {item.status === 'active' ? (
-                      <>
-                        {item.diagnostic.freshnessScore >= 50 && (
+                      {item.status === 'active' ? (
+                        <>
+                          {item.diagnostic.freshnessScore >= 50 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!isSignedIn) {
+                                  onRequireSignIn();
+                                  return;
+                                }
+                                onUpdateStatus(rawItem.id, 'consumed');
+                              }}
+                              title={t.pantry.btnAteIt}
+                              className="min-h-[40px] px-3 py-2 rounded-xl bg-[#0D9F6E]/10 dark:bg-emerald-500/15 hover:bg-[#0D9F6E]/20 dark:hover:bg-emerald-500/25 text-[#006947] dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>{t.pantry.btnAteIt}</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => {
@@ -374,15 +778,33 @@ export const PantryView: React.FC<PantryViewProps> = ({
                                 onRequireSignIn();
                                 return;
                               }
-                              onUpdateStatus(rawItem.id, 'consumed');
+                              onUpdateStatus(rawItem.id, 'composted');
                             }}
-                            title={t.pantry.btnAteIt}
-                            className="min-h-[40px] px-3 py-2 rounded-xl bg-[#0D9F6E]/10 dark:bg-emerald-500/15 hover:bg-[#0D9F6E]/20 dark:hover:bg-emerald-500/25 text-[#006947] dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                            title={t.pantry.btnCompost}
+                            className="min-h-[40px] px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>{t.pantry.btnAteIt}</span>
+                            <Recycle className="w-3.5 h-3.5 text-[#0D9F6E] dark:text-emerald-400" />
+                            <span>{t.pantry.btnCompost}</span>
                           </button>
-                        )}
+                          {item.diagnostic.freshnessScore < 50 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!isSignedIn) {
+                                  onRequireSignIn();
+                                  return;
+                                }
+                                onUpdateStatus(rawItem.id, 'discarded');
+                              }}
+                              title={t.pantry.btnThrowAway}
+                              className="min-h-[40px] px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-[#BA1A1A] dark:text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>{t.pantry.btnThrowAway}</span>
+                            </button>
+                          )}
+                        </>
+                      ) : (
                         <button
                           type="button"
                           onClick={() => {
@@ -390,63 +812,193 @@ export const PantryView: React.FC<PantryViewProps> = ({
                               onRequireSignIn();
                               return;
                             }
-                            onUpdateStatus(rawItem.id, 'composted');
+                            onUpdateStatus(rawItem.id, 'active');
                           }}
-                          title={t.pantry.btnCompost}
-                          className="min-h-[40px] px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                          className="min-h-[40px] px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
                         >
-                          <Recycle className="w-3.5 h-3.5 text-[#0D9F6E] dark:text-emerald-400" />
-                          <span>{t.pantry.btnCompost}</span>
+                          {t.pantry.btnBringBack}
                         </button>
-                        {item.diagnostic.freshnessScore < 50 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (!isSignedIn) {
-                                onRequireSignIn();
-                                return;
-                              }
-                              onUpdateStatus(rawItem.id, 'discarded');
-                            }}
-                            title={t.pantry.btnThrowAway}
-                            className="min-h-[40px] px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-[#BA1A1A] dark:text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>{t.pantry.btnThrowAway}</span>
-                          </button>
-                        )}
-                      </>
-                    ) : (
+                      )}
+
                       <button
                         type="button"
-                        onClick={() => {
-                          if (!isSignedIn) {
-                            onRequireSignIn();
-                            return;
-                          }
-                          onUpdateStatus(rawItem.id, 'active');
-                        }}
-                        className="min-h-[40px] px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+                        onClick={() => onInspectItem(rawItem)}
+                        aria-label={item.diagnostic.itemName}
+                        className="min-h-[40px] min-w-[40px] rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center transition-colors cursor-pointer"
                       >
-                        {t.pantry.btnBringBack}
+                        <ChevronRight className="w-4 h-4" />
                       </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => onInspectItem(rawItem)}
-                      aria-label={item.diagnostic.itemName}
-                      className="min-h-[40px] min-w-[40px] rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center transition-colors cursor-pointer"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
+                    </div>
                   </div>
                 </div>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {/* Add / Edit Pantry Item Modal */}
+      {modalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#05080F]/75 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingItem ? p2.modalEditTitle : p2.modalAddTitle}
+        >
+          <form
+            onSubmit={handleSaveModal}
+            className="bv-card w-full max-w-lg rounded-2xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <h2 className="text-base sm:text-lg font-bold text-[#1E293B] dark:text-slate-100">
+                {editingItem ? p2.modalEditTitle : p2.modalAddTitle}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="min-h-[34px] min-w-[34px] rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  {p2.foodNameLabel} *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={formName}
+                  onChange={(e) => setFormName(e.target.value)}
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                />
               </div>
-            );
-          })
-        )}
-      </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  {p2.categoryLabel}
+                </label>
+                <input
+                  type="text"
+                  value={formCategory}
+                  onChange={(e) => setFormCategory(e.target.value)}
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  {p2.brandLabel}
+                </label>
+                <input
+                  type="text"
+                  value={formBrand}
+                  onChange={(e) => setFormBrand(e.target.value)}
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  {p2.purchaseDateLabel}
+                </label>
+                <input
+                  type="date"
+                  value={formPurchaseDate}
+                  onChange={(e) => setFormPurchaseDate(e.target.value)}
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  {p2.expiryDateLabel}
+                </label>
+                <input
+                  type="date"
+                  value={formExpiryDate}
+                  onChange={(e) => setFormExpiryDate(e.target.value)}
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  {p2.quantityLabel}
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0.1"
+                  value={formQuantity}
+                  onChange={(e) => setFormQuantity(Number(e.target.value) || 1)}
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  {p2.unitLabel}
+                </label>
+                <input
+                  type="text"
+                  value={formUnit}
+                  onChange={(e) => setFormUnit(e.target.value)}
+                  placeholder="kg, pack, pcs"
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  {p2.zoneLabel}
+                </label>
+                <select
+                  value={formZone}
+                  onChange={(e) => setFormZone(e.target.value as StorageZone)}
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                >
+                  {(Object.keys(p2.zones) as StorageZone[]).map((z) => (
+                    <option key={z} value={z}>
+                      {p2.zones[z]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  {p2.notesLabel}
+                </label>
+                <input
+                  type="text"
+                  value={formNotes}
+                  onChange={(e) => setFormNotes(e.target.value)}
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                {p2.cancelBtn}
+              </button>
+              <button
+                type="submit"
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] text-white text-xs font-semibold cursor-pointer"
+              >
+                {p2.saveItemBtn}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </section>
   );
 };

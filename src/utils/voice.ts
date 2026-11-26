@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LANGUAGE_OPTIONS, type SupportedLanguage } from '../i18n/translations';
-import { apiFetch } from './security';
+import { apiFetch, safeParseJsonResponse } from './security';
 
 interface SpeechRecognitionInstance {
   lang: string;
@@ -134,13 +134,13 @@ export function useSpeechPlayer() {
         if (!resp.ok) {
           throw new Error('TTS fallback');
         }
-        const raw = await resp.text();
-        const data = JSON.parse(raw) as {
+        const parsed = await safeParseJsonResponse<{
           audioBase64?: string | null;
           mimeType?: string;
           useBrowserSpeech?: boolean;
-        };
-        if (data.useBrowserSpeech || !data.audioBase64) {
+        }>(resp);
+        const data = parsed.data;
+        if (parsed.isHtml || !data || data.useBrowserSpeech || !data.audioBase64) {
           serverTtsDisabled = true;
           throw new Error('Use browser speech');
         }
@@ -310,13 +310,12 @@ export function useVoiceInput(
               language: lang,
             }),
           });
-          const raw = await resp.text();
-          const data = JSON.parse(raw) as { transcript?: string; error?: string };
-          if (!resp.ok) {
-            throw new Error(data.error || unsupportedMessage);
+          const parsed = await safeParseJsonResponse<{ transcript?: string; error?: string }>(resp);
+          if (parsed.isHtml || !parsed.ok || !parsed.data) {
+            throw new Error(parsed.data?.error || unsupportedMessage);
           }
-          if (data.transcript?.trim()) {
-            onTranscript(data.transcript.trim());
+          if (parsed.data.transcript?.trim()) {
+            onTranscript(parsed.data.transcript.trim());
           }
         } catch (err) {
           onError(err instanceof Error ? err.message : unsupportedMessage);

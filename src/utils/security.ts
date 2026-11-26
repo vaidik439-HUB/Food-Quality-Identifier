@@ -1,6 +1,54 @@
 let cachedCsrfToken: string | null = null;
 let pendingTokenPromise: Promise<string | null> | null = null;
 
+export interface SafeJsonResult<T> {
+  ok: boolean;
+  status: number;
+  data: T | null;
+  isHtml: boolean;
+}
+
+/**
+ * Safely reads any Fetch Response without throwing SyntaxError when a static CDN
+ * or SPA fallback returns HTML (e.g., index.html on *.workers.dev without backend).
+ */
+export async function safeParseJsonResponse<T>(resp: Response): Promise<SafeJsonResult<T>> {
+  const contentType = (resp.headers.get('content-type') || '').toLowerCase();
+  const rawBody = await resp.text();
+  const trimmed = rawBody.trim();
+  const looksLikeHtml =
+    contentType.includes('text/html') ||
+    trimmed.startsWith('<!doctype') ||
+    trimmed.startsWith('<html') ||
+    trimmed.startsWith('<');
+
+  if (looksLikeHtml || !trimmed) {
+    return {
+      ok: resp.ok,
+      status: resp.status,
+      data: null,
+      isHtml: looksLikeHtml,
+    };
+  }
+
+  try {
+    const parsed = JSON.parse(trimmed) as T;
+    return {
+      ok: resp.ok,
+      status: resp.status,
+      data: parsed,
+      isHtml: false,
+    };
+  } catch {
+    return {
+      ok: resp.ok,
+      status: resp.status,
+      data: null,
+      isHtml: false,
+    };
+  }
+}
+
 export async function ensureCsrfToken(forceRefresh = false): Promise<string | null> {
   if (cachedCsrfToken && !forceRefresh) {
     return cachedCsrfToken;
@@ -16,12 +64,12 @@ export async function ensureCsrfToken(forceRefresh = false): Promise<string | nu
         credentials: 'same-origin',
       });
       if (!resp.ok) return null;
-      const data = (await resp.json()) as { csrfToken?: string };
-      if (data.csrfToken) {
-        cachedCsrfToken = data.csrfToken;
-        return cachedCsrfToken;
+      const parsed = await safeParseJsonResponse<{ csrfToken?: string }>(resp);
+      if (parsed.isHtml || !parsed.data?.csrfToken) {
+        return null;
       }
-      return null;
+      cachedCsrfToken = parsed.data.csrfToken;
+      return cachedCsrfToken;
     } catch {
       return null;
     } finally {

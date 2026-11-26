@@ -5,7 +5,7 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { Globe, Moon, Sun } from 'lucide-react';
+import { Globe, Moon, Sun, ClipboardCheck, Home } from 'lucide-react';
 import { auth, googleProvider } from './firebase';
 import {
   clearChatMessagesInFirestore,
@@ -40,6 +40,7 @@ import {
   type SupportedLanguage,
 } from './i18n/translations';
 import { UPGRADE_STRINGS } from './i18n/upgradeStrings';
+import { V2_STRINGS } from './i18n/v2Strings';
 import { TopNav } from './components/TopNav';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { ScannerView } from './components/ScannerView';
@@ -47,12 +48,13 @@ import { DiagnosticsView } from './components/DiagnosticsView';
 import { PantryView } from './components/PantryView';
 import { InsightsView } from './components/InsightsView';
 import { AssistantView } from './components/AssistantView';
+import { BusinessQcView } from './components/BusinessQcView';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { LegalModal } from './components/LegalModal';
 import { GuidesModal } from './components/GuidesModal';
 import { SiteFooter } from './components/SiteFooter';
-import { ensureCsrfToken, apiFetch } from './utils/security';
+import { ensureCsrfToken, apiFetch, safeParseJsonResponse } from './utils/security';
 import {
   getSavedCookieConsent,
   saveCookieConsent,
@@ -61,10 +63,15 @@ import {
 } from './utils/analytics';
 import {
   answerAssistantWithEdgeFallback,
-  prewarmEdgeAiModel,
   recalibrateWithEdgeHeuristic,
 } from './services/edgeAiAnalyzer';
 import { fetchKeylessRescueRecipes } from './services/recipeFallback';
+import {
+  getLocalImageThumbMap,
+  loadLocalPantryFromDb,
+  saveLocalImageThumb,
+  saveLocalPantryToDb,
+} from './services/localDb';
 import {
   clearLocalGuestProfile,
   createOrLoadLocalGuestProfile,
@@ -105,18 +112,22 @@ function loadSavedLanguage(): SupportedLanguage {
   return 'en';
 }
 
-async function parseApiJson<T>(response: Response, fallbackError: string): Promise<T & { error?: string }> {
-  const rawBody = await response.text();
-  let parsed: (T & { error?: string }) | null = null;
-  try {
-    parsed = rawBody ? (JSON.parse(rawBody) as T & { error?: string }) : ({} as T & { error?: string });
-  } catch {
-    throw new Error(fallbackError);
-  }
-  if (!response.ok) {
-    throw new Error(parsed?.error || fallbackError);
-  }
-  return parsed;
+function mergeItemLocalFields(cloudItem: PantryItem, localMatch?: PantryItem, localThumb?: string): PantryItem {
+  return {
+    ...cloudItem,
+    imageUrl: cloudItem.imageUrl || localThumb || localMatch?.imageUrl || '',
+    purchaseDate: cloudItem.purchaseDate ?? localMatch?.purchaseDate,
+    expiryDate: cloudItem.expiryDate ?? localMatch?.expiryDate,
+    quantity: cloudItem.quantity ?? localMatch?.quantity,
+    unit: cloudItem.unit ?? localMatch?.unit,
+    storageZone: cloudItem.storageZone ?? localMatch?.storageZone,
+    barcode: cloudItem.barcode ?? localMatch?.barcode,
+    brand: cloudItem.brand ?? localMatch?.brand,
+    nutriScore: cloudItem.nutriScore ?? localMatch?.nutriScore,
+    novaGroup: cloudItem.novaGroup ?? localMatch?.novaGroup,
+    allergens: cloudItem.allergens ?? localMatch?.allergens,
+    notes: cloudItem.notes ?? localMatch?.notes,
+  };
 }
 
 function normalizePantryItem(raw: PantryItem, index: number): PantryItem {
@@ -171,7 +182,14 @@ export default function App() {
 
   const [pantryItems, setPantryItems] = useState<PantryItem[]>(loadLocalPantry);
   const [activeItem, setActiveItem] = useState<PantryItem>(() => loadLocalPantry()[0]);
+  const [pendingUploadFile, setPendingUploadFile] = useState<File | null>(null);
   const [isRecalibrating, setIsRecalibrating] = useState(false);
+
+  const pantryRef = useRef<PantryItem[]>(pantryItems);
+  const thumbMapRef = useRef<Map<string, string>>(new Map());
+  useEffect(() => {
+    pantryRef.current = pantryItems;
+  }, [pantryItems]);
 
   // Easy Cooking Recipes state
   const [recipes, setRecipes] = useState<RescueRecipe[]>([]);
@@ -197,6 +215,7 @@ export default function App() {
   const t = TRANSLATIONS[language];
   const errStr = UPGRADE_STRINGS[language].errors;
   const themeStr = UPGRADE_STRINGS[language].theme;
+  const v2Nav = V2_STRINGS[language].nav;
   const currentLangMeta =
     LANGUAGE_OPTIONS.find((opt) => opt.code === language) || LANGUAGE_OPTIONS[0];
   const isSignedIn = Boolean(user || guestProfile);
@@ -219,29 +238,33 @@ export default function App() {
     document.documentElement.lang = language;
   }, [language]);
 
-  // Prime CSRF cookie, opt-in analytics, and idle MobileNet pre-warming
+  // Prime CSRF cookie, opt-in analytics, and hydrate IndexedDB pantry/thumbnails
+  // (Edge AI TensorFlow model is loaded strictly on-demand, never forced on initial load)
   useEffect(() => {
     void ensureCsrfToken();
     initAnalyticsIfConsented();
 
-    const win = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-    if (typeof win.requestIdleCallback === 'function') {
-      const idleId = win.requestIdleCallback(() => {
-        void prewarmEdgeAiModel();
-      }, { timeout: 2500 });
-      return () => {
-        if (typeof win.cancelIdleCallback === 'function') {
-          win.cancelIdleCallback(idleId);
+    let active = true;
+    void Promise.all([loadLocalPantryFromDb(), getLocalImageThumbMap()]).then(
+      ([dbItems, thumbs]) => {
+        if (!active) return;
+        thumbMapRef.current = thumbs;
+        if (dbItems.length > 0) {
+          const normalized = dbItems.map((it, idx) =>
+            normalizePantryItem(
+              { ...it, imageUrl: it.imageUrl || thumbs.get(it.id) || '' },
+              idx
+            )
+          );
+          setPantryItems(normalized);
+          setActiveItem((prev) => normalized.find((i) => i.id === prev.id) || normalized[0]);
         }
-      };
-    }
-    const timer = window.setTimeout(() => {
-      void prewarmEdgeAiModel();
-    }, 1200);
-    return () => window.clearTimeout(timer);
+      }
+    );
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Firebase Auth listener
@@ -273,11 +296,13 @@ export default function App() {
       user.uid,
       (cloudItems) => {
         if (cloudItems.length > 0) {
-          setPantryItems(cloudItems);
-          setActiveItem((prev) => {
-            const updated = cloudItems.find((it) => it.id === prev.id);
-            return updated || prev;
-          });
+          const localById = new Map(pantryRef.current.map((item) => [item.id, item]));
+          const merged = cloudItems.map((ci) =>
+            mergeItemLocalFields(ci, localById.get(ci.id), thumbMapRef.current.get(ci.id))
+          );
+          setPantryItems(merged);
+          setActiveItem((prev) => merged.find((it) => it.id === prev.id) || prev);
+          void saveLocalPantryToDb(merged);
         } else {
           Promise.all(
             SAMPLE_SPECIMENS.map((s) => savePantryItemToFirestore(user.uid, s))
@@ -316,17 +341,12 @@ export default function App() {
       unsubChat();
       unsubDirect();
     };
-  }, [authReady, user]);
+  }, [authReady, user, errStr.syncFailed]);
 
-  // Keep localStorage mirror when signed out
+  // Keep IndexedDB + localStorage mirror updated across sessions
   useEffect(() => {
-    if (user) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(pantryItems));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [pantryItems, user]);
+    void saveLocalPantryToDb(pantryItems);
+  }, [pantryItems]);
 
   const handleSignIn = async () => {
     setAuthError(null);
@@ -374,6 +394,10 @@ export default function App() {
 
   const handleScanComplete = (newItem: PantryItem) => {
     setActiveItem(newItem);
+    if (newItem.imageUrl.startsWith('data:')) {
+      thumbMapRef.current.set(newItem.id, newItem.imageUrl);
+      void saveLocalImageThumb(newItem.id, newItem.imageUrl);
+    }
     if (isSignedIn) {
       setPantryItems((prev) => [newItem, ...prev]);
       if (user) {
@@ -390,6 +414,10 @@ export default function App() {
       return;
     }
     const normalized: PantryItem = { ...item, status: 'active' };
+    if (normalized.imageUrl.startsWith('data:')) {
+      thumbMapRef.current.set(normalized.id, normalized.imageUrl);
+      void saveLocalImageThumb(normalized.id, normalized.imageUrl);
+    }
     setPantryItems((prev) => {
       const exists = prev.some((p) => p.id === item.id);
       if (exists) {
@@ -399,6 +427,28 @@ export default function App() {
     });
     if (user) {
       void savePantryItemToFirestore(user.uid, normalized).catch((err) => {
+        setSyncError(err instanceof Error ? err.message : errStr.syncFailed);
+      });
+    }
+  };
+
+  const handleSaveCustomItem = (item: PantryItem) => {
+    if (item.imageUrl.startsWith('data:')) {
+      thumbMapRef.current.set(item.id, item.imageUrl);
+      void saveLocalImageThumb(item.id, item.imageUrl);
+    }
+    setPantryItems((prev) => {
+      const exists = prev.some((p) => p.id === item.id);
+      if (exists) {
+        return prev.map((p) => (p.id === item.id ? item : p));
+      }
+      return [item, ...prev];
+    });
+    if (activeItem.id === item.id) {
+      setActiveItem(item);
+    }
+    if (user) {
+      void savePantryItemToFirestore(user.uid, item).catch((err) => {
         setSyncError(err instanceof Error ? err.message : errStr.syncFailed);
       });
     }
@@ -451,16 +501,16 @@ export default function App() {
             language,
           }),
         });
-        const data = await parseApiJson<{
+        const parsed = await safeParseJsonResponse<{
           fallbackToEdge?: boolean;
           recalibration?: {
             shelfLifeEstimate: string;
             storageRecommendation: string;
             degradationCurve: PantryItem['diagnostic']['degradationCurve'];
           };
-        }>(response, errStr.storageUpdateFailed);
-        if (!data.fallbackToEdge && data.recalibration) {
-          recal = data.recalibration;
+        }>(response);
+        if (parsed.ok && !parsed.isHtml && parsed.data && !parsed.data.fallbackToEdge && parsed.data.recalibration) {
+          recal = parsed.data.recalibration;
         }
       } catch {
         recal = null;
@@ -592,12 +642,19 @@ export default function App() {
             language,
           }),
         });
-        const data = await parseApiJson<{
+        const parsed = await safeParseJsonResponse<{
           fallbackToEdge?: boolean;
           recipes?: RescueRecipe[];
-        }>(response, errStr.recipeFailed);
-        if (!data.fallbackToEdge && Array.isArray(data.recipes) && data.recipes.length > 0) {
-          nextRecipes = data.recipes;
+        }>(response);
+        if (
+          parsed.ok &&
+          !parsed.isHtml &&
+          parsed.data &&
+          !parsed.data.fallbackToEdge &&
+          Array.isArray(parsed.data.recipes) &&
+          parsed.data.recipes.length > 0
+        ) {
+          nextRecipes = parsed.data.recipes;
         }
       } catch {
         nextRecipes = null;
@@ -683,16 +740,16 @@ export default function App() {
             language,
           }),
         });
-        const data = await parseApiJson<{
+        const parsed = await safeParseJsonResponse<{
           fallbackToEdge?: boolean;
           reply?: string;
           modelUsed?: string;
           sources?: ChatMessageRecord['sources'];
-        }>(response, errStr.assistantFailed);
-        if (!data.fallbackToEdge && data.reply) {
-          replyText = data.reply;
-          modelUsed = data.modelUsed || 'gemini-4-hydrogen';
-          sources = data.sources || [];
+        }>(response);
+        if (parsed.ok && !parsed.isHtml && parsed.data && !parsed.data.fallbackToEdge && parsed.data.reply) {
+          replyText = parsed.data.reply;
+          modelUsed = parsed.data.modelUsed || 'gemini-4-hydrogen';
+          sources = parsed.data.sources || [];
         }
       } catch {
         replyText = '';
@@ -747,11 +804,9 @@ export default function App() {
     }
   };
 
-  const handleQuickScan = () => {
+  const handleQuickPhotoSelected = (file: File) => {
+    setPendingUploadFile(file);
     setActiveTab('scanner');
-    requestAnimationFrame(() => {
-      fileInputTriggerRef.current?.click();
-    });
   };
 
   const handleInspectFromList = (item: PantryItem) => {
@@ -831,30 +886,56 @@ export default function App() {
             })}
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              const nextTheme = theme === 'dark' ? 'light' : 'dark';
-              setTheme(nextTheme);
-              trackEvent('theme_changed', { theme: nextTheme });
-            }}
-            aria-pressed={theme === 'dark'}
-            aria-label={theme === 'dark' ? themeStr.switchToLight : themeStr.switchToDark}
-            title={theme === 'dark' ? themeStr.switchToLight : themeStr.switchToDark}
-            className="min-h-[36px] px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200/80 text-[#1E293B] dark:bg-slate-900/90 dark:hover:bg-slate-800 dark:border-emerald-500/30 dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-          >
-            {theme === 'dark' ? (
-              <>
-                <Sun className="w-3.5 h-3.5 text-amber-300" />
-                <span>{themeStr.lightMode}</span>
-              </>
-            ) : (
-              <>
-                <Moon className="w-3.5 h-3.5 text-[#0D9F6E]" />
-                <span>{themeStr.darkMode}</span>
-              </>
-            )}
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                setActiveTab((prev) => (prev === 'business' ? 'scanner' : 'business'))
+              }
+              className={`min-h-[36px] px-3 py-1 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                activeTab === 'business'
+                  ? 'bg-[#0D9F6E] border-[#0D9F6E] text-white'
+                  : 'bg-slate-100 hover:bg-slate-200 border-slate-200/80 text-[#1E293B] dark:bg-slate-900/90 dark:hover:bg-slate-800 dark:border-emerald-500/30 dark:text-slate-200'
+              }`}
+            >
+              {activeTab === 'business' ? (
+                <>
+                  <Home className="w-3.5 h-3.5" />
+                  <span>{v2Nav.homeMode}</span>
+                </>
+              ) : (
+                <>
+                  <ClipboardCheck className="w-3.5 h-3.5 text-[#0D9F6E] dark:text-emerald-400" />
+                  <span>{v2Nav.businessMode}</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                const nextTheme = theme === 'dark' ? 'light' : 'dark';
+                setTheme(nextTheme);
+                trackEvent('theme_changed', { theme: nextTheme });
+              }}
+              aria-pressed={theme === 'dark'}
+              aria-label={theme === 'dark' ? themeStr.switchToLight : themeStr.switchToDark}
+              title={theme === 'dark' ? themeStr.switchToLight : themeStr.switchToDark}
+              className="min-h-[36px] px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200/80 text-[#1E293B] dark:bg-slate-900/90 dark:hover:bg-slate-800 dark:border-emerald-500/30 dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            >
+              {theme === 'dark' ? (
+                <>
+                  <Sun className="w-3.5 h-3.5 text-amber-300" />
+                  <span>{themeStr.lightMode}</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="w-3.5 h-3.5 text-[#0D9F6E]" />
+                  <span>{themeStr.darkMode}</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -893,6 +974,8 @@ export default function App() {
             onOpenDetails={() => setActiveTab('diagnostics')}
             onOpenRescueRecipes={handleOpenRescueRecipes}
             fileInputTriggerRef={fileInputTriggerRef}
+            pendingUploadFile={pendingUploadFile}
+            onClearPendingUploadFile={() => setPendingUploadFile(null)}
             pantryIds={pantryIds}
             isSignedIn={isSignedIn}
             onRequireSignIn={() => void handleSignIn()}
@@ -920,13 +1003,16 @@ export default function App() {
             items={pantryItems}
             onInspectItem={handleInspectFromList}
             onUpdateStatus={handleUpdateStatus}
-            onQuickCameraScan={handleQuickScan}
+            onSaveCustomItem={handleSaveCustomItem}
+            onQuickPhotoSelected={handleQuickPhotoSelected}
             isSignedIn={isSignedIn}
             onRequireSignIn={() => void handleSignIn()}
             onGuestSignIn={() => void handleGuestSignIn()}
             language={language}
           />
         )}
+
+        {activeTab === 'business' && <BusinessQcView language={language} />}
 
         {activeTab === 'insights' && (
           <InsightsView

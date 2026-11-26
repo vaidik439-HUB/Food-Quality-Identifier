@@ -1,0 +1,218 @@
+import React, { useCallback, useState } from 'react';
+import Cropper, { type Area } from 'react-easy-crop';
+import { Crop, RotateCw, Check, RefreshCw, Maximize2, X } from 'lucide-react';
+import type { SupportedLanguage } from '../i18n/translations';
+import { V2_STRINGS } from '../i18n/v2Strings';
+import {
+  getCroppedImagePayloads,
+  type CropPixelRect,
+} from '../utils/imageHelpers';
+
+interface ImageCropModalProps {
+  open: boolean;
+  imageSrc: string | null;
+  language: SupportedLanguage;
+  onCancel: () => void;
+  onRetakeOrReplace: () => void;
+  onConfirm: (payload: {
+    base64: string;
+    mimeType: string;
+    previewUrl: string;
+    firestoreThumbnailUrl: string;
+  }) => void;
+}
+
+export const ImageCropModal: React.FC<ImageCropModalProps> = ({
+  open,
+  imageSrc,
+  language,
+  onCancel,
+  onRetakeOrReplace,
+  onConfirm,
+}) => {
+  const s = V2_STRINGS[language].crop;
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [rotation, setRotation] = useState(0);
+  const [aspect, setAspect] = useState<number>(4 / 3);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<CropPixelRect | null>(null);
+  const [isApplying, setIsApplying] = useState(false);
+
+  const onCropComplete = useCallback((_croppedArea: Area, areaPixels: Area) => {
+    setCroppedAreaPixels({
+      x: areaPixels.x,
+      y: areaPixels.y,
+      width: areaPixels.width,
+      height: areaPixels.height,
+    });
+  }, []);
+
+  if (!open || !imageSrc) return null;
+
+  const handleApplyCrop = async () => {
+    if (isApplying) return;
+    setIsApplying(true);
+    try {
+      const targetRect: CropPixelRect = croppedAreaPixels || {
+        x: 0,
+        y: 0,
+        width: 640,
+        height: 480,
+      };
+      const payloads = await getCroppedImagePayloads(imageSrc, targetRect, rotation);
+      onConfirm(payloads);
+    } finally {
+      setIsApplying(false);
+    }
+  };
+
+  const handleUseFull = async () => {
+    if (isApplying) return;
+    setIsApplying(true);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Image load failed'));
+        el.src = imageSrc;
+      });
+      const payloads = await getCroppedImagePayloads(
+        imageSrc,
+        { x: 0, y: 0, width: img.width || 640, height: img.height || 480 },
+        rotation
+      );
+      onConfirm(payloads);
+    } finally {
+      setIsApplying(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-[#05080F]/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-label={s.title}
+    >
+      <div className="bv-card w-full max-w-2xl rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-[#1E293B] dark:text-slate-100 flex items-center gap-2">
+              <Crop className="w-4 h-4 text-[#0D9F6E] dark:text-emerald-400" />
+              <span>{s.title}</span>
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{s.subtitle}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            aria-label={s.cancelBtn}
+            className="min-h-[36px] min-w-[36px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="relative h-72 sm:h-96 bg-slate-950 w-full">
+          <Cropper
+            image={imageSrc}
+            crop={crop}
+            zoom={zoom}
+            rotation={rotation}
+            aspect={aspect}
+            onCropChange={setCrop}
+            onZoomChange={setZoom}
+            onRotationChange={setRotation}
+            onCropComplete={onCropComplete}
+          />
+        </div>
+
+        <div className="p-4 sm:p-5 space-y-4 bg-white dark:bg-[#0B111E]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3 flex-1">
+              <label
+                htmlFor="crop-zoom-range"
+                className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap"
+              >
+                {s.zoomLabel}
+              </label>
+              <input
+                id="crop-zoom-range"
+                type="range"
+                min={1}
+                max={3}
+                step={0.05}
+                value={zoom}
+                onChange={(e) => setZoom(Number(e.target.value))}
+                className="w-full accent-[#0D9F6E]"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { val: 4 / 3, label: s.aspectFree },
+                  { val: 1, label: s.aspectSquare },
+                  { val: 16 / 9, label: s.aspectLandscape },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.label}
+                  type="button"
+                  onClick={() => setAspect(opt.val)}
+                  className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    Math.abs(aspect - opt.val) < 0.05
+                      ? 'bg-[#0D9F6E] text-white'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setRotation((r) => (r + 90) % 360)}
+                className="min-h-[32px] px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCw className="w-3.5 h-3.5" />
+                <span>{s.rotateBtn}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={onRetakeOrReplace}
+              className="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>{s.retakeBtn}</span>
+            </button>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={isApplying}
+                onClick={() => void handleUseFull()}
+                className="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-[#1E293B] dark:text-slate-100 inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Maximize2 className="w-3.5 h-3.5" />
+                <span>{s.useFullBtn}</span>
+              </button>
+              <button
+                type="button"
+                disabled={isApplying}
+                onClick={() => void handleApplyCrop()}
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Check className="w-4 h-4" />
+                <span>{s.analyzeCroppedBtn}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
