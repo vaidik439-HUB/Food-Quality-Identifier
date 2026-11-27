@@ -52,7 +52,7 @@ function getSecurityHeaders(isApi: boolean): Record<string, string> {
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data: blob: https:",
       "media-src 'self' data: blob:",
-      "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://api.fda.gov https://world.openfoodfacts.org https://storage.googleapis.com https://tfhub.dev https://*.kaggle.com https://cdn.jsdelivr.net https://www.themealdb.com ws: wss:",
+      "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://api.fda.gov https://world.openfoodfacts.org https://world.openproductsfacts.org https://storage.googleapis.com https://tfhub.dev https://*.kaggle.com https://cdn.jsdelivr.net https://www.themealdb.com ws: wss:",
       "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
       "frame-ancestors 'self' https://aistudio.google.com https://*.google.com",
     ].join('; '),
@@ -212,6 +212,149 @@ function extractGeminiText(data: Record<string, unknown> | null): string {
   return (candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
 }
 
+function buildBarcodeVariantsWorker(barcode: string): string[] {
+  const clean = barcode.replace(/[^0-9]/g, '').trim();
+  if (!clean) return [];
+  const variants = [clean];
+  if (clean.length === 12) variants.push(`0${clean}`);
+  else if (clean.length === 13 && clean.startsWith('0')) variants.push(clean.slice(1));
+  else if (clean.length === 14 && clean.startsWith('0')) {
+    variants.push(clean.slice(1));
+    if (clean.slice(1).startsWith('0')) variants.push(clean.slice(2));
+  }
+  return Array.from(new Set(variants));
+}
+
+function cleanOffTagsWorker(tags: unknown): string[] {
+  if (!Array.isArray(tags)) return [];
+  return tags
+    .map((t) => String(t || '').replace(/^[a-z]{2}:/i, '').replace(/-/g, ' ').trim())
+    .filter(Boolean);
+}
+
+function numOrUndefWorker(val: unknown): number | undefined {
+  const n = Number(val);
+  return Number.isFinite(n) ? Math.round(n * 10) / 10 : undefined;
+}
+
+async function fetchJsonWithTimeoutWorker(
+  targetUrl: string,
+  timeoutMs = 5500
+): Promise<{ ok: boolean; status: number; data: Record<string, unknown> | null }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const resp = await fetch(targetUrl, {
+      signal: controller.signal,
+      headers: {
+        Accept: 'application/json',
+        'User-Agent': 'FoodQualityIdentifier/2.0 (CloudflareWorker)',
+      },
+    });
+    const text = await resp.text();
+    const data = text ? (JSON.parse(text) as Record<string, unknown>) : null;
+    return { ok: resp.ok, status: resp.status, data };
+  } catch {
+    return { ok: false, status: 503, data: null };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function lookupMultiSourceBarcodeWorker(rawCode: string): Promise<Record<string, unknown> | null> {
+  const clean = rawCode.replace(/[^0-9]/g, '').trim();
+  if (clean.length < 6 || clean.length > 18) return null;
+  const variants = buildBarcodeVariantsWorker(clean);
+
+  // 1) Open Food Facts & Open Products Facts across UPC/EAN padding variants
+  for (const host of ['https://world.openfoodfacts.org', 'https://world.openproductsfacts.org']) {
+    for (const variant of variants) {
+      const res = await fetchJsonWithTimeoutWorker(
+        `${host}/api/v2/product/${encodeURIComponent(variant)}.json`
+      );
+      const p = res.data?.product as Record<string, unknown> | undefined;
+      if (res.ok && res.data?.status !== 0 && p) {
+        const nutr = (p.nutriments as Record<string, unknown>) || {};
+        const brand = String(p.brands || '').trim();
+        const ingredientsText = String(p.ingredients_text_en || p.ingredients_text || '').trim();
+        const missingFields: string[] = [];
+        if (!brand) missingFields.push('Brand');
+        if (!ingredientsText) missingFields.push('Ingredients');
+        if (numOrUndefWorker(nutr['energy-kcal_100g']) === undefined) missingFields.push('Nutrition');
+        if (!p.nutriscore_grade) missingFields.push('Nutri-Score');
+
+        return {
+          barcode: variant,
+          productName:
+            String(p.product_name || p.generic_name || '').trim() || `Barcode ${variant}`,
+          brand,
+          quantity: String(p.quantity || '').trim(),
+          categories:
+            String(p.categories || 'Packaged Food').split(',')[0]?.trim() || 'Packaged Food',
+          imageUrl: String(p.image_front_small_url || p.image_url || '').trim(),
+          ingredientsText,
+          allergens: cleanOffTagsWorker(p.allergens_tags),
+          additives: cleanOffTagsWorker(p.additives_tags).map((a) => a.toUpperCase()).slice(0, 12),
+          labels: cleanOffTagsWorker(p.labels_tags).slice(0, 8),
+          nutriScore: String(p.nutriscore_grade || '').toUpperCase(),
+          novaGroup: typeof p.nova_group === 'number' ? p.nova_group : null,
+          nutriments: {
+            energyKcal100g: numOrUndefWorker(nutr['energy-kcal_100g']),
+            fat100g: numOrUndefWorker(nutr['fat_100g']),
+            saturatedFat100g: numOrUndefWorker(nutr['saturated-fat_100g']),
+            carbs100g: numOrUndefWorker(nutr['carbohydrates_100g']),
+            sugars100g: numOrUndefWorker(nutr['sugars_100g']),
+            fiber100g: numOrUndefWorker(nutr['fiber_100g']),
+            proteins100g: numOrUndefWorker(nutr['proteins_100g']),
+            salt100g: numOrUndefWorker(nutr['salt_100g']),
+          },
+          missingFields,
+          sourceUrl: `${host}/product/${encodeURIComponent(variant)}`,
+          dataSource: host.includes('openfoodfacts') ? 'Open Food Facts' : 'Open Products Facts',
+          fetchedAt: new Date().toISOString(),
+        };
+      }
+    }
+  }
+
+  // 2) UPCitemdb free trial API fallback (server-side proxy avoids browser CORS)
+  for (const variant of variants) {
+    const upcRes = await fetchJsonWithTimeoutWorker(
+      `https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(variant)}`,
+      5000
+    );
+    const items = Array.isArray(upcRes.data?.items)
+      ? (upcRes.data?.items as Array<Record<string, unknown>>)
+      : [];
+    const hit = items[0];
+    if (upcRes.ok && hit && (hit.title || hit.brand)) {
+      const images = Array.isArray(hit.images) ? (hit.images as string[]) : [];
+      return {
+        barcode: variant,
+        productName: String(hit.title || '').trim() || `Barcode ${variant}`,
+        brand: String(hit.brand || '').trim(),
+        quantity: String(hit.size || hit.weight || '').trim(),
+        categories:
+          String(hit.category || 'Packaged Food').split('>').pop()?.trim() || 'Packaged Food',
+        imageUrl: String(images[0] || '').trim(),
+        ingredientsText: String(hit.description || '').trim(),
+        allergens: [],
+        additives: [],
+        labels: [],
+        nutriScore: '',
+        novaGroup: null,
+        nutriments: {},
+        missingFields: ['Ingredients', 'Nutrition', 'Nutri-Score', 'Allergens'],
+        sourceUrl: `https://world.openfoodfacts.org/product/${encodeURIComponent(variant)}`,
+        dataSource: 'UPCitemdb (Open Lookup)',
+        fetchedAt: new Date().toISOString(),
+      };
+    }
+  }
+
+  return null;
+}
+
 export default {
   async fetch(request: Request, env: CfEnv): Promise<Response> {
     const url = new URL(request.url);
@@ -311,6 +454,16 @@ export default {
           comment: String(body.comment || '').trim().slice(0, 400),
           itemName: String(body.itemName || '').trim().slice(0, 120),
         });
+      }
+
+      if (pathname.startsWith('/api/barcode/')) {
+        const rawCode = decodeURIComponent(pathname.slice('/api/barcode/'.length));
+        const clean = rawCode.replace(/[^0-9]/g, '').trim();
+        if (clean.length < 6 || clean.length > 18) {
+          return jsonResponse({ error: 'Invalid barcode format.' }, 400);
+        }
+        const product = await lookupMultiSourceBarcodeWorker(clean);
+        return jsonResponse({ found: Boolean(product), barcode: clean, product });
       }
 
       const apiKey = (env.GEMINI_API_KEY || '').trim();

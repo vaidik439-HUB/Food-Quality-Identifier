@@ -15,10 +15,10 @@ export function getVerdictColor(score: number): {
 } {
   if (score >= 85) {
     return {
-      stroke: '#0D9F6E',
-      text: 'text-[#006947]',
-      surfaceTint: 'bg-[#0D9F6E]/10',
-      borderTint: 'border-[#0D9F6E]/25',
+      stroke: '#087F5B',
+      text: 'text-[#066346]',
+      surfaceTint: 'bg-[#087F5B]/10',
+      borderTint: 'border-[#087F5B]/25',
     };
   }
   if (score >= 50) {

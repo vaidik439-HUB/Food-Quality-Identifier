@@ -187,6 +187,7 @@ export interface OpenFoodFactsProduct {
   };
   missingFields: string[];
   sourceUrl: string;
+  dataSource?: string;
   fetchedAt: string;
 }
 

@@ -79,6 +79,14 @@ export interface V2LanguageStrings {
     saveToPantry: string;
     savedToPantry: string;
     cachedBadge: string;
+    torchOnBtn: string;
+    torchOffBtn: string;
+    quickAddTitle: string;
+    quickAddHint: string;
+    quickAddNameLabel: string;
+    quickAddBrandLabel: string;
+    quickAddExpiryLabel: string;
+    quickAddBtn: string;
   };
   pantry2: {
     addItemBtn: string;
@@ -250,6 +258,14 @@ const EN: V2LanguageStrings = {
     saveToPantry: 'Save to Smart Pantry',
     savedToPantry: 'Saved to Pantry',
     cachedBadge: 'Offline Cached',
+    torchOnBtn: 'Flashlight On',
+    torchOffBtn: 'Flashlight Off',
+    quickAddTitle: 'Barcode Scanned — Add to Smart Pantry',
+    quickAddHint: 'This barcode was read cleanly, though no public database has this local/new product yet. Enter its name below to save and track expiry.',
+    quickAddNameLabel: 'Product Name',
+    quickAddBrandLabel: 'Brand (optional)',
+    quickAddExpiryLabel: 'Expiry / Best-Before',
+    quickAddBtn: 'Save Scanned Barcode',
   },
   pantry2: {
     addItemBtn: 'Add Food',
@@ -421,6 +437,14 @@ const HI: V2LanguageStrings = {
     saveToPantry: 'स्मार्ट पेंट्री में सेव करें',
     savedToPantry: 'पेंट्री में सेव हो गया',
     cachedBadge: 'ऑफ़लाइन सेव',
+    torchOnBtn: 'फ्लैशलाइट चालू',
+    torchOffBtn: 'फ्लैशलाइट बंद',
+    quickAddTitle: 'बारकोड स्कैन हो गया — पेंट्री में जोड़ें',
+    quickAddHint: 'बारकोड नंबर साफ पढ़ा गया है, लेकिन यह लोकल/नया प्रोडक्ट अभी मुफ्त डेटाबेस में नहीं है। एक्सपायरी ट्रैक करने के लिए नाम लिखकर सेव करें।',
+    quickAddNameLabel: 'प्रोडक्ट का नाम',
+    quickAddBrandLabel: 'ब्रांड (वैकल्पिक)',
+    quickAddExpiryLabel: 'एक्सपायरी तारीख',
+    quickAddBtn: 'स्कैन बारकोड सेव करें',
   },
   pantry2: {
     addItemBtn: 'खाना जोड़ें',
@@ -592,6 +616,14 @@ const GU: V2LanguageStrings = {
     saveToPantry: 'સ્માર્ટ પેન્ટ્રીમાં સાચવો',
     savedToPantry: 'પેન્ટ્રીમાં સાચવાયું',
     cachedBadge: 'ઓફલાઇન સેવ',
+    torchOnBtn: 'ફ્લેશલાઇટ ચાલુ',
+    torchOffBtn: 'ફ્લેશલાઇટ બંધ',
+    quickAddTitle: 'બારકોડ સ્કેન થયો — પેન્ટ્રીમાં ઉમેરો',
+    quickAddHint: 'બારકોડ નંબર બરાબર વંચાયો છે, પરંતુ આ સ્થાનિક/નવું પ્રોડક્ટ હજી જાહેર ડેટાબેઝમાં નથી. એક્સપાયરી ટ્રેક કરવા નીચે નામ લખીને સાચવો.',
+    quickAddNameLabel: 'પ્રોડક્ટનું નામ',
+    quickAddBrandLabel: 'બ્રાન્ડ (મરજિયાત)',
+    quickAddExpiryLabel: 'એક્સપાયરી તારીખ',
+    quickAddBtn: 'સ્કેન બારકોડ સાચવો',
   },
   pantry2: {
     addItemBtn: 'ખોરાક ઉમેરો',

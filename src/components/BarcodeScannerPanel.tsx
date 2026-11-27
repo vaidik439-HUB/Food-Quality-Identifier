@@ -12,8 +12,8 @@ import {
   VideoOff,
   Database,
   ShieldAlert,
+  Flashlight,
 } from 'lucide-react';
-import { BrowserMultiFormatReader, type IScannerControls } from '@zxing/browser';
 import type { OpenFoodFactsProduct, PantryItem, StorageCondition } from '../types/bioveritas';
 import type { SupportedLanguage } from '../i18n/translations';
 import { V2_STRINGS } from '../i18n/v2Strings';
@@ -21,6 +21,11 @@ import { lookupOpenFoodFactsBarcode, SAMPLE_BARCODES } from '../services/openFoo
 import { estimateItemWeightAndValue } from '../data/samples';
 import { buildDegradationCurve } from '../services/edgeAiAnalyzer';
 import { ProduceImage } from './ProduceImage';
+import {
+  decodeBarcodeFromFile,
+  startLiveBarcodeScan,
+  type LiveBarcodeSession,
+} from '../utils/barcodeDecoder';
 
 interface BarcodeScannerPanelProps {
   language: SupportedLanguage;
@@ -28,6 +33,8 @@ interface BarcodeScannerPanelProps {
   isSignedIn: boolean;
   onRequireSignIn: () => void;
   onSaveProductToPantry: (item: PantryItem) => void;
+  initialBarcode?: string | null;
+  onConsumeInitialBarcode?: () => void;
 }
 
 export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
@@ -36,6 +43,8 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
   isSignedIn,
   onRequireSignIn,
   onSaveProductToPantry,
+  initialBarcode = null,
+  onConsumeInitialBarcode,
 }) => {
   const s = V2_STRINGS[language].barcode;
   const safety = V2_STRINGS[language].safety;
@@ -46,18 +55,32 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
   const [fromCache, setFromCache] = useState(false);
   const [savedFlag, setSavedFlag] = useState(false);
 
+  // Quick-save form when a barcode IS scanned cleanly, even if public databases don't list that local item yet
+  const [unlistedBarcode, setUnlistedBarcode] = useState<string | null>(null);
+  const [quickName, setQuickName] = useState('');
+  const [quickBrand, setQuickBrand] = useState('');
+  const [quickExpiry, setQuickExpiry] = useState(() =>
+    new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  );
+  const [quickSavedFlag, setQuickSavedFlag] = useState(false);
+
   const [scanningCamera, setScanningCamera] = useState(false);
+  const [hasTorch, setHasTorch] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const controlsRef = useRef<IScannerControls | null>(null);
+  const sessionRef = useRef<LiveBarcodeSession | null>(null);
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
 
   const stopCameraScan = () => {
     try {
-      controlsRef.current?.stop();
+      sessionRef.current?.stop();
     } catch {
       // ignore stop errors
     }
-    controlsRef.current = null;
+    sessionRef.current = null;
+    setHasTorch(false);
+    setTorchOn(false);
     setScanningCamera(false);
   };
 
@@ -67,19 +90,39 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
     };
   }, []);
 
+  useEffect(() => {
+    if (initialBarcode) {
+      setManualCode(initialBarcode);
+      void performLookup(initialBarcode);
+      onConsumeInitialBarcode?.();
+    }
+  }, [initialBarcode]);
+
   const performLookup = async (code: string) => {
     setErrorMsg(null);
     setSavedFlag(false);
+    setQuickSavedFlag(false);
+    setUnlistedBarcode(null);
     setLoading(true);
     try {
       const res = await lookupOpenFoodFactsBarcode(code);
+      if (res.searchedBarcode) {
+        setManualCode(res.searchedBarcode);
+      }
       if (res.product) {
         setProduct(res.product);
         setFromCache(res.fromCache);
         setManualCode(res.product.barcode);
       } else {
         setProduct(null);
-        setErrorMsg(res.errorType === 'network' ? s.apiError : s.notFound);
+        if (res.errorType === 'invalid') {
+          setErrorMsg(s.decodeError);
+        } else {
+          setUnlistedBarcode(res.searchedBarcode || code.replace(/[^0-9]/g, ''));
+          setQuickName('');
+          setQuickBrand('');
+          setErrorMsg(res.errorType === 'network' ? s.apiError : s.notFound);
+        }
       }
     } finally {
       setLoading(false);
@@ -94,30 +137,30 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
     }
     setScanningCamera(true);
     try {
-      const reader = new BrowserMultiFormatReader();
-      await new Promise((r) => setTimeout(r, 60));
+      await new Promise((r) => setTimeout(r, 80));
       if (!videoRef.current) {
         stopCameraScan();
         return;
       }
-      const controls = await reader.decodeFromConstraints(
-        { video: { facingMode: 'environment' } },
-        videoRef.current,
-        (result) => {
-          if (result) {
-            const text = result.getText();
-            if (text) {
-              stopCameraScan();
-              void performLookup(text);
-            }
-          }
-        }
-      );
-      controlsRef.current = controls;
+      const session = await startLiveBarcodeScan(videoRef.current, (detectedCode) => {
+        sessionRef.current = null;
+        setHasTorch(false);
+        setTorchOn(false);
+        setScanningCamera(false);
+        void performLookup(detectedCode);
+      });
+      sessionRef.current = session;
+      setHasTorch(session.hasTorch);
     } catch {
       stopCameraScan();
       setErrorMsg(s.decodeError);
     }
+  };
+
+  const handleToggleTorch = async () => {
+    if (!sessionRef.current) return;
+    const nextState = await sessionRef.current.toggleTorch();
+    setTorchOn(nextState);
   };
 
   const handleBarcodeImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -127,11 +170,8 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
     stopCameraScan();
     setErrorMsg(null);
     setLoading(true);
-    const objectUrl = URL.createObjectURL(file);
     try {
-      const reader = new BrowserMultiFormatReader();
-      const result = await reader.decodeFromImageUrl(objectUrl);
-      const code = result?.getText();
+      const code = await decodeBarcodeFromFile(file);
       if (code) {
         await performLookup(code);
       } else {
@@ -140,7 +180,6 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
     } catch {
       setErrorMsg(s.decodeError);
     } finally {
-      URL.revokeObjectURL(objectUrl);
       setLoading(false);
     }
   };
@@ -181,7 +220,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
         {
           timestamp: nowIso,
           freshnessScore: 90,
-          note: `Barcode #${product.barcode} (${product.brand || 'Open Food Facts'})`,
+          note: `Barcode #${product.barcode} (${product.brand || product.dataSource || 'Open Food Facts'})`,
         },
       ],
       diagnostic: {
@@ -196,7 +235,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
         nutritionalRetention:
           product.nutriments.energyKcal100g !== undefined
             ? `${product.nutriments.energyKcal100g} kcal / 100g`
-            : 'See Open Food Facts label',
+            : 'See product package nutrition label',
         microbialRisk: 'Low',
         microbialSummary: safety.expirySafetyNotice,
         surfaceTextureScore: 90,
@@ -206,7 +245,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
         moistureLevelScore: 90,
         moistureLevelNote: product.allergens.length
           ? `Allergens: ${product.allergens.join(', ')}`
-          : 'No allergens listed on Open Food Facts.',
+          : 'Check physical package label for allergen warnings.',
         spoilageFlags: [],
         storageRecommendation:
           'Store as instructed on the package label. Refrigerate promptly after opening.',
@@ -217,12 +256,74 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
     setSavedFlag(true);
   };
 
+  const handleQuickSaveUnlisted = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!unlistedBarcode || !quickName.trim()) return;
+    if (!isSignedIn) {
+      onRequireSignIn();
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const { weightKg, valueUsd } = estimateItemWeightAndValue('Packaged Food');
+    const customItem: PantryItem = {
+      id: `barcode-${unlistedBarcode}-${Date.now()}`,
+      imageUrl: '/src/assets/images/sample_fresh_avocado_1795155816625.jpg',
+      scannedAt: nowIso,
+      storageCondition,
+      status: 'active',
+      isLiveAiScan: true,
+      analysisEngine: 'edge-offline',
+      estimatedWeightKg: weightKg,
+      estimatedValueUsd: valueUsd,
+      purchaseDate: nowIso.slice(0, 10),
+      expiryDate: quickExpiry || undefined,
+      quantity: 1,
+      unit: 'pack',
+      storageZone: storageCondition.includes('Countertop') ? 'pantry' : 'fridge',
+      barcode: unlistedBarcode,
+      brand: quickBrand.trim() || undefined,
+      checkIns: [
+        {
+          timestamp: nowIso,
+          freshnessScore: 90,
+          note: `Barcode #${unlistedBarcode} added manually`,
+        },
+      ],
+      diagnostic: {
+        itemName: quickName.trim(),
+        category: 'Packaged Food',
+        freshnessScore: 90,
+        verdict: 'Peak Freshness',
+        verdictAction: 'Packaged Item',
+        confidence: 90,
+        visualDisclaimer: safety.expirySafetyNotice,
+        shelfLifeEstimate: quickExpiry ? `Best before ${quickExpiry}` : 'Check package date',
+        nutritionalRetention: 'See physical package label',
+        microbialRisk: 'Low',
+        microbialSummary: safety.expirySafetyNotice,
+        surfaceTextureScore: 90,
+        surfaceTextureNote: 'Verify seal and package integrity before use.',
+        browningIndexScore: 90,
+        browningIndexNote: quickBrand.trim() ? `Brand: ${quickBrand.trim()}` : `Barcode #${unlistedBarcode}`,
+        moistureLevelScore: 90,
+        moistureLevelNote: 'Check physical package for allergens & ingredients.',
+        spoilageFlags: [],
+        storageRecommendation: 'Follow storage directions on the package.',
+        degradationCurve: buildDegradationCurve(90, storageCondition),
+      },
+    };
+
+    onSaveProductToPantry(customItem);
+    setQuickSavedFlag(true);
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div className="lg:col-span-6 bv-card rounded-2xl p-5 sm:p-6 space-y-4">
         <div>
           <h2 className="text-lg font-bold text-[#1E293B] dark:text-slate-100 flex items-center gap-2">
-            <Barcode className="w-5 h-5 text-[#0D9F6E] dark:text-emerald-400" />
+            <Barcode className="w-5 h-5 text-[#087F5B] dark:text-emerald-400" />
             <span>{s.title}</span>
           </h2>
           <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{s.subtitle}</p>
@@ -232,6 +333,21 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
           <div className="relative rounded-2xl overflow-hidden bg-slate-950 aspect-video border border-emerald-500/40">
             <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
             <div className="pointer-events-none absolute inset-6 border-2 border-emerald-400/80 rounded-xl" />
+            <div className="pointer-events-none absolute left-8 right-8 top-1/2 h-0.5 bg-emerald-400/80 shadow-[0_0_8px_#34D399]" />
+            {hasTorch && (
+              <button
+                type="button"
+                onClick={() => void handleToggleTorch()}
+                className={`absolute top-3 right-3 min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                  torchOn
+                    ? 'bg-amber-400 text-slate-950'
+                    : 'bg-black/65 text-white hover:bg-black/80'
+                }`}
+              >
+                <Flashlight className="w-3.5 h-3.5" />
+                <span>{torchOn ? s.torchOffBtn : s.torchOnBtn}</span>
+              </button>
+            )}
             <p className="absolute bottom-2 inset-x-3 text-center text-[11px] font-medium text-white bg-black/60 rounded-lg py-1 px-2">
               {s.scanningHint}
             </p>
@@ -242,7 +358,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
           <button
             type="button"
             onClick={scanningCamera ? stopCameraScan : () => void startCameraScan()}
-            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
           >
             {scanningCamera ? <VideoOff className="w-4 h-4" /> : <Camera className="w-4 h-4" />}
             <span>{scanningCamera ? s.stopScan : s.startScan}</span>
@@ -286,7 +402,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
               placeholder={s.manualPlaceholder}
-              className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 font-mono text-xs sm:text-sm text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#0D9F6E]"
+              className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 font-mono text-xs sm:text-sm text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
             />
             <button
               type="submit"
@@ -327,9 +443,68 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
       </div>
 
       <div className="lg:col-span-6 bv-card rounded-2xl p-5 sm:p-6 space-y-4">
-        {!product ? (
+        {unlistedBarcode && !product ? (
+          <form onSubmit={handleQuickSaveUnlisted} className="space-y-3.5">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-[#066346] dark:text-emerald-300">
+                  #{unlistedBarcode}
+                </span>
+                <h3 className="text-base font-bold text-[#1E293B] dark:text-slate-100 mt-1.5">
+                  {s.quickAddTitle}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                  {s.quickAddHint}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="block sm:col-span-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                {s.quickAddNameLabel}
+                <input
+                  type="text"
+                  required
+                  value={quickName}
+                  onChange={(e) => setQuickName(e.target.value)}
+                  placeholder="e.g. Masala Oats 500g"
+                  className="mt-1 w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
+                />
+              </label>
+
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                {s.quickAddBrandLabel}
+                <input
+                  type="text"
+                  value={quickBrand}
+                  onChange={(e) => setQuickBrand(e.target.value)}
+                  className="mt-1 w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
+                />
+              </label>
+
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                {s.quickAddExpiryLabel}
+                <input
+                  type="date"
+                  value={quickExpiry}
+                  onChange={(e) => setQuickExpiry(e.target.value)}
+                  className="mt-1 w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
+                />
+              </label>
+            </div>
+
+            <button
+              type="submit"
+              disabled={!quickName.trim()}
+              className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              {quickSavedFlag ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+              <span>{quickSavedFlag ? s.savedToPantry : s.quickAddBtn}</span>
+            </button>
+          </form>
+        ) : !product ? (
           <div className="py-12 text-center space-y-2">
-            <Database className="w-8 h-8 text-[#0D9F6E] dark:text-emerald-400 mx-auto" />
+            <Database className="w-8 h-8 text-[#087F5B] dark:text-emerald-400 mx-auto" />
             <p className="text-sm font-semibold text-[#1E293B] dark:text-slate-100">{s.title}</p>
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
               {s.communitySourceNote}
@@ -350,8 +525,13 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                   <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                     #{product.barcode}
                   </span>
+                  {product.dataSource && (
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                      {product.dataSource}
+                    </span>
+                  )}
                   {fromCache && (
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-[#006947] dark:text-emerald-300">
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-[#066346] dark:text-emerald-300">
                       {s.cachedBadge}
                     </span>
                   )}
@@ -448,7 +628,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
               <button
                 type="button"
                 onClick={handleSaveToPantry}
-                className="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {savedFlag ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
                 <span>{savedFlag ? s.savedToPantry : s.saveToPantry}</span>

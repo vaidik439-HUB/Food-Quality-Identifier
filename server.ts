@@ -557,7 +557,7 @@ async function startServer() {
         "font-src 'self' https://fonts.gstatic.com data:",
         "img-src 'self' data: blob: https:",
         "media-src 'self' data: blob:",
-        "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://api.fda.gov https://world.openfoodfacts.org https://storage.googleapis.com https://tfhub.dev https://*.kaggle.com https://cdn.jsdelivr.net https://www.themealdb.com ws: wss:",
+        "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://api.fda.gov https://world.openfoodfacts.org https://world.openproductsfacts.org https://storage.googleapis.com https://tfhub.dev https://*.kaggle.com https://cdn.jsdelivr.net https://www.themealdb.com ws: wss:",
         "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
         "frame-ancestors 'self' https://aistudio.google.com https://*.google.com",
       ].join('; ')
@@ -614,6 +614,150 @@ async function startServer() {
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', service: 'bioveritas-food-intelligence' });
+  });
+
+  app.get('/api/barcode/:code', async (req, res) => {
+    const rawCode = String(req.params.code || '').replace(/[^0-9]/g, '').trim();
+    if (rawCode.length < 6 || rawCode.length > 18) {
+      res.status(400).json({ error: 'Invalid barcode number.' });
+      return;
+    }
+
+    const variants = [rawCode];
+    if (rawCode.length === 12) variants.push(`0${rawCode}`);
+    else if (rawCode.length === 13 && rawCode.startsWith('0')) variants.push(rawCode.slice(1));
+    else if (rawCode.length === 14 && rawCode.startsWith('0')) {
+      variants.push(rawCode.slice(1));
+      if (rawCode.slice(1).startsWith('0')) variants.push(rawCode.slice(2));
+    }
+    const uniqueVariants = Array.from(new Set(variants));
+
+    const cleanTags = (tags: unknown): string[] =>
+      Array.isArray(tags)
+        ? tags
+            .map((t) => String(t || '').replace(/^[a-z]{2}:/i, '').replace(/-/g, ' ').trim())
+            .filter(Boolean)
+        : [];
+    const numOrUndef = (v: unknown): number | undefined => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.round(n * 10) / 10 : undefined;
+    };
+
+    const safeFetchJson = async (url: string, timeoutMs = 5500) => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const r = await fetch(url, {
+          signal: controller.signal,
+          headers: {
+            Accept: 'application/json',
+            'User-Agent': 'FoodQualityIdentifier/2.0 (NodeServer)',
+          },
+        });
+        const txt = await r.text();
+        return { ok: r.ok, data: txt ? (JSON.parse(txt) as Record<string, unknown>) : null };
+      } catch {
+        return { ok: false, data: null };
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
+    for (const host of ['https://world.openfoodfacts.org', 'https://world.openproductsfacts.org']) {
+      for (const variant of uniqueVariants) {
+        const result = await safeFetchJson(`${host}/api/v2/product/${encodeURIComponent(variant)}.json`);
+        const p = result.data?.product as Record<string, unknown> | undefined;
+        if (result.ok && result.data?.status !== 0 && p) {
+          const nutr = (p.nutriments as Record<string, unknown>) || {};
+          const brand = String(p.brands || '').trim();
+          const ingredientsText = String(p.ingredients_text_en || p.ingredients_text || '').trim();
+          const missingFields: string[] = [];
+          if (!brand) missingFields.push('Brand');
+          if (!ingredientsText) missingFields.push('Ingredients');
+          if (numOrUndef(nutr['energy-kcal_100g']) === undefined) missingFields.push('Nutrition');
+          if (!p.nutriscore_grade) missingFields.push('Nutri-Score');
+
+          res.json({
+            found: true,
+            barcode: variant,
+            product: {
+              barcode: variant,
+              productName:
+                String(p.product_name || p.generic_name || '').trim() || `Barcode ${variant}`,
+              brand,
+              quantity: String(p.quantity || '').trim(),
+              categories:
+                String(p.categories || 'Packaged Food').split(',')[0]?.trim() || 'Packaged Food',
+              imageUrl: String(p.image_front_small_url || p.image_url || '').trim(),
+              ingredientsText,
+              allergens: cleanTags(p.allergens_tags),
+              additives: cleanTags(p.additives_tags).map((a) => a.toUpperCase()).slice(0, 12),
+              labels: cleanTags(p.labels_tags).slice(0, 8),
+              nutriScore: String(p.nutriscore_grade || '').toUpperCase(),
+              novaGroup: typeof p.nova_group === 'number' ? p.nova_group : null,
+              nutriments: {
+                energyKcal100g: numOrUndef(nutr['energy-kcal_100g']),
+                fat100g: numOrUndef(nutr['fat_100g']),
+                saturatedFat100g: numOrUndef(nutr['saturated-fat_100g']),
+                carbs100g: numOrUndef(nutr['carbohydrates_100g']),
+                sugars100g: numOrUndef(nutr['sugars_100g']),
+                fiber100g: numOrUndef(nutr['fiber_100g']),
+                proteins100g: numOrUndef(nutr['proteins_100g']),
+                salt100g: numOrUndef(nutr['salt_100g']),
+              },
+              missingFields,
+              sourceUrl: `${host}/product/${encodeURIComponent(variant)}`,
+              dataSource: host.includes('openfoodfacts')
+                ? 'Open Food Facts'
+                : 'Open Products Facts',
+              fetchedAt: new Date().toISOString(),
+            },
+          });
+          return;
+        }
+      }
+    }
+
+    for (const variant of uniqueVariants) {
+      const upcRes = await safeFetchJson(
+        `https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(variant)}`,
+        5000
+      );
+      const items = Array.isArray(upcRes.data?.items)
+        ? (upcRes.data?.items as Array<Record<string, unknown>>)
+        : [];
+      const hit = items[0];
+      if (upcRes.ok && hit && (hit.title || hit.brand)) {
+        const images = Array.isArray(hit.images) ? (hit.images as string[]) : [];
+        res.json({
+          found: true,
+          barcode: variant,
+          product: {
+            barcode: variant,
+            productName: String(hit.title || '').trim() || `Barcode ${variant}`,
+            brand: String(hit.brand || '').trim(),
+            quantity: String(hit.size || hit.weight || '').trim(),
+            categories:
+              String(hit.category || 'Packaged Food').split('>').pop()?.trim() || 'Packaged Food',
+            imageUrl: String(images[0] || '').trim(),
+            ingredientsText: String(hit.description || '').trim(),
+            allergens: [],
+            additives: [],
+            labels: [],
+            nutriScore: '',
+            novaGroup: null,
+            nutriments: {},
+            missingFields: ['Ingredients', 'Nutrition', 'Nutri-Score', 'Allergens'],
+            sourceUrl: `https://world.openfoodfacts.org/product/${encodeURIComponent(variant)}`,
+            dataSource: 'UPCitemdb (Open Lookup)',
+            fetchedAt: new Date().toISOString(),
+          },
+        });
+        return;
+      }
+    }
+
+    res.json({ found: false, barcode: rawCode, product: null });
   });
 
   app.post('/api/analyze', async (req, res) => {

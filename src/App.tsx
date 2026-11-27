@@ -5,7 +5,15 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { Globe, Moon, Sun, ClipboardCheck, Home } from 'lucide-react';
+import {
+  Activity,
+  Archive,
+  BarChart3,
+  ClipboardCheck,
+  MessageSquare,
+  ScanLine,
+  ShieldCheck,
+} from 'lucide-react';
 import { auth, googleProvider } from './firebase';
 import {
   clearChatMessagesInFirestore,
@@ -41,7 +49,11 @@ import {
 } from './i18n/translations';
 import { UPGRADE_STRINGS } from './i18n/upgradeStrings';
 import { V2_STRINGS } from './i18n/v2Strings';
+import { LANDING_STRINGS } from './i18n/landingStrings';
+import { ADMIN_STRINGS } from './i18n/adminStrings';
 import { TopNav } from './components/TopNav';
+import { HeroSection } from './components/HeroSection';
+import { LandingSections } from './components/LandingSections';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { ScannerView } from './components/ScannerView';
 import { DiagnosticsView } from './components/DiagnosticsView';
@@ -97,7 +109,7 @@ function loadSavedTheme(): ThemeMode {
   } catch {
     // Ignore storage access errors
   }
-  return 'dark';
+  return 'light';
 }
 
 function loadSavedLanguage(): SupportedLanguage {
@@ -209,13 +221,18 @@ export default function App() {
   );
   const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | null>(null);
   const [guidesOpen, setGuidesOpen] = useState(false);
+  const [requestedScannerMode, setRequestedScannerMode] = useState<{
+    mode: 'photo' | 'barcode';
+    nonce: number;
+  } | null>(null);
 
   const fileInputTriggerRef = useRef<HTMLInputElement | null>(null);
 
   const t = TRANSLATIONS[language];
   const errStr = UPGRADE_STRINGS[language].errors;
-  const themeStr = UPGRADE_STRINGS[language].theme;
   const v2Nav = V2_STRINGS[language].nav;
+  const adminLabel = ADMIN_STRINGS[language].navAdminLabel;
+  const wsLabel = LANDING_STRINGS[language].scannerWorkspace.workspaceLabel;
   const currentLangMeta =
     LANGUAGE_OPTIONS.find((opt) => opt.code === language) || LANGUAGE_OPTIONS[0];
   const isSignedIn = Boolean(user || guestProfile);
@@ -836,11 +853,56 @@ export default function App() {
     void markDirectMessagesRead(user.uid, ids, 'user').catch(() => {});
   };
 
+  const scrollToSection = (sectionId: string) => {
+    if (sectionId === 'food-analysis') {
+      setActiveTab('scanner');
+    }
+    requestAnimationFrame(() => {
+      const el = document.getElementById(sectionId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  };
+
+  const handleJumpToWorkspaceTab = (
+    tab: AppTab,
+    scannerSubMode?: 'photo' | 'barcode'
+  ) => {
+    setActiveTab(tab);
+    if (tab === 'scanner' && scannerSubMode) {
+      setRequestedScannerMode({ mode: scannerSubMode, nonce: Date.now() });
+    }
+    requestAnimationFrame(() => {
+      document
+        .getElementById('food-analysis')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
+  const workspaceTabs: {
+    id: AppTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: number;
+  }[] = [
+    { id: 'scanner', label: t.nav.scanner, icon: ScanLine },
+    { id: 'diagnostics', label: t.nav.diagnostics, icon: Activity },
+    { id: 'pantry', label: t.nav.pantry, icon: Archive },
+    { id: 'insights', label: t.nav.insights, icon: BarChart3 },
+    {
+      id: 'assistant',
+      label: t.nav.assistant,
+      icon: MessageSquare,
+      badge: unreadSupportCount > 0 ? unreadSupportCount : undefined,
+    },
+    { id: 'business', label: v2Nav.business, icon: ClipboardCheck },
+    ...(isAdminUser ? [{ id: 'admin' as AppTab, label: adminLabel, icon: ShieldCheck }] : []),
+  ];
+
   return (
-    <div className="min-h-screen bv-botanical-canvas text-[#1E293B] dark:text-slate-100 flex flex-col">
+    <div className="min-h-screen bv-botanical-canvas text-[#1F2937] dark:text-slate-100 flex flex-col">
       <TopNav
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
         user={user}
         guestProfile={guestProfile}
         authReady={authReady}
@@ -848,96 +910,21 @@ export default function App() {
         onGuestSignIn={() => void handleGuestSignIn()}
         onSignOut={() => void handleSignOut()}
         language={language}
-        isAdmin={isAdminUser}
-        unreadSupportCount={unreadSupportCount}
+        onChangeLanguage={(nextLang) => {
+          setLanguage(nextLang);
+          trackEvent('language_changed', { language: nextLang });
+          if (recipes.length > 0) {
+            setRecipes([]);
+          }
+        }}
+        theme={theme}
+        onToggleTheme={() => {
+          const nextTheme = theme === 'dark' ? 'light' : 'dark';
+          setTheme(nextTheme);
+          trackEvent('theme_changed', { theme: nextTheme });
+        }}
+        onNavigateSection={scrollToSection}
       />
-
-      {/* Workspace Language & Theme Bar (Placed below header to keep top navigation clean) */}
-      <div className="bg-white/65 dark:bg-[#090D16]/75 backdrop-blur-md border-b border-emerald-950/[0.06] dark:border-emerald-500/15">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3 overflow-x-auto">
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0 mr-1">
-              <Globe className="w-3.5 h-3.5 text-[#0D9F6E] dark:text-emerald-400" />
-              <span>{t.languageLabel}:</span>
-            </div>
-            {LANGUAGE_OPTIONS.map((opt) => {
-              const isSelected = language === opt.code;
-              return (
-                <button
-                  key={opt.code}
-                  type="button"
-                  onClick={() => {
-                    setLanguage(opt.code);
-                    trackEvent('language_changed', { language: opt.code });
-                    if (recipes.length > 0) {
-                      setRecipes([]);
-                    }
-                  }}
-                  aria-pressed={isSelected}
-                  className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                    isSelected
-                      ? 'bg-[#0D9F6E] text-white'
-                      : 'bg-slate-100 hover:bg-slate-200 text-[#1E293B] dark:bg-slate-800/80 dark:hover:bg-slate-700/80 dark:text-slate-200'
-                  }`}
-                >
-                  {opt.nativeLabel}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() =>
-                setActiveTab((prev) => (prev === 'business' ? 'scanner' : 'business'))
-              }
-              className={`min-h-[36px] px-3 py-1 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                activeTab === 'business'
-                  ? 'bg-[#0D9F6E] border-[#0D9F6E] text-white'
-                  : 'bg-slate-100 hover:bg-slate-200 border-slate-200/80 text-[#1E293B] dark:bg-slate-900/90 dark:hover:bg-slate-800 dark:border-emerald-500/30 dark:text-slate-200'
-              }`}
-            >
-              {activeTab === 'business' ? (
-                <>
-                  <Home className="w-3.5 h-3.5" />
-                  <span>{v2Nav.homeMode}</span>
-                </>
-              ) : (
-                <>
-                  <ClipboardCheck className="w-3.5 h-3.5 text-[#0D9F6E] dark:text-emerald-400" />
-                  <span>{v2Nav.businessMode}</span>
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                const nextTheme = theme === 'dark' ? 'light' : 'dark';
-                setTheme(nextTheme);
-                trackEvent('theme_changed', { theme: nextTheme });
-              }}
-              aria-pressed={theme === 'dark'}
-              aria-label={theme === 'dark' ? themeStr.switchToLight : themeStr.switchToDark}
-              title={theme === 'dark' ? themeStr.switchToLight : themeStr.switchToDark}
-              className="min-h-[36px] px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200/80 text-[#1E293B] dark:bg-slate-900/90 dark:hover:bg-slate-800 dark:border-emerald-500/30 dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-            >
-              {theme === 'dark' ? (
-                <>
-                  <Sun className="w-3.5 h-3.5 text-amber-300" />
-                  <span>{themeStr.lightMode}</span>
-                </>
-              ) : (
-                <>
-                  <Moon className="w-3.5 h-3.5 text-[#0D9F6E]" />
-                  <span>{themeStr.darkMode}</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
 
       {(authError || syncError) && (
         <div
@@ -961,114 +948,181 @@ export default function App() {
       )}
 
       <main dir={currentLangMeta.dir} className="flex-1 pb-24 md:pb-10">
-        {activeTab === 'scanner' && (
-          <ScannerView
-            samples={SAMPLE_SPECIMENS}
-            activeItem={activeItem}
-            onSelectSample={setActiveItem}
-            onScanComplete={handleScanComplete}
-            onLogToPantry={handleLogToPantry}
-            onResolveSpoilage={handleResolveSpoilage}
-            onRecalibrateStorage={handleRecalibrateStorage}
-            isRecalibrating={isRecalibrating}
-            onOpenDetails={() => setActiveTab('diagnostics')}
-            onOpenRescueRecipes={handleOpenRescueRecipes}
-            fileInputTriggerRef={fileInputTriggerRef}
-            pendingUploadFile={pendingUploadFile}
-            onClearPendingUploadFile={() => setPendingUploadFile(null)}
-            pantryIds={pantryIds}
-            isSignedIn={isSignedIn}
-            onRequireSignIn={() => void handleSignIn()}
-            onGuestSignIn={() => void handleGuestSignIn()}
-            onSubmitFeedbackToCloud={handleSubmitFeedbackToCloud}
-            language={language}
-          />
-        )}
+        <HeroSection
+          language={language}
+          activeItem={activeItem}
+          onAnalyzeClick={() => handleJumpToWorkspaceTab('scanner', 'photo')}
+          onExploreFeaturesClick={() => scrollToSection('features')}
+        />
 
-        {activeTab === 'diagnostics' && (
-          <DiagnosticsView
-            items={pantryItems}
-            activeItem={activeItem}
-            onSelectActiveItem={setActiveItem}
-            onRecalibrateStorage={handleRecalibrateStorage}
-            isRecalibrating={isRecalibrating}
-            onLogCheckIn={handleLogCheckIn}
-            onBackToScanner={() => setActiveTab('scanner')}
-            language={language}
-          />
-        )}
+        {/* Core Interactive Food Analysis Dashboard */}
+        <section
+          id="food-analysis"
+          className="scroll-mt-20 py-6 sm:py-8 border-y border-slate-200/80 dark:border-slate-800/80 bg-white/50 dark:bg-[#0C1322]/60"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[#087F5B] dark:text-[#22C55E]">
+              {wsLabel}
+            </span>
 
-        {activeTab === 'pantry' && (
-          <PantryView
-            items={pantryItems}
-            onInspectItem={handleInspectFromList}
-            onUpdateStatus={handleUpdateStatus}
-            onSaveCustomItem={handleSaveCustomItem}
-            onQuickPhotoSelected={handleQuickPhotoSelected}
-            isSignedIn={isSignedIn}
-            onRequireSignIn={() => void handleSignIn()}
-            onGuestSignIn={() => void handleGuestSignIn()}
-            language={language}
-          />
-        )}
+            <div
+              className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0"
+              role="tablist"
+              aria-label="Workspace Views"
+            >
+              {workspaceTabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-[#087F5B] text-white shadow-sm'
+                        : 'bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-[#4B5563] dark:text-slate-300 hover:text-[#1F2937] dark:hover:text-white'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{tab.label}</span>
+                    {tab.badge !== undefined && (
+                      <span
+                        className={`min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[10px] font-bold inline-flex items-center justify-center ${
+                          isActive
+                            ? 'bg-[#BEF264] text-[#101828]'
+                            : 'bg-[#087F5B] text-white'
+                        }`}
+                      >
+                        {tab.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-        {activeTab === 'business' && <BusinessQcView language={language} />}
+          {activeTab === 'scanner' && (
+            <ScannerView
+              samples={SAMPLE_SPECIMENS}
+              activeItem={activeItem}
+              onSelectSample={setActiveItem}
+              onScanComplete={handleScanComplete}
+              onLogToPantry={handleLogToPantry}
+              onResolveSpoilage={handleResolveSpoilage}
+              onRecalibrateStorage={handleRecalibrateStorage}
+              isRecalibrating={isRecalibrating}
+              onOpenDetails={() => setActiveTab('diagnostics')}
+              onOpenRescueRecipes={handleOpenRescueRecipes}
+              fileInputTriggerRef={fileInputTriggerRef}
+              pendingUploadFile={pendingUploadFile}
+              onClearPendingUploadFile={() => setPendingUploadFile(null)}
+              pantryIds={pantryIds}
+              isSignedIn={isSignedIn}
+              onRequireSignIn={() => void handleSignIn()}
+              onGuestSignIn={() => void handleGuestSignIn()}
+              onSubmitFeedbackToCloud={handleSubmitFeedbackToCloud}
+              language={language}
+              requestedScannerMode={requestedScannerMode}
+            />
+          )}
 
-        {activeTab === 'insights' && (
-          <InsightsView
-            items={pantryItems}
-            activeItem={activeItem}
-            onInspectItem={handleInspectFromList}
-            recipes={recipes}
-            recipesLoading={recipesLoading}
-            recipesError={recipesError}
-            dietaryFilter={dietaryFilter}
-            onChangeDietaryFilter={(f) => {
-              setDietaryFilter(f);
-              if (isSignedIn && recipes.length > 0) {
-                void handleGenerateRecipes(f);
-              }
-            }}
-            onGenerateRecipes={(filterOverride) => {
-              if (!isSignedIn) {
-                void handleSignIn();
-                return;
-              }
-              void handleGenerateRecipes(filterOverride);
-            }}
-            onMarkItemsConsumed={handleMarkItemsConsumed}
-            onOpenGuides={() => {
-              trackEvent('guides_opened', { language, source: 'insights' });
-              setGuidesOpen(true);
-            }}
-            isSignedIn={isSignedIn}
-            onRequireSignIn={() => void handleSignIn()}
-            onGuestSignIn={() => void handleGuestSignIn()}
-            language={language}
-          />
-        )}
+          {activeTab === 'diagnostics' && (
+            <DiagnosticsView
+              items={pantryItems}
+              activeItem={activeItem}
+              onSelectActiveItem={setActiveItem}
+              onRecalibrateStorage={handleRecalibrateStorage}
+              isRecalibrating={isRecalibrating}
+              onLogCheckIn={handleLogCheckIn}
+              onBackToScanner={() => setActiveTab('scanner')}
+              language={language}
+            />
+          )}
 
-        {activeTab === 'assistant' && (
-          <AssistantView
-            messages={chatMessages}
-            pantryItems={pantryItems}
-            onSendMessage={handleSendChatMessage}
-            onClearChat={handleClearChat}
-            isSending={chatSending}
-            error={chatError}
-            isSignedIn={isSignedIn}
-            isCloudSignedIn={Boolean(user)}
-            onRequireSignIn={() => void handleSignIn()}
-            directMessages={directMessages}
-            onSendDirectMessage={handleSendDirectMessage}
-            onMarkDirectMessagesRead={handleMarkDirectMessagesRead}
-            language={language}
-          />
-        )}
+          {activeTab === 'pantry' && (
+            <PantryView
+              items={pantryItems}
+              onInspectItem={handleInspectFromList}
+              onUpdateStatus={handleUpdateStatus}
+              onSaveCustomItem={handleSaveCustomItem}
+              onQuickPhotoSelected={handleQuickPhotoSelected}
+              isSignedIn={isSignedIn}
+              onRequireSignIn={() => void handleSignIn()}
+              onGuestSignIn={() => void handleGuestSignIn()}
+              language={language}
+            />
+          )}
 
-        {activeTab === 'admin' && user && isAdminUser && (
-          <AdminDashboardView currentUser={user} language={language} />
-        )}
+          {activeTab === 'business' && <BusinessQcView language={language} />}
+
+          {activeTab === 'insights' && (
+            <InsightsView
+              items={pantryItems}
+              activeItem={activeItem}
+              onInspectItem={handleInspectFromList}
+              recipes={recipes}
+              recipesLoading={recipesLoading}
+              recipesError={recipesError}
+              dietaryFilter={dietaryFilter}
+              onChangeDietaryFilter={(f) => {
+                setDietaryFilter(f);
+                if (isSignedIn && recipes.length > 0) {
+                  void handleGenerateRecipes(f);
+                }
+              }}
+              onGenerateRecipes={(filterOverride) => {
+                if (!isSignedIn) {
+                  void handleSignIn();
+                  return;
+                }
+                void handleGenerateRecipes(filterOverride);
+              }}
+              onMarkItemsConsumed={handleMarkItemsConsumed}
+              onOpenGuides={() => {
+                trackEvent('guides_opened', { language, source: 'insights' });
+                setGuidesOpen(true);
+              }}
+              isSignedIn={isSignedIn}
+              onRequireSignIn={() => void handleSignIn()}
+              onGuestSignIn={() => void handleGuestSignIn()}
+              language={language}
+            />
+          )}
+
+          {activeTab === 'assistant' && (
+            <AssistantView
+              messages={chatMessages}
+              pantryItems={pantryItems}
+              onSendMessage={handleSendChatMessage}
+              onClearChat={handleClearChat}
+              isSending={chatSending}
+              error={chatError}
+              isSignedIn={isSignedIn}
+              isCloudSignedIn={Boolean(user)}
+              onRequireSignIn={() => void handleSignIn()}
+              directMessages={directMessages}
+              onSendDirectMessage={handleSendDirectMessage}
+              onMarkDirectMessagesRead={handleMarkDirectMessagesRead}
+              language={language}
+            />
+          )}
+
+          {activeTab === 'admin' && user && isAdminUser && (
+            <AdminDashboardView currentUser={user} language={language} />
+          )}
+        </section>
+
+        <LandingSections
+          language={language}
+          pantryItems={pantryItems}
+          user={user}
+          onJumpToWorkspaceTab={handleJumpToWorkspaceTab}
+          onSubmitFeedbackToCloud={handleSubmitFeedbackToCloud}
+        />
       </main>
 
       <SiteFooter
@@ -1084,11 +1138,12 @@ export default function App() {
         onOpenPrivacy={() => setLegalDoc('privacy')}
         onOpenTerms={() => setLegalDoc('terms')}
         onOpenCookieSettings={() => setCookieBannerVisible(true)}
+        onNavigateSection={scrollToSection}
       />
 
       <MobileBottomNav
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={(tab) => handleJumpToWorkspaceTab(tab)}
         language={language}
         isAdmin={isAdminUser}
         unreadSupportCount={unreadSupportCount}

@@ -37,7 +37,7 @@ export const ProduceImage: React.FC<ProduceImageProps> = ({
         role="img"
         aria-label={alt}
       >
-        <Leaf className="w-7 h-7 text-[#0D9F6E] dark:text-emerald-400 mb-2" />
+        <Leaf className="w-7 h-7 text-[#087F5B] dark:text-emerald-400 mb-2" />
         <span className="text-xs font-medium text-slate-700 dark:text-slate-200 line-clamp-2">{alt}</span>
         {scanOverlay}
       </div>

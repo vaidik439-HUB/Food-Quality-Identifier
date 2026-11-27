@@ -37,7 +37,7 @@ export const GuidesModal: React.FC<GuidesModalProps> = ({ open, language, onClos
       >
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <BookOpen className="w-5 h-5 text-[#0D9F6E] dark:text-emerald-400 shrink-0" />
+            <BookOpen className="w-5 h-5 text-[#087F5B] dark:text-emerald-400 shrink-0" />
             <div className="min-w-0">
               <h2 id="guides-modal-title" className="text-base sm:text-lg font-bold text-[#1E293B] dark:text-slate-100">
                 {g.sectionTitle}
@@ -80,7 +80,7 @@ export const GuidesModal: React.FC<GuidesModalProps> = ({ open, language, onClos
                     <div className="p-4 space-y-2.5">
                       <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                         <span>{g.readTimeLabel}</span>
-                        <span className="font-semibold text-[#006947] dark:text-emerald-400">{card.metric}</span>
+                        <span className="font-semibold text-[#066346] dark:text-emerald-400">{card.metric}</span>
                       </div>
                       <h3 className="text-sm font-bold text-[#1E293B] dark:text-slate-100 leading-snug">
                         {card.title}
@@ -103,7 +103,7 @@ export const GuidesModal: React.FC<GuidesModalProps> = ({ open, language, onClos
                       className={`w-full min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                         isSpeaking
                           ? 'bg-[#1E293B] text-white dark:bg-emerald-600'
-                          : 'bg-[#0D9F6E]/10 hover:bg-[#0D9F6E]/20 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 text-[#006947] dark:text-emerald-300'
+                          : 'bg-[#087F5B]/10 hover:bg-[#087F5B]/20 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 text-[#066346] dark:text-emerald-300'
                       }`}
                     >
                       {isLoading ? (
@@ -134,7 +134,7 @@ export const GuidesModal: React.FC<GuidesModalProps> = ({ open, language, onClos
                   </p>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 pt-1">
                     <span className="font-semibold text-[#1E293B] dark:text-slate-100">{story.person}</span>
-                    <span className="text-[#006947] dark:text-emerald-400 font-semibold">{story.outcome}</span>
+                    <span className="text-[#066346] dark:text-emerald-400 font-semibold">{story.outcome}</span>
                   </div>
                 </div>
               ))}

@@ -140,8 +140,8 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
       );
     }
     return (
-      <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#006947] dark:text-emerald-400">
-        <ShieldCheck className="w-3.5 h-3.5 text-[#0D9F6E] dark:text-emerald-400" />
+      <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#066346] dark:text-emerald-400">
+        <ShieldCheck className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400" />
         <span>{t.diagnostics.riskLow}</span>
       </span>
     );
@@ -164,7 +164,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
           <button
             type="button"
             onClick={onBackToScanner}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#006947] dark:text-emerald-400 hover:underline mb-2 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#066346] dark:text-emerald-400 hover:underline mb-2 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>{t.diagnostics.backToScanner}</span>
@@ -190,7 +190,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                   setCheckInScore(Math.max(0, found.diagnostic.freshnessScore - 5));
                 }
               }}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#0D9F6E] focus:ring-3 focus:ring-[#0D9F6E]/15"
+              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B] focus:ring-3 focus:ring-[#087F5B]/15"
             >
               {items.map((rawIt) => {
                 const it = localizeItemForView(rawIt, language);
@@ -213,7 +213,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                 disabled={isRecalibrating}
                 value={activeItem.storageCondition}
                 onChange={(e) => handleStorageSwitch(e.target.value as StorageCondition)}
-                className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#0D9F6E] focus:ring-3 focus:ring-[#0D9F6E]/15 disabled:opacity-60"
+                className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B] focus:ring-3 focus:ring-[#087F5B]/15 disabled:opacity-60"
               >
                 {STORAGE_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
@@ -221,7 +221,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                   </option>
                 ))}
               </select>
-              {isRecalibrating && <Loader2 className="w-4 h-4 text-[#0D9F6E] dark:text-emerald-400 animate-spin" />}
+              {isRecalibrating && <Loader2 className="w-4 h-4 text-[#087F5B] dark:text-emerald-400 animate-spin" />}
             </div>
           </div>
 
@@ -270,7 +270,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
 
             <div className="flex items-center gap-4 text-xs font-medium text-slate-600 dark:text-slate-300 shrink-0">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-4 h-0.5 bg-[#0D9F6E] inline-block" aria-hidden="true" />
+                <span className="w-4 h-0.5 bg-[#087F5B] inline-block" aria-hidden="true" />
                 <span>{t.diagnostics.fridgeLine}</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
@@ -334,7 +334,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
               <path
                 d={optimalPath}
                 fill="none"
-                stroke="#0D9F6E"
+                stroke="#087F5B"
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -371,8 +371,8 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                       cx={cx}
                       cy={cyOpt}
                       r={isActive ? 6 : 4}
-                      className={isActive ? 'fill-[#0D9F6E]' : 'fill-white dark:fill-slate-900'}
-                      stroke="#0D9F6E"
+                      className={isActive ? 'fill-[#087F5B]' : 'fill-white dark:fill-slate-900'}
+                      stroke="#087F5B"
                       strokeWidth="2.5"
                     />
                     <text
@@ -402,7 +402,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
             </div>
             <div>
               <p className="text-[11px] font-mono uppercase text-slate-500 dark:text-slate-400">{t.diagnostics.fridgeLine}</p>
-              <p className="font-mono text-lg font-bold tabular-nums text-[#006947] dark:text-emerald-400">
+              <p className="font-mono text-lg font-bold tabular-nums text-[#066346] dark:text-emerald-400">
                 {activePoint.optimalScore}%
               </p>
             </div>
@@ -430,7 +430,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                   className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                     isSpeaking
                       ? 'bg-[#1E293B] dark:bg-emerald-500 text-white'
-                      : 'bg-[#0D9F6E]/10 dark:bg-emerald-500/15 hover:bg-[#0D9F6E]/20 dark:hover:bg-emerald-500/25 text-[#006947] dark:text-emerald-300'
+                      : 'bg-[#087F5B]/10 dark:bg-emerald-500/15 hover:bg-[#087F5B]/20 dark:hover:bg-emerald-500/25 text-[#066346] dark:text-emerald-300'
                   }`}
                 >
                   {isVoiceLoading ? (
@@ -456,7 +456,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                   <p className="text-xs font-semibold text-[#1E293B] dark:text-slate-100">{t.diagnostics.whyFridgeTitle}</p>
                   <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                     {t.diagnostics.whyFridgePrefix}{' '}
-                    <span className="font-mono font-semibold tabular-nums text-[#006947] dark:text-emerald-400">
+                    <span className="font-mono font-semibold tabular-nums text-[#066346] dark:text-emerald-400">
                       +{Math.max(0, activePoint.optimalScore - activePoint.ambientScore)}%
                     </span>{' '}
                     {t.diagnostics.whyFridgeMiddle} {activePoint.day} {t.diagnostics.whyFridgeSuffix}
@@ -491,7 +491,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
         <div className="lg:col-span-5 bv-card rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
             <div className="flex items-center gap-2">
-              <History className="w-4 h-4 text-[#0D9F6E] dark:text-emerald-400" />
+              <History className="w-4 h-4 text-[#087F5B] dark:text-emerald-400" />
               <h2 className="text-base font-bold text-[#1E293B] dark:text-slate-100">{t.diagnostics.historyTitle}</h2>
             </div>
             <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
@@ -511,7 +511,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                 <span
                   className={`font-mono text-xs font-bold tabular-nums shrink-0 ${
                     entry.freshnessScore >= 85
-                      ? 'text-[#006947] dark:text-emerald-400'
+                      ? 'text-[#066346] dark:text-emerald-400'
                       : entry.freshnessScore >= 50
                         ? 'text-[#9A4600] dark:text-amber-300'
                         : 'text-[#BA1A1A] dark:text-rose-400'
@@ -535,7 +535,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                 value={checkInScore}
                 onChange={(e) => setCheckInScore(Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
                 aria-label={t.diagnostics.addCheckTitle}
-                className="w-20 min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold tabular-nums text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#0D9F6E]"
+                className="w-20 min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold tabular-nums text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
               />
               <input
                 type="text"
@@ -543,11 +543,11 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                 onChange={(e) => setCheckInNote(e.target.value)}
                 placeholder={t.diagnostics.notePlaceholder}
                 aria-label={t.diagnostics.notePlaceholder}
-                className="flex-1 min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-xs text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0D9F6E]"
+                className="flex-1 min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-xs text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#087F5B]"
               />
               <button
                 type="submit"
-                className="min-h-[40px] px-3 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] text-white text-xs font-semibold inline-flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
+                className="min-h-[40px] px-3 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold inline-flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{t.diagnostics.saveBtn}</span>

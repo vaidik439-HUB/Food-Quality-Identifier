@@ -49,6 +49,7 @@ import { EXTRA_STRINGS } from '../i18n/extraStrings';
 import { ADMIN_STRINGS } from '../i18n/adminStrings';
 import { UPGRADE_STRINGS } from '../i18n/upgradeStrings';
 import { V2_STRINGS } from '../i18n/v2Strings';
+import { LANDING_STRINGS } from '../i18n/landingStrings';
 import { useSpeechPlayer } from '../utils/voice';
 import { FreshnessRing } from './FreshnessRing';
 import { SegmentedMeter } from './SegmentedMeter';
@@ -78,6 +79,7 @@ import {
 } from '../services/edgeAiAnalyzer';
 import { apiFetch, safeParseJsonResponse } from '../utils/security';
 import { trackEvent } from '../utils/analytics';
+import { decodeBarcodeFromFile } from '../utils/barcodeDecoder';
 
 interface ScannerViewProps {
   samples: PantryItem[];
@@ -103,6 +105,7 @@ interface ScannerViewProps {
     comment: string
   ) => Promise<void>;
   language: SupportedLanguage;
+  requestedScannerMode?: { mode: 'photo' | 'barcode'; nonce: number } | null;
 }
 
 const STORAGE_OPTIONS: StorageCondition[] = [
@@ -131,15 +134,18 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   onGuestSignIn,
   onSubmitFeedbackToCloud,
   language,
+  requestedScannerMode = null,
 }) => {
   const t = TRANSLATIONS[language];
   const extra = EXTRA_STRINGS[language].scannerConversion;
   const adminStr = ADMIN_STRINGS[language];
   const upg = UPGRADE_STRINGS[language];
   const v2 = V2_STRINGS[language];
+  const wsStrings = LANDING_STRINGS[language].scannerWorkspace;
   const viewItem = localizeItemForView(activeItem, language);
 
   const [scannerMode, setScannerMode] = useState<'photo' | 'barcode'>('photo');
+  const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [spectralMode, setSpectralMode] = useState(false);
   const [showGrid, setShowGrid] = useState(true);
   const [storageCondition, setStorageCondition] = useState<StorageCondition>(
@@ -161,8 +167,10 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   const [feedbackSent, setFeedbackSent] = useState(false);
   const [gatePrompt, setGatePrompt] = useState<'recalls' | 'saveFood' | 'feedback' | null>(null);
 
-  // Crop modal state
+  // Crop modal state & auto-detected barcode from uploaded photo
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  const [detectedPhotoBarcode, setDetectedPhotoBarcode] = useState<string | null>(null);
+  const [handoffBarcode, setHandoffBarcode] = useState<string | null>(null);
 
   // Safety & recall check state
   const [safetyLoading, setSafetyLoading] = useState(false);
@@ -190,6 +198,15 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
     setGatePrompt(null);
     stop();
   }, [activeItem.id, activeItem.storageCondition, language, stop]);
+
+  useEffect(() => {
+    if (requestedScannerMode) {
+      if (requestedScannerMode.mode === 'barcode') {
+        stopCamera();
+      }
+      setScannerMode(requestedScannerMode.mode);
+    }
+  }, [requestedScannerMode]);
 
   useEffect(() => {
     if (isSignedIn) {
@@ -221,7 +238,18 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
 
   const openFileForCropOrScan = async (file: File) => {
     setErrorMessage(null);
+    setDetectedPhotoBarcode(null);
     stopCamera();
+
+    // Non-blocking background barcode check in case the user uploaded a packaged food barcode photo
+    void decodeBarcodeFromFile(file)
+      .then((foundCode) => {
+        if (foundCode) {
+          setDetectedPhotoBarcode(foundCode);
+        }
+      })
+      .catch(() => {});
+
     try {
       const editableDataUrl = await fileToEditableDataUrl(file, language);
       setCropImageSrc(editableDataUrl);
@@ -641,13 +669,13 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   };
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-5">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1E293B] dark:text-slate-100">
+          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2937] dark:text-white">
             {t.scanner.title}
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{t.scanner.subtitle}</p>
+          </h2>
+          <p className="text-sm text-[#4B5563] dark:text-slate-300 mt-1">{t.scanner.subtitle}</p>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{extra.trustLine}</p>
         </div>
 
@@ -659,11 +687,11 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               onClick={() => setScannerMode('photo')}
               className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                 scannerMode === 'photo'
-                  ? 'bg-white dark:bg-slate-800 text-[#1E293B] dark:text-slate-100 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#1E293B] dark:hover:text-slate-100'
+                  ? 'bg-white dark:bg-slate-800 text-[#1F2937] dark:text-slate-100 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-[#1F2937] dark:hover:text-slate-100'
               }`}
             >
-              <ScanLine className="w-3.5 h-3.5 text-[#0D9F6E] dark:text-emerald-400" />
+              <ScanLine className="w-3.5 h-3.5 text-[#087F5B] dark:text-[#22C55E]" />
               <span>{v2.scannerModes.photoTab}</span>
             </button>
             <button
@@ -674,8 +702,8 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               }}
               className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                 scannerMode === 'barcode'
-                  ? 'bg-white dark:bg-slate-800 text-[#1E293B] dark:text-slate-100 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#1E293B] dark:hover:text-slate-100'
+                  ? 'bg-white dark:bg-slate-800 text-[#1F2937] dark:text-slate-100 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-[#1F2937] dark:hover:text-slate-100'
               }`}
             >
               <Barcode className="w-3.5 h-3.5 text-[#2563EB] dark:text-sky-400" />
@@ -685,7 +713,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
 
           <div className="flex items-center gap-2">
             <label htmlFor="ai-engine-mode" className="text-xs font-medium text-slate-600 dark:text-slate-300 inline-flex items-center gap-1">
-              <Cpu className="w-3.5 h-3.5 text-[#0D9F6E] dark:text-emerald-400" />
+              <Cpu className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400" />
               <span>{upg.engine.modeLabel}:</span>
             </label>
             <select
@@ -693,7 +721,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               disabled={isAnalyzing}
               value={enginePreference}
               onChange={(e) => setEnginePreference(e.target.value as EnginePreference)}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#0D9F6E] disabled:opacity-60"
+              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B] disabled:opacity-60"
             >
               <option value="auto">{upg.engine.autoOption}</option>
               <option value="force-edge">{upg.engine.forceEdgeOption}</option>
@@ -709,7 +737,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               disabled={isRecalibrating}
               value={storageCondition}
               onChange={(e) => handleStorageChange(e.target.value as StorageCondition)}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#0D9F6E] disabled:opacity-60"
+              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B] disabled:opacity-60"
             >
               {STORAGE_OPTIONS.map((opt) => (
                 <option key={opt} value={opt}>
@@ -718,7 +746,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               ))}
             </select>
             {isRecalibrating && (
-              <Loader2 className="w-4 h-4 text-[#0D9F6E] dark:text-emerald-400 animate-spin" aria-label={t.scanner.updating} />
+              <Loader2 className="w-4 h-4 text-[#087F5B] dark:text-emerald-400 animate-spin" aria-label={t.scanner.updating} />
             )}
           </div>
         </div>
@@ -730,18 +758,86 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
           storageCondition={storageCondition}
           isSignedIn={isSignedIn}
           onRequireSignIn={onRequireSignIn}
+          initialBarcode={handoffBarcode}
+          onConsumeInitialBarcode={() => setHandoffBarcode(null)}
           onSaveProductToPantry={(item) => {
             onLogToPantry(item);
           }}
         />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* Left: Camera / Photo Viewfinder & Examples */}
+          {/* Left: Drag-and-Drop Food Upload Zone, Preview & Controls */}
           <div className="lg:col-span-7 flex flex-col gap-4">
             <div
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={handleDrop}
-              className={`relative rounded-[24px] overflow-hidden bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-sm aspect-[4/3] w-full ${
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDraggingOver(true);
+              }}
+              onDragLeave={() => setIsDraggingOver(false)}
+              onDrop={(e) => {
+                setIsDraggingOver(false);
+                handleDrop(e);
+              }}
+              onClick={() => fileInputTriggerRef.current?.click()}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  fileInputTriggerRef.current?.click();
+                }
+              }}
+              aria-label={wsStrings.dropzoneTitle}
+              className={`rounded-2xl border-2 border-dashed px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all cursor-pointer ${
+                isDraggingOver
+                  ? 'border-[#087F5B] bg-[#087F5B]/10 dark:bg-[#22C55E]/15 scale-[1.005]'
+                  : 'border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-900/70 hover:border-[#087F5B] dark:hover:border-[#22C55E]'
+              }`}
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="w-11 h-11 rounded-xl bg-[#087F5B]/10 dark:bg-[#22C55E]/15 flex items-center justify-center shrink-0">
+                  <Upload className="w-5 h-5 text-[#087F5B] dark:text-[#22C55E]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-[#1F2937] dark:text-white truncate">
+                    {wsStrings.dropzoneTitle}
+                  </p>
+                  <p className="text-xs text-[#4B5563] dark:text-slate-400 truncate">
+                    {wsStrings.dropzoneHint}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  onClick={() => fileInputTriggerRef.current?.click()}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{wsStrings.dropzoneBrowse}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={isCameraActive ? stopCamera : startCamera}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[#1F2937] dark:text-slate-100 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Camera className="w-3.5 h-3.5 text-[#087F5B] dark:text-[#22C55E]" />
+                  <span>{wsStrings.dropzoneCamera}</span>
+                </button>
+              </div>
+            </div>
+
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDraggingOver(true);
+              }}
+              onDragLeave={() => setIsDraggingOver(false)}
+              onDrop={(e) => {
+                setIsDraggingOver(false);
+                handleDrop(e);
+              }}
+              className={`relative rounded-[24px] overflow-hidden bg-[#101828] border border-slate-200 dark:border-slate-700/80 shadow-sm aspect-[4/3] w-full ${
                 spectralMode ? 'cursor-crosshair' : ''
               }`}
             >
@@ -768,7 +864,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
 
               <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 z-10">
                 <div className="bv-glass-panel bv-float-slow rounded-full px-3 py-1.5 flex items-center gap-2 text-xs font-medium text-[#1E293B] dark:text-slate-100">
-                  <span className="font-mono font-semibold text-[#006947] dark:text-emerald-300 tabular-nums">
+                  <span className="font-mono font-semibold text-[#066346] dark:text-emerald-300 tabular-nums">
                     {isCameraActive
                       ? t.scanner.liveFeed
                       : activeItem.isLiveAiScan
@@ -813,10 +909,10 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
 
               {showGrid && (
                 <div className="pointer-events-none absolute inset-5 sm:inset-8 rounded-[20px]">
-                  <div className="absolute top-0 left-0 w-7 h-7 border-t-[3px] border-l-[3px] border-[#0D9F6E] rounded-tl-2xl" />
-                  <div className="absolute top-0 right-0 w-7 h-7 border-t-[3px] border-r-[3px] border-[#0D9F6E] rounded-tr-2xl" />
-                  <div className="absolute bottom-0 left-0 w-7 h-7 border-b-[3px] border-l-[3px] border-[#0D9F6E] rounded-bl-2xl" />
-                  <div className="absolute bottom-0 right-0 w-7 h-7 border-b-[3px] border-r-[3px] border-[#0D9F6E] rounded-br-2xl" />
+                  <div className="absolute top-0 left-0 w-7 h-7 border-t-[3px] border-l-[3px] border-[#087F5B] rounded-tl-2xl" />
+                  <div className="absolute top-0 right-0 w-7 h-7 border-t-[3px] border-r-[3px] border-[#087F5B] rounded-tr-2xl" />
+                  <div className="absolute bottom-0 left-0 w-7 h-7 border-b-[3px] border-l-[3px] border-[#087F5B] rounded-bl-2xl" />
+                  <div className="absolute bottom-0 right-0 w-7 h-7 border-b-[3px] border-r-[3px] border-[#087F5B] rounded-br-2xl" />
                 </div>
               )}
 
@@ -824,7 +920,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 <div className="absolute inset-0 bg-[#090D16]/45 backdrop-blur-[2px] flex flex-col items-center justify-center z-20 p-4">
                   <div className="bv-glass-panel rounded-2xl px-5 py-4 max-w-sm w-full shadow-lg space-y-2.5">
                     <div className="flex items-center gap-3">
-                      <Loader2 className="w-5 h-5 text-[#006947] dark:text-emerald-400 animate-spin shrink-0" />
+                      <Loader2 className="w-5 h-5 text-[#066346] dark:text-emerald-400 animate-spin shrink-0" />
                       <div>
                         <p className="text-sm font-bold text-[#1E293B] dark:text-slate-100">{t.scanner.analyzingTitle}</p>
                         <p className="text-xs text-slate-600 dark:text-slate-300">{loaderMessages[loaderStep]}</p>
@@ -835,7 +931,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                         <div
                           key={msg}
                           className={`h-1.5 rounded-full transition-colors duration-300 ${
-                            idx <= loaderStep ? 'bg-[#0D9F6E]' : 'bg-slate-200 dark:bg-slate-700'
+                            idx <= loaderStep ? 'bg-[#087F5B]' : 'bg-slate-200 dark:bg-slate-700'
                           }`}
                         />
                       ))}
@@ -858,7 +954,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                       </p>
                     </div>
                     {!isCameraActive && (
-                      <span className="font-mono text-xs font-bold tabular-nums text-[#006947] dark:text-emerald-300 shrink-0">
+                      <span className="font-mono text-xs font-bold tabular-nums text-[#066346] dark:text-emerald-300 shrink-0">
                         {diag.freshnessScore}/100
                       </span>
                     )}
@@ -866,6 +962,27 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 </div>
               )}
             </div>
+
+            {detectedPhotoBarcode && (
+              <div className="rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-500/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#003EA8] dark:text-sky-200">
+                  <Barcode className="w-4 h-4 shrink-0" />
+                  <span>#{detectedPhotoBarcode}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopCamera();
+                    setHandoffBarcode(detectedPhotoBarcode);
+                    setScannerMode('barcode');
+                  }}
+                  className="min-h-[34px] px-3 py-1 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span>{v2.barcode.lookupBtn}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
 
             {(errorMessage || cameraError) && (
               <div
@@ -882,9 +999,9 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 type="button"
                 disabled={isAnalyzing}
                 onClick={handleAnalyzeActiveOrCamera}
-                className="sm:col-span-6 min-h-[48px] px-5 py-3 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98] cursor-pointer"
+                className="sm:col-span-6 min-h-[48px] px-5 py-3 rounded-xl bg-[#087F5B] hover:bg-[#066346] disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_8px_20px_-6px_rgba(8,127,91,0.45)] transition-all duration-150 active:scale-[0.98] cursor-pointer"
               >
-                <Sparkles className="w-4 h-4" />
+                <Sparkles className="w-4 h-4 text-[#BEF264]" />
                 <span>{isCameraActive ? t.scanner.snapAndCheck : t.scanner.analyzeWithAi}</span>
               </button>
 
@@ -896,7 +1013,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 {isCameraActive ? (
                   <VideoOff className="w-4 h-4 text-slate-600 dark:text-slate-300" />
                 ) : (
-                  <Camera className="w-4 h-4 text-[#0D9F6E] dark:text-emerald-400" />
+                  <Camera className="w-4 h-4 text-[#087F5B] dark:text-emerald-400" />
                 )}
                 <span>{isCameraActive ? t.scanner.stopCamera : t.scanner.liveCamera}</span>
               </button>
@@ -923,7 +1040,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
 
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
               <p className="inline-flex items-center gap-1.5">
-                <Lock className="w-3 h-3 text-[#0D9F6E] dark:text-emerald-400 shrink-0" />
+                <Lock className="w-3 h-3 text-[#087F5B] dark:text-emerald-400 shrink-0" />
                 <span>{extra.photoPrivacyNote}</span>
               </p>
 
@@ -933,7 +1050,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 onClick={() => void handleDownloadOfflineModel()}
                 className={`inline-flex items-center gap-1 font-semibold cursor-pointer ${
                   modelCached
-                    ? 'text-[#006947] dark:text-emerald-400 cursor-default'
+                    ? 'text-[#066346] dark:text-emerald-400 cursor-default'
                     : 'text-[#2563EB] dark:text-sky-400 hover:underline'
                 }`}
               >
@@ -986,7 +1103,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                         }}
                         className={`w-full group text-left rounded-xl p-2 border transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-white dark:bg-slate-900/95 border-[#0D9F6E] dark:border-emerald-400 ring-2 ring-[#0D9F6E]/15 dark:ring-emerald-500/25'
+                            ? 'bg-white dark:bg-slate-900/95 border-[#087F5B] dark:border-emerald-400 ring-2 ring-[#087F5B]/15 dark:ring-emerald-500/25'
                             : 'bg-white dark:bg-slate-900/75 border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600'
                         }`}
                       >
@@ -1065,7 +1182,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                         onClick={() => onResolveSpoilage(activeItem.id, 'composted')}
                         className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900/90 hover:bg-rose-100/60 dark:hover:bg-slate-800 border border-rose-200 dark:border-rose-500/35 text-xs font-semibold text-[#1E293B] dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
-                        <Recycle className="w-3.5 h-3.5 text-[#0D9F6E] dark:text-emerald-400" />
+                        <Recycle className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400" />
                         <span>{t.scanner.markComposted}</span>
                       </button>
                       <button
@@ -1109,7 +1226,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                       className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
                         isResultSpeaking
                           ? 'bg-[#1E293B] dark:bg-emerald-500 text-white'
-                          : 'bg-[#0D9F6E]/10 dark:bg-emerald-500/15 hover:bg-[#0D9F6E]/20 dark:hover:bg-emerald-500/25 text-[#006947] dark:text-emerald-300'
+                          : 'bg-[#087F5B]/10 dark:bg-emerald-500/15 hover:bg-[#087F5B]/20 dark:hover:bg-emerald-500/25 text-[#066346] dark:text-emerald-300'
                       }`}
                     >
                       {isResultLoading ? (
@@ -1136,7 +1253,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                         activeItem.analysisEngine === 'edge-offline'
                           ? 'bg-amber-50 dark:bg-amber-950/50 text-[#9A4600] dark:text-amber-300 border border-amber-200 dark:border-amber-500/35'
                           : activeItem.isLiveAiScan
-                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-[#006947] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/35'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-[#066346] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/35'
                             : 'bg-slate-100 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
                       }`}
                     >
@@ -1162,7 +1279,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                         ) : isWarning ? (
                           <Clock className="w-4 h-4 text-[#EA7317] dark:text-amber-400 shrink-0" />
                         ) : (
-                          <ShieldCheck className="w-4 h-4 text-[#0D9F6E] dark:text-emerald-400 shrink-0" />
+                          <ShieldCheck className="w-4 h-4 text-[#087F5B] dark:text-emerald-400 shrink-0" />
                         )}
                         <span
                           className={`text-xs font-bold uppercase tracking-wide font-mono ${
@@ -1172,7 +1289,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                                 ? 'text-[#BA1A1A] dark:text-rose-400'
                                 : isWarning
                                   ? 'text-[#9A4600] dark:text-amber-300'
-                                  : 'text-[#006947] dark:text-emerald-400'
+                                  : 'text-[#066346] dark:text-emerald-400'
                           }`}
                         >
                           {diag.verdictAction}
@@ -1245,7 +1362,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                                     ? 'text-[#BA1A1A] dark:text-rose-400'
                                     : ind.level === 'moderate' || ind.level === 'mild'
                                       ? 'text-[#9A4600] dark:text-amber-300'
-                                      : 'text-[#006947] dark:text-emerald-400'
+                                      : 'text-[#066346] dark:text-emerald-400'
                                 }`}
                               >
                                 {defectLevelLabel(ind.level)}
@@ -1289,7 +1406,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                         <button
                           type="button"
                           onClick={onOpenRescueRecipes}
-                          className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#0D9F6E]/10 dark:bg-emerald-500/15 hover:bg-[#0D9F6E]/20 dark:hover:bg-emerald-500/25 text-xs font-semibold text-[#006947] dark:text-emerald-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                          className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#087F5B]/10 dark:bg-emerald-500/15 hover:bg-[#087F5B]/20 dark:hover:bg-emerald-500/25 text-xs font-semibold text-[#066346] dark:text-emerald-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <Utensils className="w-3.5 h-3.5" />
                           <span>{t.scanner.findRecipes}</span>
@@ -1425,7 +1542,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                     <button
                       type="button"
                       onClick={handleLogClick}
-                      className="flex-1 min-h-[48px] px-5 py-3 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98] cursor-pointer"
+                      className="flex-1 min-h-[48px] px-5 py-3 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98] cursor-pointer"
                     >
                       {justLoggedId === activeItem.id || (isSignedIn && isLoggedInPantry) ? (
                         <>
@@ -1460,7 +1577,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                         className="min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/85 hover:bg-slate-200/80 dark:hover:bg-slate-700/85 text-[#1E293B] dark:text-slate-100 font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         {shareCopied ? (
-                          <Check className="w-3.5 h-3.5 text-[#0D9F6E] dark:text-emerald-400" />
+                          <Check className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400" />
                         ) : (
                           <Share2 className="w-3.5 h-3.5 text-[#2563EB] dark:text-sky-400" />
                         )}
@@ -1468,7 +1585,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                       </button>
 
                       {feedbackSent ? (
-                        <span className="text-[#006947] dark:text-emerald-400 font-semibold inline-flex items-center gap-1">
+                        <span className="text-[#066346] dark:text-emerald-400 font-semibold inline-flex items-center gap-1">
                           <Check className="w-3.5 h-3.5" />
                           <span>{extra.feedbackThanks}</span>
                         </span>
@@ -1480,8 +1597,8 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                             onClick={() => handleSelectFeedbackRating('helpful')}
                             className={`min-h-[34px] px-2.5 py-1 rounded-lg font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                               feedbackChoice === 'helpful'
-                                ? 'bg-[#0D9F6E] text-white'
-                                : 'bg-slate-100 dark:bg-slate-800 hover:bg-[#0D9F6E]/15 dark:hover:bg-emerald-500/20 hover:text-[#006947] dark:hover:text-emerald-300 text-slate-700 dark:text-slate-300'
+                                ? 'bg-[#087F5B] text-white'
+                                : 'bg-slate-100 dark:bg-slate-800 hover:bg-[#087F5B]/15 dark:hover:bg-emerald-500/20 hover:text-[#066346] dark:hover:text-emerald-300 text-slate-700 dark:text-slate-300'
                             }`}
                           >
                             <ThumbsUp className="w-3 h-3" />
@@ -1511,11 +1628,11 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                           onChange={(e) => setFeedbackComment(e.target.value)}
                           placeholder={adminStr.feedbackCommentPlaceholder}
                           aria-label={adminStr.feedbackCommentPlaceholder}
-                          className="flex-1 min-h-[36px] px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-xs text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0D9F6E]"
+                          className="flex-1 min-h-[36px] px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-xs text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#087F5B]"
                         />
                         <button
                           type="submit"
-                          className="min-h-[36px] px-3.5 py-1 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] text-white text-xs font-semibold shrink-0 cursor-pointer"
+                          className="min-h-[36px] px-3.5 py-1 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold shrink-0 cursor-pointer"
                         >
                           {adminStr.feedbackSendBtn}
                         </button>

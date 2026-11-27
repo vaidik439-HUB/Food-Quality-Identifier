@@ -98,7 +98,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-[#1E293B] dark:text-slate-100 flex items-center gap-2">
-              <Crop className="w-4 h-4 text-[#0D9F6E] dark:text-emerald-400" />
+              <Crop className="w-4 h-4 text-[#087F5B] dark:text-emerald-400" />
               <span>{s.title}</span>
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{s.subtitle}</p>
@@ -144,7 +144,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
                 step={0.05}
                 value={zoom}
                 onChange={(e) => setZoom(Number(e.target.value))}
-                className="w-full accent-[#0D9F6E]"
+                className="w-full accent-[#087F5B]"
               />
             </div>
 
@@ -162,7 +162,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
                   onClick={() => setAspect(opt.val)}
                   className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     Math.abs(aspect - opt.val) < 0.05
-                      ? 'bg-[#0D9F6E] text-white'
+                      ? 'bg-[#087F5B] text-white'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                   }`}
                 >
@@ -204,7 +204,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
                 type="button"
                 disabled={isApplying}
                 onClick={() => void handleApplyCrop()}
-                className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Check className="w-4 h-4" />
                 <span>{s.analyzeCroppedBtn}</span>

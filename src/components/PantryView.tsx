@@ -395,7 +395,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-[#006947] dark:text-emerald-300 font-mono text-[10px] font-semibold">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-[#066346] dark:text-emerald-300 font-mono text-[10px] font-semibold">
         {expiryDate} ({days}{p2.daysLeft})
       </span>
     );
@@ -403,17 +403,17 @@ export const PantryView: React.FC<PantryViewProps> = ({
 
   const renderVerdictLabel = (item: PantryItem) => {
     if (item.status === 'consumed') {
-      return <span className="text-xs font-semibold text-[#006947] dark:text-emerald-400">{t.pantry.statusConsumed}</span>;
+      return <span className="text-xs font-semibold text-[#066346] dark:text-emerald-400">{t.pantry.statusConsumed}</span>;
     }
     if (item.status === 'composted') {
-      return <span className="text-xs font-semibold text-[#006947] dark:text-emerald-400">{t.pantry.statusComposted}</span>;
+      return <span className="text-xs font-semibold text-[#066346] dark:text-emerald-400">{t.pantry.statusComposted}</span>;
     }
     if (item.status === 'discarded') {
       return <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t.pantry.statusDiscarded}</span>;
     }
     if (item.diagnostic.freshnessScore >= 85) {
       return (
-        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#006947] dark:text-emerald-400">
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#066346] dark:text-emerald-400">
           <ShieldCheck className="w-3.5 h-3.5" />
           <span>{t.pantry.statusPrime}</span>
         </span>
@@ -454,13 +454,13 @@ export const PantryView: React.FC<PantryViewProps> = ({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t.pantry.searchPlaceholder}
               aria-label={t.pantry.searchPlaceholder}
-              className="w-full min-h-[44px] pl-10 pr-12 py-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-sm text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0D9F6E]"
+              className="w-full min-h-[44px] pl-10 pr-12 py-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-sm text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#087F5B]"
             />
             <button
               type="button"
               onClick={() => quickFileInputRef.current?.click()}
               aria-label={t.pantry.quickPhotoLabel}
-              className="absolute right-1.5 min-h-[36px] min-w-[36px] rounded-lg bg-[#0D9F6E]/10 dark:bg-emerald-500/15 hover:bg-[#0D9F6E]/20 dark:hover:bg-emerald-500/25 text-[#006947] dark:text-emerald-300 flex items-center justify-center transition-colors cursor-pointer"
+              className="absolute right-1.5 min-h-[36px] min-w-[36px] rounded-lg bg-[#087F5B]/10 dark:bg-emerald-500/15 hover:bg-[#087F5B]/20 dark:hover:bg-emerald-500/25 text-[#066346] dark:text-emerald-300 flex items-center justify-center transition-colors cursor-pointer"
             >
               <Camera className="w-4 h-4" />
             </button>
@@ -481,7 +481,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
           <button
             type="button"
             onClick={openAddModal}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>{p2.addItemBtn}</span>
@@ -524,7 +524,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
         </div>
         <div className="p-4 sm:p-5">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t.pantry.kpiFresh}</p>
-          <p className="font-mono text-2xl font-bold tabular-nums text-[#006947] dark:text-emerald-400 mt-1">
+          <p className="font-mono text-2xl font-bold tabular-nums text-[#066346] dark:text-emerald-400 mt-1">
             {stats.primeCount}
           </p>
         </div>
@@ -612,7 +612,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
               <div key={grp.dateKey} className="bv-card rounded-2xl overflow-hidden">
                 <div className="px-5 py-3 bg-slate-50/80 dark:bg-slate-900/80 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-[#0D9F6E] dark:text-emerald-400" />
+                    <Calendar className="w-4 h-4 text-[#087F5B] dark:text-emerald-400" />
                     <span className="font-mono text-xs font-bold text-[#1E293B] dark:text-slate-100">
                       {grp.dateKey === 'NO_DATE' ? p2.calendarNoDate : grp.dateKey}
                     </span>
@@ -701,7 +701,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="text-sm sm:text-base font-bold text-[#1E293B] dark:text-slate-100 group-hover:text-[#006947] dark:group-hover:text-emerald-400 transition-colors truncate">
+                        <h2 className="text-sm sm:text-base font-bold text-[#1E293B] dark:text-slate-100 group-hover:text-[#066346] dark:group-hover:text-emerald-400 transition-colors truncate">
                           {item.diagnostic.itemName}
                         </h2>
                         {renderVerdictLabel(item)}
@@ -765,7 +765,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
                                 onUpdateStatus(rawItem.id, 'consumed');
                               }}
                               title={t.pantry.btnAteIt}
-                              className="min-h-[40px] px-3 py-2 rounded-xl bg-[#0D9F6E]/10 dark:bg-emerald-500/15 hover:bg-[#0D9F6E]/20 dark:hover:bg-emerald-500/25 text-[#006947] dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                              className="min-h-[40px] px-3 py-2 rounded-xl bg-[#087F5B]/10 dark:bg-emerald-500/15 hover:bg-[#087F5B]/20 dark:hover:bg-emerald-500/25 text-[#066346] dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>{t.pantry.btnAteIt}</span>
@@ -783,7 +783,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
                             title={t.pantry.btnCompost}
                             className="min-h-[40px] px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                           >
-                            <Recycle className="w-3.5 h-3.5 text-[#0D9F6E] dark:text-emerald-400" />
+                            <Recycle className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400" />
                             <span>{t.pantry.btnCompost}</span>
                           </button>
                           {item.diagnostic.freshnessScore < 50 && (
@@ -991,7 +991,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
               </button>
               <button
                 type="submit"
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] text-white text-xs font-semibold cursor-pointer"
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold cursor-pointer"
               >
                 {p2.saveItemBtn}
               </button>

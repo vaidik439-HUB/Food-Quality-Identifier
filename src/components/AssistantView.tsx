@@ -206,7 +206,7 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
                   : 'text-slate-600 dark:text-slate-400 hover:text-[#1E293B] dark:hover:text-slate-100'
               }`}
             >
-              <MessageSquare className="w-3.5 h-3.5 text-[#0D9F6E] dark:text-emerald-400" />
+              <MessageSquare className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400" />
               <span>{adminStr.directSupport.aiHelperTab}</span>
             </button>
             <button
@@ -225,7 +225,7 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
               )}
               <span>{adminStr.directSupport.teamInboxTab}</span>
               {unreadAdminIds.length > 0 && (
-                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#0D9F6E] text-white font-mono text-[10px] font-bold inline-flex items-center justify-center">
+                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#087F5B] text-white font-mono text-[10px] font-bold inline-flex items-center justify-center">
                   {unreadAdminIds.length}
                 </span>
               )}
@@ -243,7 +243,7 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
                 }}
                 className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   autoSpeak
-                    ? 'bg-[#0D9F6E]/10 dark:bg-emerald-500/15 border-[#0D9F6E] dark:border-emerald-400/60 text-[#006947] dark:text-emerald-300'
+                    ? 'bg-[#087F5B]/10 dark:bg-emerald-500/15 border-[#087F5B] dark:border-emerald-400/60 text-[#066346] dark:text-emerald-300'
                     : 'bg-white dark:bg-slate-900/90 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-[#1E293B] dark:hover:text-slate-100'
                 }`}
               >
@@ -286,7 +286,7 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
               {directMessages.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto space-y-2">
-                  <Users className="w-7 h-7 text-[#0D9F6E] dark:text-emerald-400" />
+                  <Users className="w-7 h-7 text-[#087F5B] dark:text-emerald-400" />
                   <h2 className="text-base font-bold text-[#1E293B] dark:text-slate-100">
                     {adminStr.directSupport.emptyTitle}
                   </h2>
@@ -303,7 +303,7 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
                       <div
                         className={`max-w-[88%] sm:max-w-[78%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
                           isUserMsg
-                            ? 'bg-[#0D9F6E] text-white'
+                            ? 'bg-[#087F5B] text-white'
                             : 'bg-emerald-50 dark:bg-emerald-950/45 border border-emerald-200 dark:border-emerald-500/30 text-[#1E293B] dark:text-slate-100'
                         }`}
                       >
@@ -330,12 +330,12 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
                 onChange={(e) => setTeamInput(e.target.value)}
                 placeholder={adminStr.directSupport.placeholder}
                 aria-label={adminStr.directSupport.placeholder}
-                className="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0D9F6E]"
+                className="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#087F5B]"
               />
               <button
                 type="submit"
                 disabled={!teamInput.trim() || teamSending}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
               >
                 {teamSending ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -358,7 +358,7 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
           className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
         >
           <div className="flex items-start gap-2.5 min-w-0">
-            <BookOpen className="w-4 h-4 text-[#0D9F6E] dark:text-emerald-400 shrink-0 mt-0.5" />
+            <BookOpen className="w-4 h-4 text-[#087F5B] dark:text-emerald-400 shrink-0 mt-0.5" />
             <div className="min-w-0">
               <h2 className="text-sm font-bold text-[#1E293B] dark:text-slate-100">
                 {v2Knowledge.quickGuidesTitle}
@@ -384,7 +384,7 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
                 value={guideSearch}
                 onChange={(e) => setGuideSearch(e.target.value)}
                 placeholder={v2Knowledge.searchPlaceholder}
-                className="w-full min-h-[38px] pl-9 pr-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-xs text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#0D9F6E]"
+                className="w-full min-h-[38px] pl-9 pr-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-xs text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#087F5B]"
               />
             </div>
 
@@ -436,7 +436,7 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
                             <button
                               type="button"
                               onClick={() => void onSendMessage(topic.title[language], mode)}
-                              className="min-h-[30px] px-2.5 py-1 rounded-lg bg-[#0D9F6E]/10 dark:bg-emerald-500/15 hover:bg-[#0D9F6E]/20 text-[11px] font-semibold text-[#006947] dark:text-emerald-300 cursor-pointer"
+                              className="min-h-[30px] px-2.5 py-1 rounded-lg bg-[#087F5B]/10 dark:bg-emerald-500/15 hover:bg-[#087F5B]/20 text-[11px] font-semibold text-[#066346] dark:text-emerald-300 cursor-pointer"
                             >
                               {v2Knowledge.askAssistantBtn}
                             </button>
@@ -476,7 +476,7 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
                         ? 'text-[#2563EB] dark:text-sky-400'
                         : opt.id === 'fast'
                           ? 'text-[#EA7317] dark:text-amber-400'
-                          : 'text-[#0D9F6E] dark:text-emerald-400'
+                          : 'text-[#087F5B] dark:text-emerald-400'
                       : 'text-slate-400 dark:text-slate-500'
                   }`}
                 />
@@ -511,7 +511,7 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
                       setMode(starter.mode);
                       void onSendMessage(starter.text, starter.mode);
                     }}
-                    className="text-left p-3 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:border-[#0D9F6E] dark:hover:border-emerald-400/60 hover:bg-[#0D9F6E]/5 dark:hover:bg-emerald-500/10 text-xs font-medium text-[#1E293B] dark:text-slate-100 transition-colors cursor-pointer"
+                    className="text-left p-3 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:border-[#087F5B] dark:hover:border-emerald-400/60 hover:bg-[#087F5B]/5 dark:hover:bg-emerald-500/10 text-xs font-medium text-[#1E293B] dark:text-slate-100 transition-colors cursor-pointer"
                   >
                     {starter.text}
                   </button>
@@ -532,7 +532,7 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
                   <div
                     className={`max-w-[88%] sm:max-w-[78%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
                       isUser
-                        ? 'bg-[#0D9F6E] text-white'
+                        ? 'bg-[#087F5B] text-white'
                         : 'bg-slate-50 dark:bg-slate-800/85 border border-slate-200 dark:border-slate-700 text-[#1E293B] dark:text-slate-100'
                     }`}
                   >
@@ -572,7 +572,7 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
                         className={`min-h-[28px] px-2 py-0.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                           isMsgSpeaking
                             ? 'bg-[#1E293B] dark:bg-emerald-500 text-white'
-                            : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[#006947] dark:text-emerald-300'
+                            : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[#066346] dark:text-emerald-300'
                         }`}
                       >
                         {isMsgLoading ? (
@@ -594,7 +594,7 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
           {isSending && (
             <div className="flex items-start">
               <div className="rounded-2xl px-4 py-3 bg-slate-50 dark:bg-slate-800/85 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 inline-flex items-center gap-2">
-                <Loader2 className="w-4 h-4 text-[#0D9F6E] dark:text-emerald-400 animate-spin" />
+                <Loader2 className="w-4 h-4 text-[#087F5B] dark:text-emerald-400 animate-spin" />
                 <span>
                   {mode === 'search' ? t.assistant.searchingMsg : t.assistant.thinkingMsg}
                 </span>
@@ -642,7 +642,7 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
             ) : isListening ? (
               <MicOff className="w-4 h-4" />
             ) : (
-              <Mic className="w-4 h-4 text-[#0D9F6E] dark:text-emerald-400" />
+              <Mic className="w-4 h-4 text-[#087F5B] dark:text-emerald-400" />
             )}
             <span className="hidden sm:inline">
               {isProcessing
@@ -659,13 +659,13 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
             onChange={(e) => setInput(e.target.value)}
             placeholder={t.assistant.inputPlaceholder}
             aria-label={t.assistant.inputPlaceholder}
-            className="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0D9F6E] focus:ring-3 focus:ring-[#0D9F6E]/15"
+            className="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#087F5B] focus:ring-3 focus:ring-[#087F5B]/15"
           />
 
           <button
             type="submit"
             disabled={!input.trim() || isSending}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shrink-0 transition-all active:scale-[0.98] cursor-pointer"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shrink-0 transition-all active:scale-[0.98] cursor-pointer"
           >
             <Send className="w-4 h-4" />
             <span className="hidden sm:inline">{t.assistant.sendBtn}</span>

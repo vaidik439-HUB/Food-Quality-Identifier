@@ -30,7 +30,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
     >
       <div className="bg-white/95 dark:bg-[#0D1422]/95 backdrop-blur-md border border-slate-200 dark:border-emerald-500/25 rounded-2xl shadow-lg p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-2.5 min-w-0">
-          <ShieldCheck className="w-5 h-5 text-[#0D9F6E] dark:text-emerald-400 shrink-0 mt-0.5" />
+          <ShieldCheck className="w-5 h-5 text-[#087F5B] dark:text-emerald-400 shrink-0 mt-0.5" />
           <div className="min-w-0">
             <h2 className="text-xs sm:text-sm font-bold text-[#1E293B] dark:text-slate-100">{s.title}</h2>
             <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-snug">
@@ -38,7 +38,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
               <button
                 type="button"
                 onClick={onOpenPrivacy}
-                className="text-[#006947] dark:text-emerald-400 font-semibold underline cursor-pointer"
+                className="text-[#066346] dark:text-emerald-400 font-semibold underline cursor-pointer"
               >
                 {s.learnMore}
               </button>
@@ -57,7 +57,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
           <button
             type="button"
             onClick={onAcceptAll}
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           >
             {s.acceptAll}
           </button>

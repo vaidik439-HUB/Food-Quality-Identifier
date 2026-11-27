@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { Mail, Check, Loader2, LogIn, Sparkles } from 'lucide-react';
-import type { SupportedLanguage } from '../i18n/translations';
+import { Check, Leaf, Loader2, LogIn, Mail, Sparkles } from 'lucide-react';
+import { TRANSLATIONS, type SupportedLanguage } from '../i18n/translations';
 import { EXTRA_STRINGS } from '../i18n/extraStrings';
 import { ADMIN_STRINGS } from '../i18n/adminStrings';
 import { UPGRADE_STRINGS } from '../i18n/upgradeStrings';
+import { LANDING_STRINGS } from '../i18n/landingStrings';
 import { apiFetch, safeParseJsonResponse } from '../utils/security';
 import { trackEvent } from '../utils/analytics';
 import { saveNewsletterSignupToFirestore } from '../services/pantryFirestore';
@@ -20,6 +21,7 @@ interface SiteFooterProps {
   onOpenPrivacy: () => void;
   onOpenTerms: () => void;
   onOpenCookieSettings: () => void;
+  onNavigateSection: (sectionId: string) => void;
 }
 
 export const SiteFooter: React.FC<SiteFooterProps> = ({
@@ -32,8 +34,12 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
   onOpenPrivacy,
   onOpenTerms,
   onOpenCookieSettings,
+  onNavigateSection,
 }) => {
+  const t = TRANSLATIONS[language];
   const f = EXTRA_STRINGS[language].footer;
+  const lf = LANDING_STRINGS[language].footer;
+  const ln = LANDING_STRINGS[language].nav;
   const adminStr = ADMIN_STRINGS[language];
   const guestAuth = UPGRADE_STRINGS[language].guestAuth;
   const errStr = UPGRADE_STRINGS[language].errors;
@@ -95,21 +101,28 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
   };
 
   return (
-    <footer className="bg-white/75 dark:bg-[#090D16]/85 backdrop-blur-md border-t border-emerald-950/[0.08] dark:border-emerald-500/20 mt-auto pb-20 md:pb-6">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100 dark:border-slate-800">
+    <footer className="bg-white dark:bg-[#0B1220] border-t border-slate-200 dark:border-slate-800 mt-auto pb-24 md:pb-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+        {/* Newsletter Banner */}
+        <div className="rounded-2xl bg-[#F8FAFC] dark:bg-[#101828] border border-slate-200 dark:border-slate-800 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <h2 className="text-sm font-bold text-[#1E293B] dark:text-slate-100">{f.newsletterTitle}</h2>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{f.newsletterHint}</p>
+            <h2 className="text-sm sm:text-base font-bold text-[#1F2937] dark:text-white">
+              {f.newsletterTitle}
+            </h2>
+            <p className="text-xs sm:text-sm text-[#4B5563] dark:text-slate-400 mt-0.5">
+              {f.newsletterHint}
+            </p>
           </div>
 
           {!isSignedIn ? (
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="text-xs text-slate-500 dark:text-slate-400">{adminStr.gates.newsletterSignInHint}</span>
+              <span className="text-xs text-slate-600 dark:text-slate-400">
+                {adminStr.gates.newsletterSignInHint}
+              </span>
               <button
                 type="button"
                 onClick={onRequireSignIn}
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
               >
                 <LogIn className="w-3.5 h-3.5" />
                 <span>{adminStr.signInCta}</span>
@@ -118,22 +131,25 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
                 <button
                   type="button"
                   onClick={onGuestSignIn}
-                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 border border-amber-300 dark:border-amber-400/35 text-amber-900 dark:text-amber-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[#1F2937] dark:text-slate-100 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#087F5B] dark:text-[#BEF264]" />
                   <span>{guestAuth.continueAsGuest}</span>
                 </button>
               )}
             </div>
           ) : subscribed ? (
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#006947] dark:text-emerald-300 bg-[#0D9F6E]/10 dark:bg-emerald-500/15 px-4 py-2.5 rounded-xl">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#087F5B] dark:text-[#22C55E] bg-[#087F5B]/10 dark:bg-[#22C55E]/15 px-4 py-2.5 rounded-xl">
               <Check className="w-4 h-4 shrink-0" />
               <span>{f.subscribedMsg}</span>
             </div>
           ) : (
-            <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <form
+              onSubmit={handleSubscribe}
+              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
+            >
               <div className="relative flex items-center">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
+                <Mail className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3 pointer-events-none" />
                 <input
                   type="email"
                   required
@@ -141,63 +157,158 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={f.emailPlaceholder}
                   aria-label={f.emailPlaceholder}
-                  className="min-h-[40px] w-full sm:w-64 pl-9 pr-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-xs text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0D9F6E]"
+                  className="min-h-[44px] w-full sm:w-64 pl-9 pr-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-[#1F2937] dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-[#087F5B] focus:ring-2 focus:ring-[#087F5B]/25"
                 />
               </div>
               <button
                 type="submit"
                 disabled={submitting}
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] disabled:opacity-60 text-white text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] disabled:opacity-60 text-white text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
               >
                 {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>{f.subscribeBtn}</span>
               </button>
-              {errorMsg && <span className="text-xs text-[#BA1A1A] dark:text-rose-400">{errorMsg}</span>}
+              {errorMsg && (
+                <span className="text-xs text-rose-600 dark:text-rose-400">{errorMsg}</span>
+              )}
             </form>
           )}
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
-          <p>{f.tagline}</p>
+        {/* Multi-column Quiet Footer Links */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-6 border-b border-slate-100 dark:border-slate-800">
+          <div className="md:col-span-6 space-y-3">
+            <div className="inline-flex items-center gap-2.5 text-base font-extrabold text-[#1F2937] dark:text-white">
+              <span
+                className="w-7 h-7 rounded-lg bg-[#087F5B] flex items-center justify-center text-white shrink-0"
+                aria-hidden="true"
+              >
+                <Leaf className="w-3.5 h-3.5 text-[#BEF264]" />
+              </span>
+              <span>{t.appName}</span>
+            </div>
+            <p className="text-xs sm:text-sm text-[#4B5563] dark:text-slate-300 leading-relaxed max-w-md">
+              {lf.brandDescription}
+            </p>
+          </div>
 
-          <nav className="flex flex-wrap items-center gap-4" aria-label="Footer Links">
-            <button
-              type="button"
-              onClick={onOpenGuides}
-              className="hover:text-[#1E293B] dark:hover:text-slate-100 font-medium whitespace-nowrap cursor-pointer"
-            >
-              {f.guidesLink}
-            </button>
-            <button
-              type="button"
-              onClick={onOpenPrivacy}
-              className="hover:text-[#1E293B] dark:hover:text-slate-100 font-medium whitespace-nowrap cursor-pointer"
-            >
-              {f.privacyLink}
-            </button>
-            <button
-              type="button"
-              onClick={onOpenTerms}
-              className="hover:text-[#1E293B] dark:hover:text-slate-100 font-medium whitespace-nowrap cursor-pointer"
-            >
-              {f.termsLink}
-            </button>
-            <button
-              type="button"
-              onClick={onOpenCookieSettings}
-              className="hover:text-[#1E293B] dark:hover:text-slate-100 font-medium whitespace-nowrap cursor-pointer"
-            >
-              {f.cookiesLink}
-            </button>
-            <a
-              href="/sitemap.xml"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-[#1E293B] dark:hover:text-slate-100 font-medium whitespace-nowrap"
-            >
-              {f.sitemapLink}
-            </a>
-          </nav>
+          <div className="md:col-span-3 space-y-2.5">
+            <h3 className="text-xs font-mono uppercase tracking-wider font-semibold text-[#1F2937] dark:text-slate-200">
+              {lf.navTitle}
+            </h3>
+            <ul className="space-y-1.5 text-xs text-[#4B5563] dark:text-slate-300">
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigateSection('home')}
+                  className="min-h-[32px] inline-flex items-center hover:text-[#087F5B] dark:hover:text-white cursor-pointer"
+                >
+                  {ln.home}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigateSection('food-analysis')}
+                  className="min-h-[32px] inline-flex items-center hover:text-[#087F5B] dark:hover:text-white cursor-pointer"
+                >
+                  {ln.foodAnalysis}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigateSection('how-it-works')}
+                  className="min-h-[32px] inline-flex items-center hover:text-[#087F5B] dark:hover:text-white cursor-pointer"
+                >
+                  {ln.howItWorks}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigateSection('features')}
+                  className="min-h-[32px] inline-flex items-center hover:text-[#087F5B] dark:hover:text-white cursor-pointer"
+                >
+                  {ln.features}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigateSection('faq')}
+                  className="min-h-[32px] inline-flex items-center hover:text-[#087F5B] dark:hover:text-white cursor-pointer"
+                >
+                  {lf.faqLink}
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <div className="md:col-span-3 space-y-2.5">
+            <h3 className="text-xs font-mono uppercase tracking-wider font-semibold text-[#1F2937] dark:text-slate-200">
+              {lf.resourcesTitle}
+            </h3>
+            <ul className="space-y-1.5 text-xs text-[#4B5563] dark:text-slate-300">
+              <li>
+                <button
+                  type="button"
+                  onClick={onOpenGuides}
+                  className="min-h-[32px] inline-flex items-center hover:text-[#087F5B] dark:hover:text-white cursor-pointer"
+                >
+                  {f.guidesLink}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={onOpenPrivacy}
+                  className="min-h-[32px] inline-flex items-center hover:text-[#087F5B] dark:hover:text-white cursor-pointer"
+                >
+                  {f.privacyLink}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={onOpenTerms}
+                  className="min-h-[32px] inline-flex items-center hover:text-[#087F5B] dark:hover:text-white cursor-pointer"
+                >
+                  {f.termsLink}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={onOpenCookieSettings}
+                  className="min-h-[32px] inline-flex items-center hover:text-[#087F5B] dark:hover:text-white cursor-pointer"
+                >
+                  {f.cookiesLink}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigateSection('contact')}
+                  className="min-h-[32px] inline-flex items-center hover:text-[#087F5B] dark:hover:text-white cursor-pointer"
+                >
+                  {lf.contactLink}
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
+          <p>© {new Date().getFullYear()} {lf.copyright}</p>
+          <a
+            href="/sitemap.xml"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-[#087F5B] dark:hover:text-white font-medium"
+          >
+            {f.sitemapLink}
+          </a>
         </div>
       </div>
     </footer>

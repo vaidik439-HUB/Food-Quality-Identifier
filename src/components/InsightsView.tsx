@@ -103,7 +103,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
     }));
 
     const pieData = [
-      { name: v2Insights.freshLabel, value: prime, color: '#0D9F6E' },
+      { name: v2Insights.freshLabel, value: prime, color: '#087F5B' },
       { name: v2Insights.soonLabel, value: warning, color: '#EA7317' },
       { name: v2Insights.spoiledLabel, value: spoiled, color: '#E11D48' },
     ].filter((slice) => slice.value > 0);
@@ -138,7 +138,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
         <button
           type="button"
           onClick={() => exportPantryInsightsPdf(items, summary.avgScore)}
-          className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] text-white text-xs font-semibold inline-flex items-center gap-2 shrink-0 self-start sm:self-auto cursor-pointer"
+          className="min-h-[40px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold inline-flex items-center gap-2 shrink-0 self-start sm:self-auto cursor-pointer"
         >
           <Download className="w-4 h-4" />
           <span>{v2Insights.downloadPdfBtn}</span>
@@ -155,7 +155,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
         </div>
         <div className="p-4 sm:p-5">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t.insights.kpiWeight}</p>
-          <p className="font-mono text-2xl font-bold tabular-nums text-[#006947] dark:text-emerald-400 mt-1">
+          <p className="font-mono text-2xl font-bold tabular-nums text-[#066346] dark:text-emerald-400 mt-1">
             {summary.weightRescuedKg.toFixed(2)} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">kg</span>
           </p>
         </div>
@@ -167,7 +167,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
         </div>
         <div className="p-4 sm:p-5">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t.insights.kpiCo2}</p>
-          <p className="font-mono text-2xl font-bold tabular-nums text-[#006947] dark:text-emerald-400 mt-1">
+          <p className="font-mono text-2xl font-bold tabular-nums text-[#066346] dark:text-emerald-400 mt-1">
             {summary.co2eAvoidedKg.toFixed(2)} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">kg CO₂e</span>
           </p>
         </div>
@@ -216,7 +216,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                   <Bar
                     dataKey="avg"
                     name={v2Insights.avgScoreLabel}
-                    fill="#0D9F6E"
+                    fill="#087F5B"
                     radius={[8, 8, 0, 0]}
                   />
                 </BarChart>
@@ -295,7 +295,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
               </p>
             </div>
             <div className="text-right">
-              <span className="font-mono text-2xl font-bold tabular-nums text-[#006947] dark:text-emerald-400">
+              <span className="font-mono text-2xl font-bold tabular-nums text-[#066346] dark:text-emerald-400">
                 {summary.avgScore}%
               </span>
               <p className="text-[11px] font-mono uppercase text-slate-500 dark:text-slate-400">{t.insights.avgScore}</p>
@@ -306,7 +306,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
             {summary.primePct > 0 && (
               <div
                 style={{ width: `${summary.primePct}%` }}
-                className="bg-[#0D9F6E] h-full transition-all duration-300"
+                className="bg-[#087F5B] h-full transition-all duration-300"
                 title={`${t.insights.primeBand}: ${summary.primePct}%`}
               />
             )}
@@ -329,7 +329,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
           <div className="grid grid-cols-3 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
             <div>
               <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{t.insights.primeBand}</p>
-              <p className="font-mono text-lg font-bold tabular-nums text-[#006947] dark:text-emerald-400 mt-0.5">
+              <p className="font-mono text-lg font-bold tabular-nums text-[#066346] dark:text-emerald-400 mt-0.5">
                 {summary.primePct}%
               </p>
             </div>
@@ -365,7 +365,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                     <span
                       className={`font-bold ${
                         cat.avg >= 85
-                          ? 'text-[#006947] dark:text-emerald-400'
+                          ? 'text-[#066346] dark:text-emerald-400'
                           : cat.avg >= 50
                             ? 'text-[#9A4600] dark:text-amber-300'
                             : 'text-[#BA1A1A] dark:text-rose-400'
@@ -433,7 +433,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenGuides}
-                  className="min-h-[34px] px-3 py-1 rounded-xl bg-[#0D9F6E]/10 dark:bg-emerald-500/15 hover:bg-[#0D9F6E]/20 dark:hover:bg-emerald-500/25 text-xs font-semibold text-[#006947] dark:text-emerald-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="min-h-[34px] px-3 py-1 rounded-xl bg-[#087F5B]/10 dark:bg-emerald-500/15 hover:bg-[#087F5B]/20 dark:hover:bg-emerald-500/25 text-xs font-semibold text-[#066346] dark:text-emerald-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <BookOpen className="w-3.5 h-3.5" />
                   <span>{guidesLabels.openGuidesBtn}</span>
@@ -442,7 +442,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
             </div>
             <div className="space-y-3.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               <div className="flex items-start gap-2.5">
-                <Leaf className="w-4 h-4 text-[#0D9F6E] dark:text-emerald-400 shrink-0 mt-0.5" />
+                <Leaf className="w-4 h-4 text-[#087F5B] dark:text-emerald-400 shrink-0 mt-0.5" />
                 <p>
                   <strong className="text-[#1E293B] dark:text-slate-100">{t.insights.tip1Title}</strong> {t.insights.tip1Body}
                 </p>
@@ -460,7 +460,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                 </p>
               </div>
               <div className="flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 text-[#006947] dark:text-emerald-400 shrink-0 mt-0.5" />
+                <AlertCircle className="w-4 h-4 text-[#066346] dark:text-emerald-400 shrink-0 mt-0.5" />
                 <p>
                   <strong className="text-[#1E293B] dark:text-slate-100">{t.insights.tip4Title}</strong> {t.insights.tip4Body}
                 </p>

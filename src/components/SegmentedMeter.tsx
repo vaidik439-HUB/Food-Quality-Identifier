@@ -12,7 +12,7 @@ export const SegmentedMeter: React.FC<SegmentedMeterProps> = ({ label, score, no
 
   const fillColor =
     clamped >= 80
-      ? 'bg-[#0D9F6E]'
+      ? 'bg-[#087F5B]'
       : clamped >= 50
         ? 'bg-[#EA7317]'
         : 'bg-[#E11D48]';

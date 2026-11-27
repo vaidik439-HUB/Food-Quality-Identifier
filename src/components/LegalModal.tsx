@@ -33,7 +33,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ docType, language, onClo
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             {isPrivacy ? (
-              <ShieldCheck className="w-5 h-5 text-[#0D9F6E] dark:text-emerald-400 shrink-0" />
+              <ShieldCheck className="w-5 h-5 text-[#087F5B] dark:text-emerald-400 shrink-0" />
             ) : (
               <FileText className="w-5 h-5 text-[#2563EB] dark:text-blue-400 shrink-0" />
             )}
@@ -68,7 +68,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ docType, language, onClo
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] text-white text-xs font-semibold cursor-pointer"
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold cursor-pointer"
           >
             {s.closeBtn}
           </button>

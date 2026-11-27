@@ -31,7 +31,7 @@ export const SignInGateCard: React.FC<SignInGateCardProps> = ({
       }`}
     >
       <div className="flex items-start gap-2.5 min-w-0">
-        <div className="w-8 h-8 rounded-xl bg-[#0D9F6E]/15 dark:bg-emerald-500/20 text-[#006947] dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
+        <div className="w-8 h-8 rounded-xl bg-[#087F5B]/15 dark:bg-emerald-500/20 text-[#066346] dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
           <Lock className="w-4 h-4" />
         </div>
         <div className="min-w-0">
@@ -44,7 +44,7 @@ export const SignInGateCard: React.FC<SignInGateCardProps> = ({
         <button
           type="button"
           onClick={onSignIn}
-          className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0D9F6E] hover:bg-[#006947] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+          className="min-h-[40px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
         >
           <LogIn className="w-3.5 h-3.5" />
           <span>{s.signInCta}</span>
