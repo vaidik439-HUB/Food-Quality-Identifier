@@ -101,6 +101,7 @@
   box-shadow:
     0 1px 3px rgba(16, 24, 40, 0.04),
     0 12px 28px -10px rgba(8, 127, 91, 0.08);
+  transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 }
 
 .dark .bv-card {
@@ -115,6 +116,7 @@
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(8, 127, 91, 0.2);
+  transition: background-color 220ms ease, border-color 220ms ease;
 }
 
 .dark .bv-glass-panel {
@@ -137,11 +139,37 @@
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+  transition: background-color 220ms ease, border-color 220ms ease;
 }
 
 .dark .bv-sticky-header {
   background-color: rgba(16, 24, 40, 0.88);
   border-bottom: 1px solid rgba(51, 65, 85, 0.65);
+}
+
+.bv-btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.bv-btn-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.26) 50%,
+    transparent 100%
+  );
+  transform: translateX(-160%) skewX(-18deg);
+  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.bv-btn-sheen:hover::after {
+  transform: translateX(280%) skewX(-18deg);
 }
 
 @keyframes bv-scan-sweep {
@@ -187,6 +215,26 @@
   }
 }
 
+@keyframes bv-reticle-breathe {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(0.985);
+    opacity: 1;
+  }
+}
+
+@keyframes bv-moving-border-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .bv-scan-beam {
   animation: bv-scan-sweep 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
   will-change: transform, opacity;
@@ -202,6 +250,16 @@
   will-change: transform;
 }
 
+.bv-reticle-breathe {
+  animation: bv-reticle-breathe 3.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.bv-moving-border-spin {
+  animation: bv-moving-border-spin 5.5s linear infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -209,9 +267,14 @@
   .bv-scan-beam,
   .bv-laser-beam,
   .bv-float-slow,
+  .bv-reticle-breathe,
+  .bv-moving-border-spin,
   .bv-botanical-canvas::before,
   .bv-botanical-canvas::after {
     animation: none !important;
     transform: none !important;
+  }
+  .bv-btn-sheen::after {
+    display: none;
   }
 }

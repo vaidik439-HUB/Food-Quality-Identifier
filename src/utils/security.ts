@@ -1,3 +1,8 @@
+import { auth } from '../firebase';
+import { isSafeHttpUrl } from '../../shared/backendCore';
+
+export { isSafeHttpUrl };
+
 let cachedCsrfToken: string | null = null;
 let pendingTokenPromise: Promise<string | null> | null = null;
 
@@ -80,6 +85,26 @@ export async function ensureCsrfToken(forceRefresh = false): Promise<string | nu
   return pendingTokenPromise;
 }
 
+async function attachFirebaseBearerToken(headers: Headers, forceRefresh = false): Promise<boolean> {
+  if (headers.has('Authorization')) {
+    return false;
+  }
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    return false;
+  }
+  try {
+    const idToken = await currentUser.getIdToken(forceRefresh);
+    if (idToken) {
+      headers.set('Authorization', `Bearer ${idToken}`);
+      return true;
+    }
+  } catch {
+    // Ignore client token lookup errors; server enforces auth status cleanly
+  }
+  return false;
+}
+
 export async function apiFetch(input: string, init: RequestInit = {}): Promise<Response> {
   const method = (init.method || 'GET').toUpperCase();
   const headers = new Headers(init.headers || {});
@@ -91,11 +116,32 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
     }
   }
 
-  const response = await fetch(input, {
+  await attachFirebaseBearerToken(headers, false);
+
+  let response = await fetch(input, {
     ...init,
     headers,
     credentials: 'same-origin',
   });
+
+  // Retry once with a fresh Firebase ID token if a cached token just expired or rotated
+  if (response.status === 401 && auth.currentUser) {
+    const retryHeaders = new Headers(init.headers || {});
+    if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+      const csrf = await ensureCsrfToken();
+      if (csrf && !retryHeaders.has('X-CSRF-Token')) {
+        retryHeaders.set('X-CSRF-Token', csrf);
+      }
+    }
+    const attachedFresh = await attachFirebaseBearerToken(retryHeaders, true);
+    if (attachedFresh) {
+      response = await fetch(input, {
+        ...init,
+        headers: retryHeaders,
+        credentials: 'same-origin',
+      });
+    }
+  }
 
   // Retry once cleanly if the server rotated or expired the CSRF token
   if (response.status === 403 && method !== 'GET') {

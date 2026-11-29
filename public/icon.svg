@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bvEmerald" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#12A572" />
+      <stop offset="100%" stop-color="#065F46" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bvEmerald)" />
+  <path d="M28 46V34C28 30.6863 30.6863 28 34 28H46" stroke="#F8FAFC" stroke-width="6.5" stroke-linecap="round" />
+  <path d="M82 28H94C97.3137 28 100 30.6863 100 34V46" stroke="#F8FAFC" stroke-width="6.5" stroke-linecap="round" />
+  <path d="M28 82V94C28 97.3137 30.6863 100 34 100H46" stroke="#F8FAFC" stroke-width="6.5" stroke-linecap="round" />
+  <path d="M100 82V94C100 97.3137 97.3137 100 94 100H82" stroke="#F8FAFC" stroke-width="6.5" stroke-linecap="round" />
+  <path d="M84 44C62 44 44 58 44 82C68 82 84 66 84 44Z" fill="#BEF264" />
+  <path d="M51 77L76 52" stroke="#087F5B" stroke-width="4.5" stroke-linecap="round" />
+  <line x1="34" y1="64" x2="94" y2="64" stroke="#F8FAFC" stroke-opacity="0.9" stroke-width="3.5" stroke-linecap="round" />
+</svg>

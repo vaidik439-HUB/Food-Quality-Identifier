@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Search,
   Camera,
@@ -17,7 +18,9 @@ import {
   AlertTriangle,
   X,
 } from 'lucide-react';
-import type { PantryItem, StorageCondition, StorageZone } from '../types/bioveritas';
+import { EASE_OUT_EXPO, SPRING_SNAPPY } from '../utils/motionPresets';
+import { AnimatedNumber } from './AnimatedNumber';
+import type { FoodDateType, PantryItem, StorageCondition, StorageZone } from '../types/bioveritas';
 import {
   TRANSLATIONS,
   localizeItemForView,
@@ -29,6 +32,7 @@ import { ProduceImage } from './ProduceImage';
 import { formatRelativeTime } from '../utils/imageHelpers';
 import { ADMIN_STRINGS } from '../i18n/adminStrings';
 import { V2_STRINGS } from '../i18n/v2Strings';
+import { APP20_STRINGS } from '../i18n/app20Strings';
 import { SignInGateCard } from './SignInGateCard';
 import { buildDegradationCurve } from '../services/edgeAiAnalyzer';
 import { estimateItemWeightAndValue } from '../data/samples';
@@ -43,6 +47,7 @@ interface PantryViewProps {
   onRequireSignIn: () => void;
   onGuestSignIn?: () => void;
   language: SupportedLanguage;
+  initialViewMode?: 'list' | 'calendar';
 }
 
 type PantryFilter = 'all' | 'prime' | 'soon' | 'expiring' | 'spoiled';
@@ -80,16 +85,22 @@ export const PantryView: React.FC<PantryViewProps> = ({
   onRequireSignIn,
   onGuestSignIn,
   language,
+  initialViewMode = 'list',
 }) => {
   const t = TRANSLATIONS[language];
   const gateStr = ADMIN_STRINGS[language].gates;
   const p2 = V2_STRINGS[language].pantry2;
   const safety = V2_STRINGS[language].safety;
+  const app20 = APP20_STRINGS[language];
 
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [filter, setFilter] = useState<PantryFilter>('all');
-  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'calendar'>(initialViewMode);
+
+  useEffect(() => {
+    setViewMode(initialViewMode);
+  }, [initialViewMode]);
 
   const quickFileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -103,6 +114,8 @@ export const PantryView: React.FC<PantryViewProps> = ({
   const [formExpiryDate, setFormExpiryDate] = useState(() =>
     new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
   );
+  const [formDateType, setFormDateType] = useState<FoodDateType>('best_before');
+  const [formDateConfirmed, setFormDateConfirmed] = useState<boolean>(true);
   const [formQuantity, setFormQuantity] = useState(1);
   const [formUnit, setFormUnit] = useState('pack');
   const [formZone, setFormZone] = useState<StorageZone>('fridge');
@@ -126,6 +139,8 @@ export const PantryView: React.FC<PantryViewProps> = ({
     setFormBrand('');
     setFormPurchaseDate(new Date().toISOString().slice(0, 10));
     setFormExpiryDate(new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10));
+    setFormDateType('best_before');
+    setFormDateConfirmed(true);
     setFormQuantity(1);
     setFormUnit('pack');
     setFormZone('fridge');
@@ -144,6 +159,8 @@ export const PantryView: React.FC<PantryViewProps> = ({
     setFormBrand(item.brand || '');
     setFormPurchaseDate(item.purchaseDate || item.scannedAt.slice(0, 10));
     setFormExpiryDate(item.expiryDate || '');
+    setFormDateType(item.dateType || 'best_before');
+    setFormDateConfirmed(item.dateConfirmed ?? true);
     setFormQuantity(item.quantity ?? 1);
     setFormUnit(item.unit || 'pack');
     setFormZone(
@@ -165,6 +182,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
 
     const storageCond = zoneToStorageCondition(formZone);
     const nowIso = new Date().toISOString();
+    const dateTypeLabel = app20.dateTypes[formDateType];
 
     if (editingItem) {
       const updated: PantryItem = {
@@ -172,6 +190,8 @@ export const PantryView: React.FC<PantryViewProps> = ({
         storageCondition: storageCond,
         purchaseDate: formPurchaseDate || undefined,
         expiryDate: formExpiryDate || undefined,
+        dateType: formDateType,
+        dateConfirmed: Boolean(formExpiryDate && formDateConfirmed),
         quantity: Math.max(0.1, Number(formQuantity) || 1),
         unit: formUnit.trim() || 'pack',
         storageZone: formZone,
@@ -182,7 +202,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
           itemName: cleanName,
           category: formCategory.trim() || editingItem.diagnostic.category,
           shelfLifeEstimate: formExpiryDate
-            ? `Best-Before ${formExpiryDate}`
+            ? `${dateTypeLabel}: ${formExpiryDate}`
             : editingItem.diagnostic.shelfLifeEstimate,
         },
       };
@@ -200,6 +220,8 @@ export const PantryView: React.FC<PantryViewProps> = ({
         estimatedValueUsd: valueUsd,
         purchaseDate: formPurchaseDate || undefined,
         expiryDate: formExpiryDate || undefined,
+        dateType: formDateType,
+        dateConfirmed: Boolean(formExpiryDate && formDateConfirmed),
         quantity: Math.max(0.1, Number(formQuantity) || 1),
         unit: formUnit.trim() || 'pack',
         storageZone: formZone,
@@ -220,7 +242,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
           verdictAction: 'Tracked in Pantry',
           confidence: 90,
           visualDisclaimer: safety.expirySafetyNotice,
-          shelfLifeEstimate: formExpiryDate ? `Best-Before ${formExpiryDate}` : 'Check freshness before use',
+          shelfLifeEstimate: formExpiryDate ? `${dateTypeLabel}: ${formExpiryDate}` : 'Check freshness before use',
           nutritionalRetention: 'Tracked item',
           microbialRisk: 'Low',
           microbialSummary: safety.expirySafetyNotice,
@@ -519,25 +541,25 @@ export const PantryView: React.FC<PantryViewProps> = ({
         <div className="p-4 sm:p-5">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t.pantry.kpiActive}</p>
           <p className="font-mono text-2xl font-bold tabular-nums text-[#1E293B] dark:text-slate-100 mt-1">
-            {stats.activeCount}
+            <AnimatedNumber value={stats.activeCount} />
           </p>
         </div>
         <div className="p-4 sm:p-5">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t.pantry.kpiFresh}</p>
           <p className="font-mono text-2xl font-bold tabular-nums text-[#066346] dark:text-emerald-400 mt-1">
-            {stats.primeCount}
+            <AnimatedNumber value={stats.primeCount} />
           </p>
         </div>
         <div className="p-4 sm:p-5">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t.pantry.kpiSoon}</p>
           <p className="font-mono text-2xl font-bold tabular-nums text-[#9A4600] dark:text-amber-300 mt-1">
-            {stats.consumeSoonCount}
+            <AnimatedNumber value={stats.consumeSoonCount} />
           </p>
         </div>
         <div className="p-4 sm:p-5">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t.pantry.kpiDone}</p>
           <p className="font-mono text-2xl font-bold tabular-nums text-[#2563EB] dark:text-sky-400 mt-1">
-            {stats.resolvedCount}
+            <AnimatedNumber value={stats.resolvedCount} />
           </p>
         </div>
       </div>
@@ -560,13 +582,21 @@ export const PantryView: React.FC<PantryViewProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setFilter(tab.id)}
-                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                className={`relative min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   active
-                    ? 'bg-white dark:bg-slate-800 text-[#1E293B] dark:text-slate-100 shadow-sm'
+                    ? 'text-[#1E293B] dark:text-slate-100'
                     : 'text-slate-600 dark:text-slate-400 hover:text-[#1E293B] dark:hover:text-slate-100'
                 }`}
               >
-                {tab.label}
+                {active && (
+                  <motion.span
+                    layoutId="pantryFilterPill"
+                    transition={SPRING_SNAPPY}
+                    className="absolute inset-0 rounded-lg bg-white dark:bg-slate-800 shadow-sm -z-0"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10">{tab.label}</span>
               </button>
             );
           })}
@@ -576,33 +606,57 @@ export const PantryView: React.FC<PantryViewProps> = ({
           <button
             type="button"
             onClick={() => setViewMode('list')}
-            className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+            className={`relative min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               viewMode === 'list'
-                ? 'bg-white dark:bg-slate-800 text-[#1E293B] dark:text-slate-100 shadow-sm'
+                ? 'text-[#1E293B] dark:text-slate-100'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
-            <List className="w-3.5 h-3.5" />
-            <span>{p2.listViewBtn}</span>
+            {viewMode === 'list' && (
+              <motion.span
+                layoutId="pantryViewModePill"
+                transition={SPRING_SNAPPY}
+                className="absolute inset-0 rounded-lg bg-white dark:bg-slate-800 shadow-sm -z-0"
+                aria-hidden="true"
+              />
+            )}
+            <List className="relative z-10 w-3.5 h-3.5" />
+            <span className="relative z-10">{p2.listViewBtn}</span>
           </button>
           <button
             type="button"
             onClick={() => setViewMode('calendar')}
-            className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+            className={`relative min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               viewMode === 'calendar'
-                ? 'bg-white dark:bg-slate-800 text-[#1E293B] dark:text-slate-100 shadow-sm'
+                ? 'text-[#1E293B] dark:text-slate-100'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
-            <Calendar className="w-3.5 h-3.5" />
-            <span>{p2.calendarViewBtn}</span>
+            {viewMode === 'calendar' && (
+              <motion.span
+                layoutId="pantryViewModePill"
+                transition={SPRING_SNAPPY}
+                className="absolute inset-0 rounded-lg bg-white dark:bg-slate-800 shadow-sm -z-0"
+                aria-hidden="true"
+              />
+            )}
+            <Calendar className="relative z-10 w-3.5 h-3.5" />
+            <span className="relative z-10">{p2.calendarViewBtn}</span>
           </button>
         </div>
       </div>
 
       {/* View Mode: Calendar or List */}
+      <AnimatePresence mode="wait">
       {viewMode === 'calendar' ? (
-        <div className="space-y-4">
+        <motion.div
+          key="pantry-calendar"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+          className="space-y-4"
+        >
           {calendarGroups.length === 0 ? (
             <div className="bv-card rounded-2xl p-10 text-center">
               <p className="text-sm font-semibold text-[#1E293B] dark:text-slate-100">{p2.calendarEmpty}</p>
@@ -668,9 +722,16 @@ export const PantryView: React.FC<PantryViewProps> = ({
               </div>
             ))
           )}
-        </div>
+        </motion.div>
       ) : (
-        <div className="bv-card rounded-2xl divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+        <motion.div
+          key="pantry-list"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+          className="bv-card rounded-2xl divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden"
+        >
           {filteredItems.length === 0 ? (
             <div className="p-10 text-center">
               <p className="text-sm font-semibold text-[#1E293B] dark:text-slate-100">{t.pantry.emptyTitle}</p>
@@ -834,18 +895,28 @@ export const PantryView: React.FC<PantryViewProps> = ({
               );
             })
           )}
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Add / Edit Pantry Item Modal */}
+      <AnimatePresence>
       {modalOpen && (
-        <div
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
           className="fixed inset-0 z-50 bg-[#05080F]/75 backdrop-blur-sm flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label={editingItem ? p2.modalEditTitle : p2.modalAddTitle}
         >
-          <form
+          <motion.form
+            initial={{ opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={SPRING_SNAPPY}
             onSubmit={handleSaveModal}
             className="bv-card w-full max-w-lg rounded-2xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto"
           >
@@ -926,6 +997,33 @@ export const PantryView: React.FC<PantryViewProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  {app20.barcodeConfirm.dateTypeLabel}
+                </label>
+                <select
+                  value={formDateType}
+                  onChange={(e) => setFormDateType(e.target.value as FoodDateType)}
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                >
+                  <option value="best_before">{app20.dateTypes.best_before}</option>
+                  <option value="expiry">{app20.dateTypes.expiry}</option>
+                  <option value="use_by">{app20.dateTypes.use_by}</option>
+                </select>
+              </div>
+
+              <div className="flex items-end pb-1">
+                <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formDateConfirmed}
+                    onChange={(e) => setFormDateConfirmed(e.target.checked)}
+                    className="w-4 h-4 accent-[#087F5B]"
+                  />
+                  <span>{app20.barcodeConfirm.confirmedTag}</span>
+                </label>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   {p2.quantityLabel}
                 </label>
                 <input
@@ -996,9 +1094,10 @@ export const PantryView: React.FC<PantryViewProps> = ({
                 {p2.saveItemBtn}
               </button>
             </div>
-          </form>
-        </div>
+          </motion.form>
+        </motion.div>
       )}
+      </AnimatePresence>
     </section>
   );
 };

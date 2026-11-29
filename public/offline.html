@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Offline — Food Quality Identifier</title>
+    <meta name="theme-color" content="#087F5B" />
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: #F8FAFC;
+        color: #1F2937;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #101828;
+          color: #F8FAFC;
+        }
+        .card {
+          background: #162033;
+          border-color: #24324B;
+        }
+        .muted {
+          color: #94A3B8;
+        }
+      }
+      .card {
+        max-width: 440px;
+        width: 100%;
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 20px;
+        padding: 28px;
+        box-shadow: 0 18px 45px -18px rgba(16, 24, 40, 0.22);
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        font-size: 16px;
+        color: #087F5B;
+        margin-bottom: 14px;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0 0 10px;
+        line-height: 1.25;
+      }
+      p {
+        font-size: 14px;
+        line-height: 1.6;
+        margin: 0 0 18px;
+      }
+      .muted {
+        color: #4B5563;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 12px;
+        border: 0;
+        background: #087F5B;
+        color: #FFFFFF;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .note {
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(148, 163, 184, 0.25);
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="brand">Food Quality Identifier</div>
+      <h1>You are currently offline</h1>
+      <p class="muted">
+        Cloud AI food scanning, barcode web lookup, and account sync need an active internet connection.
+        Previously opened screens and your locally stored pantry cache will work again as soon as your network reconnects.
+      </p>
+      <button class="btn" type="button" onclick="window.location.reload()">Try Reconnecting</button>
+      <p class="note muted">
+        Safety reminder: Never rely on a stored score alone if food shows mold, foul odor, slime, or swollen packaging.
+      </p>
+    </main>
+  </body>
+</html>

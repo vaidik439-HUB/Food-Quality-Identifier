@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Camera,
   Upload,
@@ -31,11 +32,13 @@ import {
   Download,
   HelpCircle,
 } from 'lucide-react';
+import { EASE_OUT_EXPO, SPRING_SNAPPY } from '../utils/motionPresets';
 import type {
   AnalysisEngine,
   EnginePreference,
   GroundingSource,
   PantryItem,
+  ScanHistoryEntry,
   StorageCondition,
 } from '../types/bioveritas';
 import { estimateItemWeightAndValue } from '../data/samples';
@@ -72,12 +75,12 @@ import {
   setCachedScanResult,
 } from '../utils/scanCache';
 import {
-  analyzeProduceWithEdgeAi,
+  EDGE_FRESHNESS_MODEL_AVAILABLE,
+  EDGE_MODEL_UNAVAILABLE_REASON,
   isOfflineEdgeModelCached,
-  prewarmEdgeAiModel,
   runClientOpenFdaFallback,
 } from '../services/edgeAiAnalyzer';
-import { apiFetch, safeParseJsonResponse } from '../utils/security';
+import { apiFetch, isSafeHttpUrl, safeParseJsonResponse } from '../utils/security';
 import { trackEvent } from '../utils/analytics';
 import { decodeBarcodeFromFile } from '../utils/barcodeDecoder';
 
@@ -97,6 +100,8 @@ interface ScannerViewProps {
   onClearPendingUploadFile?: () => void;
   pantryIds: Set<string>;
   isSignedIn: boolean;
+  isCloudSignedIn?: boolean;
+  userUid?: string | null;
   onRequireSignIn: () => void;
   onGuestSignIn?: () => void;
   onSubmitFeedbackToCloud?: (
@@ -104,6 +109,7 @@ interface ScannerViewProps {
     itemName: string,
     comment: string
   ) => Promise<void>;
+  onRecordScanHistory?: (entry: ScanHistoryEntry) => void;
   language: SupportedLanguage;
   requestedScannerMode?: { mode: 'photo' | 'barcode'; nonce: number } | null;
 }
@@ -130,9 +136,12 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   onClearPendingUploadFile,
   pantryIds,
   isSignedIn,
+  isCloudSignedIn = false,
+  userUid = null,
   onRequireSignIn,
   onGuestSignIn,
   onSubmitFeedbackToCloud,
+  onRecordScanHistory,
   language,
   requestedScannerMode = null,
 }) => {
@@ -305,11 +314,15 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   };
 
   const handleDownloadOfflineModel = async () => {
+    if (!EDGE_FRESHNESS_MODEL_AVAILABLE) {
+      setErrorMessage(EDGE_MODEL_UNAVAILABLE_REASON);
+      setModelCached(false);
+      return;
+    }
     if (cachingModel || modelCached) return;
     setCachingModel(true);
     try {
-      const m = await prewarmEdgeAiModel();
-      if (m) setModelCached(true);
+      setModelCached(isOfflineEdgeModelCached());
     } finally {
       setCachingModel(false);
     }
@@ -325,12 +338,19 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
     setErrorMessage(null);
     setCacheHitNotice(false);
 
+    if (enginePreference === 'force-edge' && !EDGE_FRESHNESS_MODEL_AVAILABLE) {
+      setErrorMessage(EDGE_MODEL_UNAVAILABLE_REASON);
+      return;
+    }
+
+    const userScope = userUid || (isCloudSignedIn ? 'cloud' : isSignedIn ? 'guest' : 'anon');
     const imageSha = await computeSha256Hex(base64);
     const cacheKey = buildScanCacheKey(
       imageSha,
       language,
       storageCondition,
-      enginePreference
+      enginePreference,
+      userScope
     );
     const cached = getCachedScanResult(cacheKey);
     if (cached) {
@@ -349,56 +369,65 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
 
     try {
       let diagnostic: PantryItem['diagnostic'] | null = null;
-      let engineUsed: AnalysisEngine = 'edge-offline';
+      let engineUsed: AnalysisEngine = 'gemini-vision';
 
-      if (enginePreference === 'auto') {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 11000);
-        try {
-          const response = await apiFetch('/api/analyze', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            signal: controller.signal,
-            body: JSON.stringify({
-              imageBase64: base64,
-              mimeType,
-              storageCondition,
-              itemHint,
-              language,
-            }),
-          });
-          const parsedResp = await safeParseJsonResponse<{
-            diagnostic?: PantryItem['diagnostic'];
-            fallbackToEdge?: boolean;
-            engineUsed?: AnalysisEngine;
-          }>(response);
-          if (
-            !parsedResp.isHtml &&
-            parsedResp.ok &&
-            parsedResp.data &&
-            !parsedResp.data.fallbackToEdge &&
-            parsedResp.data.diagnostic
-          ) {
-            diagnostic = parsedResp.data.diagnostic;
-            engineUsed = parsedResp.data.engineUsed || 'gemini-vision';
-          }
-        } catch {
-          // Gracefully degrade to browser Edge AI
-        } finally {
-          clearTimeout(timeoutId);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 11000);
+      let analyzeErrorMsg: string | null = null;
+
+      try {
+        const response = await apiFetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            imageBase64: base64,
+            mimeType,
+            storageCondition,
+            itemHint,
+            language,
+          }),
+        });
+        const parsedResp = await safeParseJsonResponse<{
+          error?: string;
+          code?: string;
+          diagnostic?: PantryItem['diagnostic'];
+          fallbackToEdge?: boolean;
+          engineUsed?: AnalysisEngine;
+        }>(response);
+
+        if (
+          !parsedResp.isHtml &&
+          parsedResp.ok &&
+          parsedResp.data &&
+          !parsedResp.data.fallbackToEdge &&
+          parsedResp.data.diagnostic
+        ) {
+          diagnostic = parsedResp.data.diagnostic;
+          engineUsed = parsedResp.data.engineUsed || 'gemini-vision';
+        } else if (response.status === 401 || response.status === 403) {
+          analyzeErrorMsg =
+            parsedResp.data?.error ||
+            'Please sign in with a verified Google account to run Cloud Gemini Vision analysis.';
+        } else if (response.status === 429) {
+          analyzeErrorMsg =
+            parsedResp.data?.error ||
+            'AI rate limit or daily quota reached. Please wait a moment and try again.';
+        } else if (response.status === 400 || response.status === 413) {
+          analyzeErrorMsg = parsedResp.data?.error || upg.errors.photoFormat;
+        } else {
+          analyzeErrorMsg =
+            parsedResp.data?.error || EDGE_MODEL_UNAVAILABLE_REASON;
         }
+      } catch {
+        analyzeErrorMsg = EDGE_MODEL_UNAVAILABLE_REASON;
+      } finally {
+        clearTimeout(timeoutId);
       }
 
       if (!diagnostic) {
-        diagnostic = await analyzeProduceWithEdgeAi({
-          base64,
-          mimeType,
-          storageCondition,
-          language,
-          itemHint,
-        });
-        engineUsed = 'edge-offline';
-        setModelCached(isOfflineEdgeModelCached());
+        setErrorMessage(analyzeErrorMsg || EDGE_MODEL_UNAVAILABLE_REASON);
+        return;
       }
 
       if (!diagnostic.visualDisclaimer) {
@@ -523,10 +552,21 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
         }),
       });
       const parsed = await safeParseJsonResponse<{
+        error?: string;
         summary?: string;
         sources?: GroundingSource[];
         fallbackToEdge?: boolean;
       }>(response);
+
+      if (response.status === 401 || response.status === 403 || response.status === 429) {
+        setSafetyError(
+          parsed.data?.error ||
+            (response.status === 429
+              ? 'AI rate limit or daily quota reached. Please wait a moment and try again.'
+              : 'Please sign in with a verified Google account to use AI recall synthesis.')
+        );
+        return;
+      }
 
       if (parsed.isHtml || !parsed.ok || !parsed.data || parsed.data.fallbackToEdge || !parsed.data.summary?.trim()) {
         const fda = await runClientOpenFdaFallback(viewItem.diagnostic.itemName, language);
@@ -685,14 +725,22 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
             <button
               type="button"
               onClick={() => setScannerMode('photo')}
-              className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+              className={`relative min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                 scannerMode === 'photo'
-                  ? 'bg-white dark:bg-slate-800 text-[#1F2937] dark:text-slate-100 shadow-sm'
+                  ? 'text-[#1F2937] dark:text-slate-100'
                   : 'text-slate-600 dark:text-slate-400 hover:text-[#1F2937] dark:hover:text-slate-100'
               }`}
             >
-              <ScanLine className="w-3.5 h-3.5 text-[#087F5B] dark:text-[#22C55E]" />
-              <span>{v2.scannerModes.photoTab}</span>
+              {scannerMode === 'photo' && (
+                <motion.span
+                  layoutId="scannerModePill"
+                  transition={SPRING_SNAPPY}
+                  className="absolute inset-0 rounded-lg bg-white dark:bg-slate-800 shadow-sm -z-0"
+                  aria-hidden="true"
+                />
+              )}
+              <ScanLine className="relative z-10 w-3.5 h-3.5 text-[#087F5B] dark:text-[#22C55E]" />
+              <span className="relative z-10">{v2.scannerModes.photoTab}</span>
             </button>
             <button
               type="button"
@@ -700,14 +748,22 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 stopCamera();
                 setScannerMode('barcode');
               }}
-              className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+              className={`relative min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                 scannerMode === 'barcode'
-                  ? 'bg-white dark:bg-slate-800 text-[#1F2937] dark:text-slate-100 shadow-sm'
+                  ? 'text-[#1F2937] dark:text-slate-100'
                   : 'text-slate-600 dark:text-slate-400 hover:text-[#1F2937] dark:hover:text-slate-100'
               }`}
             >
-              <Barcode className="w-3.5 h-3.5 text-[#2563EB] dark:text-sky-400" />
-              <span>{v2.scannerModes.barcodeTab}</span>
+              {scannerMode === 'barcode' && (
+                <motion.span
+                  layoutId="scannerModePill"
+                  transition={SPRING_SNAPPY}
+                  className="absolute inset-0 rounded-lg bg-white dark:bg-slate-800 shadow-sm -z-0"
+                  aria-hidden="true"
+                />
+              )}
+              <Barcode className="relative z-10 w-3.5 h-3.5 text-[#2563EB] dark:text-sky-400" />
+              <span className="relative z-10">{v2.scannerModes.barcodeTab}</span>
             </button>
           </div>
 
@@ -752,20 +808,37 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
         </div>
       </div>
 
-      {scannerMode === 'barcode' ? (
-        <BarcodeScannerPanel
-          language={language}
-          storageCondition={storageCondition}
-          isSignedIn={isSignedIn}
-          onRequireSignIn={onRequireSignIn}
-          initialBarcode={handoffBarcode}
-          onConsumeInitialBarcode={() => setHandoffBarcode(null)}
-          onSaveProductToPantry={(item) => {
-            onLogToPantry(item);
-          }}
-        />
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <AnimatePresence mode="wait">
+        {scannerMode === 'barcode' ? (
+          <motion.div
+            key="barcode-panel"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+          >
+            <BarcodeScannerPanel
+              language={language}
+              storageCondition={storageCondition}
+              isSignedIn={isSignedIn}
+              onRequireSignIn={onRequireSignIn}
+              onRecordScanHistory={onRecordScanHistory}
+              initialBarcode={handoffBarcode}
+              onConsumeInitialBarcode={() => setHandoffBarcode(null)}
+              onSaveProductToPantry={(item) => {
+                onLogToPantry(item);
+              }}
+            />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="photo-panel"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
+          >
           {/* Left: Drag-and-Drop Food Upload Zone, Preview & Controls */}
           <div className="lg:col-span-7 flex flex-col gap-4">
             <div
@@ -907,38 +980,79 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 </div>
               </div>
 
-              {showGrid && (
-                <div className="pointer-events-none absolute inset-5 sm:inset-8 rounded-[20px]">
-                  <div className="absolute top-0 left-0 w-7 h-7 border-t-[3px] border-l-[3px] border-[#087F5B] rounded-tl-2xl" />
-                  <div className="absolute top-0 right-0 w-7 h-7 border-t-[3px] border-r-[3px] border-[#087F5B] rounded-tr-2xl" />
-                  <div className="absolute bottom-0 left-0 w-7 h-7 border-b-[3px] border-l-[3px] border-[#087F5B] rounded-bl-2xl" />
-                  <div className="absolute bottom-0 right-0 w-7 h-7 border-b-[3px] border-r-[3px] border-[#087F5B] rounded-br-2xl" />
-                </div>
-              )}
+              <AnimatePresence>
+                {showGrid && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+                    className="pointer-events-none absolute inset-5 sm:inset-8 rounded-[20px] bv-reticle-breathe"
+                  >
+                    <div className="absolute top-0 left-0 w-7 h-7 border-t-[3px] border-l-[3px] border-[#087F5B] rounded-tl-2xl" />
+                    <div className="absolute top-0 right-0 w-7 h-7 border-t-[3px] border-r-[3px] border-[#087F5B] rounded-tr-2xl" />
+                    <div className="absolute bottom-0 left-0 w-7 h-7 border-b-[3px] border-l-[3px] border-[#087F5B] rounded-bl-2xl" />
+                    <div className="absolute bottom-0 right-0 w-7 h-7 border-b-[3px] border-r-[3px] border-[#087F5B] rounded-br-2xl" />
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
-              {isAnalyzing && (
-                <div className="absolute inset-0 bg-[#090D16]/45 backdrop-blur-[2px] flex flex-col items-center justify-center z-20 p-4">
-                  <div className="bv-glass-panel rounded-2xl px-5 py-4 max-w-sm w-full shadow-lg space-y-2.5">
-                    <div className="flex items-center gap-3">
-                      <Loader2 className="w-5 h-5 text-[#066346] dark:text-emerald-400 animate-spin shrink-0" />
-                      <div>
-                        <p className="text-sm font-bold text-[#1E293B] dark:text-slate-100">{t.scanner.analyzingTitle}</p>
-                        <p className="text-xs text-slate-600 dark:text-slate-300">{loaderMessages[loaderStep]}</p>
+              <AnimatePresence>
+                {isAnalyzing && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="absolute inset-0 bg-[#090D16]/45 backdrop-blur-[2px] flex flex-col items-center justify-center z-20 p-4"
+                  >
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.95, y: 8 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.96 }}
+                      transition={SPRING_SNAPPY}
+                      className="bv-glass-panel rounded-2xl px-5 py-4 max-w-sm w-full shadow-lg space-y-2.5"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="relative w-8 h-8 flex items-center justify-center shrink-0">
+                          <motion.span
+                            aria-hidden="true"
+                            animate={{ scale: [1, 1.35, 1], opacity: [0.45, 0, 0.45] }}
+                            transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+                            className="absolute inset-0 rounded-full border border-[#087F5B] dark:border-emerald-400"
+                          />
+                          <Loader2 className="w-5 h-5 text-[#066346] dark:text-emerald-400 animate-spin" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-[#1E293B] dark:text-slate-100">{t.scanner.analyzingTitle}</p>
+                          <AnimatePresence mode="wait">
+                            <motion.p
+                              key={loaderStep}
+                              initial={{ opacity: 0, y: 4 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -4 }}
+                              transition={{ duration: 0.18 }}
+                              className="text-xs text-slate-600 dark:text-slate-300 truncate"
+                            >
+                              {loaderMessages[loaderStep]}
+                            </motion.p>
+                          </AnimatePresence>
+                        </div>
                       </div>
-                    </div>
-                    <div className="grid grid-cols-3 gap-1.5 pt-1">
-                      {loaderMessages.map((msg, idx) => (
-                        <div
-                          key={msg}
-                          className={`h-1.5 rounded-full transition-colors duration-300 ${
-                            idx <= loaderStep ? 'bg-[#087F5B]' : 'bg-slate-200 dark:bg-slate-700'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
+                      <div className="grid grid-cols-3 gap-1.5 pt-1">
+                        {loaderMessages.map((msg, idx) => (
+                          <div
+                            key={msg}
+                            className={`h-1.5 rounded-full transition-colors duration-300 ${
+                              idx <= loaderStep ? 'bg-[#087F5B]' : 'bg-slate-200 dark:bg-slate-700'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               {!isAnalyzing && (
                 <div className="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between gap-3">
@@ -995,15 +1109,18 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-              <button
+              <motion.button
                 type="button"
+                whileHover={isAnalyzing ? undefined : { y: -1 }}
+                whileTap={isAnalyzing ? undefined : { scale: 0.985 }}
+                transition={SPRING_SNAPPY}
                 disabled={isAnalyzing}
                 onClick={handleAnalyzeActiveOrCamera}
-                className="sm:col-span-6 min-h-[48px] px-5 py-3 rounded-xl bg-[#087F5B] hover:bg-[#066346] disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_8px_20px_-6px_rgba(8,127,91,0.45)] transition-all duration-150 active:scale-[0.98] cursor-pointer"
+                className="bv-btn-sheen sm:col-span-6 min-h-[48px] px-5 py-3 rounded-xl bg-[#087F5B] hover:bg-[#066346] disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_8px_20px_-6px_rgba(8,127,91,0.45)] transition-colors duration-150 cursor-pointer"
               >
                 <Sparkles className="w-4 h-4 text-[#BEF264]" />
                 <span>{isCameraActive ? t.scanner.snapAndCheck : t.scanner.analyzeWithAi}</span>
-              </button>
+              </motion.button>
 
               <button
                 type="button"
@@ -1046,12 +1163,15 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
 
               <button
                 type="button"
-                disabled={cachingModel || modelCached}
+                disabled={cachingModel || modelCached || !EDGE_FRESHNESS_MODEL_AVAILABLE}
+                title={!EDGE_FRESHNESS_MODEL_AVAILABLE ? EDGE_MODEL_UNAVAILABLE_REASON : undefined}
                 onClick={() => void handleDownloadOfflineModel()}
-                className={`inline-flex items-center gap-1 font-semibold cursor-pointer ${
-                  modelCached
-                    ? 'text-[#066346] dark:text-emerald-400 cursor-default'
-                    : 'text-[#2563EB] dark:text-sky-400 hover:underline'
+                className={`inline-flex items-center gap-1 font-semibold ${
+                  !EDGE_FRESHNESS_MODEL_AVAILABLE
+                    ? 'text-slate-400 dark:text-slate-500 cursor-not-allowed'
+                    : modelCached
+                      ? 'text-[#066346] dark:text-emerald-400 cursor-default'
+                      : 'text-[#2563EB] dark:text-sky-400 hover:underline cursor-pointer'
                 }`}
               >
                 {cachingModel ? (
@@ -1062,11 +1182,13 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                   <Download className="w-3 h-3" />
                 )}
                 <span>
-                  {cachingModel
-                    ? v2.scannerModes.cachingModelBtn
-                    : modelCached
-                      ? v2.scannerModes.modelCacheReady
-                      : v2.scannerModes.cacheModelBtn}
+                  {!EDGE_FRESHNESS_MODEL_AVAILABLE
+                    ? 'Offline Freshness ML Unavailable'
+                    : cachingModel
+                      ? v2.scannerModes.cachingModelBtn
+                      : modelCached
+                        ? v2.scannerModes.modelCacheReady
+                        : v2.scannerModes.cacheModelBtn}
                 </span>
               </button>
             </div>
@@ -1516,20 +1638,22 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                         <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
                           {safetySummary}
                         </p>
-                        {safetySources.length > 0 && (
+                        {safetySources.filter((src) => isSafeHttpUrl(src.uri)).length > 0 && (
                           <div className="pt-2 border-t border-slate-200 dark:border-slate-700/80 flex flex-col gap-1">
-                            {safetySources.map((src, i) => (
-                              <a
-                                key={`${src.uri}-${i}`}
-                                href={src.uri}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#2563EB] dark:text-sky-400 hover:underline truncate"
-                              >
-                                <ExternalLink className="w-3 h-3 shrink-0" />
-                                <span className="truncate">{src.title || src.uri}</span>
-                              </a>
-                            ))}
+                            {safetySources
+                              .filter((src) => isSafeHttpUrl(src.uri))
+                              .map((src, i) => (
+                                <a
+                                  key={`${src.uri}-${i}`}
+                                  href={src.uri}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#2563EB] dark:text-sky-400 hover:underline truncate"
+                                >
+                                  <ExternalLink className="w-3 h-3 shrink-0" />
+                                  <span className="truncate">{src.title || src.uri}</span>
+                                </a>
+                              ))}
                           </div>
                         )}
                       </div>
@@ -1643,8 +1767,9 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               </div>
             </MagneticTiltCard>
           </div>
-        </div>
-      )}
+        </motion.div>
+        )}
+      </AnimatePresence>
 
       <ImageCropModal
         open={Boolean(cropImageSrc)}

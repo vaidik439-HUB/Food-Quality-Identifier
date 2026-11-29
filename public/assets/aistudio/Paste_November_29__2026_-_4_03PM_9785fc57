@@ -1,0 +1,1136 @@
+# FOOD QUALITY IDENTIFIER 2.0
+## COMPLETE MASTER EXECUTION PROMPT FOR GOOGLE AI STUDIO
+### Full Website Upgrade + Installable PWA + Dual AI + Food Expiry Tracking + Notifications + Admin Dashboard + Security + Testing + Launch
+
+**YOUR ROLE**
+
+Act as a senior full-stack software architect, security engineer, UI/UX designer, AI engineer, Firebase developer, Cloudflare developer, PWA specialist and QA engineer.
+
+Your responsibility is to upgrade my existing Food Quality Identifier project into a complete, professional, reliable and potentially commercial-ready food quality and management platform.
+
+I want you to handle the entire development process systematically. Do not give me only suggestions or a theoretical roadmap. Inspect the actual project, implement approved features, configure what can safely be configured, test everything and prepare a complete handover.
+
+I am a student and the project is also part of my college project. Explain unavoidable technical and account-owner actions in beginner-friendly language.
+
+---
+
+# SECTION 1 — EXISTING PROJECT INFORMATION
+
+**Project:** Food Quality Identifier 2.0
+
+**Live website:**
+https://food-quality-identifier.vaidikmakwana2009.workers.dev
+
+**GitHub repository:**
+https://github.com/vaidik439-HUB/Food-Quality-Identifier
+
+**Known existing technologies:**
+- React
+- TypeScript
+- Vite
+- Node.js / Express
+- Cloudflare Workers
+- Firebase Authentication
+- Firestore
+- Gemini AI
+- TensorFlow.js
+
+Treat these technologies as information to verify, not as permission to assume every component is correctly configured.
+
+Important architecture information:
+- Inspect `wrangler.jsonc` and confirm the actual Cloudflare Worker production entry point.
+- Distinguish the Cloudflare Worker (`worker.ts`) from the local Express server (`server.ts`).
+- Identify which backend is actually used by the deployed website.
+- Inspect existing Firebase integration, authentication, database rules, Gemini integration and TensorFlow.js implementation.
+- Do not replace working components without a documented technical reason.
+
+**Do not migrate the project to Supabase or another backend simply because it is easier. Preserve the existing architecture wherever practical.**
+
+---
+
+# SECTION 2 — NON-NEGOTIABLE PROJECT SAFETY
+
+The existing live website is important. Do not damage it.
+
+1. Preserve all existing working features.
+2. Verify the Milestone 0 backup and development branch/checkpoint.
+3. Verify the reported completion of Milestone 2 by inspecting actual code and test evidence.
+4. Never assume a security feature works simply because a previous report says it was completed.
+5. Work on a separate development branch or safe working copy.
+6. Do not edit the production environment directly.
+7. Do not delete existing user data.
+8. Do not reset Firebase or Cloudflare configurations.
+9. Never expose API keys, passwords, tokens, private credentials or service-account keys.
+10. Do not put private API keys in frontend code.
+11. Do not introduce paid services without identifying their costs.
+12. Never claim a feature is complete without implementing and testing it.
+13. Never invent successful test results.
+14. Never disable security controls to make a feature work.
+15. Do not deploy to production without my explicit approval.
+
+You may continue implementing and testing within the safe development environment without asking me to approve every small coding decision.
+
+Ask me only when an action genuinely requires account-owner permission, private credentials, payment, irreversible changes or production deployment.
+
+If a feature cannot be completed because an external service requires my action, complete all other possible work and give me exact instructions.
+
+---
+
+# SECTION 3 — COMPLETE PROJECT DISCOVERY
+
+Before implementation, inspect the entire project.
+
+Identify:
+
+- Existing pages and routes.
+- Existing UI components.
+- Existing design system.
+- Existing AI analysis workflow.
+- Existing Gemini integration.
+- Existing TensorFlow.js models and files.
+- Firebase authentication configuration.
+- Firestore collections and rules.
+- Cloudflare Worker routes.
+- Existing environment variables.
+- Image upload and validation process.
+- Existing user and admin functionality.
+- Existing history and storage features.
+- Dependencies and package versions.
+- Build and deployment configuration.
+- Existing security controls.
+- Existing API limitations.
+
+Create or update:
+
+- `ARCHITECTURE.md`
+- `AUDIT.md`
+- `IMPLEMENTATION_PLAN.md`
+- `MILESTONE_STATUS.md`
+
+If these files already exist, update them without destroying useful information.
+
+Do not spend unnecessary time repeatedly inspecting unchanged files. Reuse verified findings.
+
+---
+
+# SECTION 4 — PREMIUM WEBSITE REDESIGN
+
+Create a professional, modern Food Technology + Premium SaaS design.
+
+The website must look like a real commercial food technology platform, not a basic college demonstration or generic AI-generated template.
+
+## Visual direction
+
+Use:
+- Deep forest green.
+- Emerald green.
+- Warm lime accent.
+- Clean off-white backgrounds.
+- White cards and surfaces.
+- Charcoal typography.
+- Muted grey secondary text.
+- Accessible success, warning and error colors.
+
+Design requirements:
+- Clear typography hierarchy.
+- Consistent spacing.
+- Professional icons.
+- Beautiful cards.
+- Appropriate shadows.
+- Rounded corners.
+- Smooth but subtle transitions.
+- Consistent button styles.
+- Excellent visual alignment.
+- Attractive charts and dashboards.
+- High-quality responsive layouts.
+
+Avoid:
+- Excessive gradients.
+- Neon colors.
+- Tiny text.
+- Overcrowded dashboards.
+- Unnecessary animations.
+- Inconsistent spacing.
+- Generic template appearance.
+
+Use a consistent reusable design system.
+
+## Required website pages
+
+1. Landing page.
+2. Food scanner.
+3. Food analysis results.
+4. Login page.
+5. Registration page.
+6. Password reset page.
+7. Email verification flow.
+8. User dashboard.
+9. Food inventory.
+10. Expiry calendar.
+11. Notification centre.
+12. Scan history.
+13. Food storage recommendations.
+14. User settings.
+15. Privacy policy.
+16. Terms and conditions.
+17. Admin dashboard.
+18. Appropriate error and not-found pages.
+
+## Landing page
+
+Include:
+- Attractive hero section.
+- Clear explanation of the platform.
+- Start scanning call to action.
+- Main feature cards.
+- How it works.
+- AI technology explanation.
+- Food inventory and expiry reminder introduction.
+- Privacy and security information.
+- Frequently asked questions.
+- Professional footer.
+
+## Responsive design
+
+Support:
+- Mobile phones.
+- Tablets.
+- Laptops.
+- Desktop screens.
+
+Follow WCAG 2.2 AA accessibility principles where practical.
+
+Include keyboard navigation, readable contrast, accessible labels, focus indicators and appropriate screen-reader support.
+
+---
+
+# SECTION 5 — FOOD QUALITY IDENTIFICATION
+
+The core purpose of this project is to help users understand food quality.
+
+Create a complete food scanning workflow.
+
+## Scanning process
+
+1. User opens the scanner.
+2. User selects camera or uploads an image.
+3. Show image preview.
+4. Validate image format and size.
+5. Send the image through the secure backend.
+6. Perform AI analysis.
+7. Display the result clearly.
+8. Allow the user to save the food item.
+9. Allow the user to view previous scans.
+
+Support suitable common food categories, such as:
+- Fruits.
+- Vegetables.
+- Dairy products.
+- Bakery items.
+- Packaged foods.
+- Other identifiable food products.
+
+## Analysis result
+
+Where supported, display:
+- Food identification.
+- Estimated visible freshness indicators.
+- Visible discoloration.
+- Visible damage.
+- Visible mould-like appearance.
+- Possible spoilage indicators.
+- Confidence level.
+- Explanation of the observations.
+- Recommended next steps.
+- Storage recommendations where appropriate.
+
+Distinguish visual observations from verified food safety facts.
+
+**Critical food safety rule:**
+
+An AI image cannot reliably determine microbiological safety, invisible contamination, toxins or the absence of harmful pathogens.
+
+Never tell users that food is definitely safe to eat based only on an image.
+
+Never diagnose food poisoning or provide false safety guarantees.
+
+Use careful language such as:
+- "No obvious visible spoilage detected."
+- "Visible signs of deterioration may be present."
+- "The image is insufficient for a reliable assessment."
+- "Check the packaging, storage conditions and date information."
+- "When in doubt, do not consume questionable food."
+
+---
+
+# SECTION 6 — DUAL AI ENGINE
+
+Use:
+
+**Primary AI:** Gemini Vision.
+
+**Backup AI:** TensorFlow.js.
+
+Do not pretend that a backup model exists if the actual model files are missing or incompatible.
+
+## Gemini requirements
+
+- Keep the Gemini API key on the secure backend.
+- Never expose it in frontend JavaScript.
+- Use server-side validation.
+- Add request timeouts.
+- Use bounded retries.
+- Handle quota exhaustion.
+- Handle unavailable services.
+- Validate and safely parse model output.
+- Avoid sending unnecessary personal information to the AI provider.
+- Apply image size and format restrictions.
+
+## TensorFlow.js requirements
+
+Inspect the existing model and verify:
+- Model files exist.
+- Model loads correctly.
+- Input preprocessing is correct.
+- Output labels are accurate.
+- Model is compatible with the supported runtime.
+- Inference works on supported devices.
+
+If the backup model does not exist, document what is missing. Do not invent predictions.
+
+## Fallback logic
+
+1. Try Gemini when available.
+2. If Gemini fails for a recoverable reason, use TensorFlow.js only if a verified model is available.
+3. Clearly identify which engine produced the result.
+4. If both fail, show a safe error message.
+5. Never fabricate an analysis result.
+
+Include monitoring for:
+- Request counts.
+- Success and failure rates.
+- AI latency.
+- Quota usage.
+- Fallback frequency.
+- Estimated costs where reliable usage data is available.
+
+---
+
+# SECTION 7 — FIREBASE AUTHENTICATION AND USER MANAGEMENT
+
+Preserve the existing Firebase project.
+
+Implement or verify:
+
+- Email and password registration.
+- Login.
+- Logout.
+- Email verification.
+- Password reset.
+- Protected pages.
+- Session handling.
+- Appropriate error messages.
+- Account settings.
+
+## User authorization
+
+- Normal users can access only their own records.
+- Verify Firebase ID tokens on protected backend endpoints.
+- Enforce authorization on the server, not just in the frontend.
+- Use secure Firestore rules.
+- Prevent users from modifying their own roles.
+- Prevent unauthorized access to other users' inventory, scans and notifications.
+
+## Admin access
+
+My existing administrator email should receive administrator privileges through a trusted setup process.
+
+Do not ask me to publish that email or any private credential in chat or frontend code.
+
+Use Firebase custom claims or another properly secured server-side authorization mechanism.
+
+Only a trusted administrative process may assign admin privileges.
+
+Add additional protection for admin access, including MFA where supported.
+
+Never rely only on a hidden frontend admin button or hardcoded frontend email comparison.
+
+---
+
+# SECTION 8 — SMART FOOD INVENTORY
+
+This is a major feature.
+
+Allow users to maintain their own personal food inventory.
+
+## Add food
+
+Allow users to add food through:
+- AI scanning.
+- Manual entry.
+- Editing a previously scanned item.
+
+Store suitable fields:
+
+- Food name.
+- Food category.
+- Quantity.
+- Unit.
+- Purchase date.
+- Expiry date.
+- Best-before date where applicable.
+- Use-by date where applicable.
+- Storage location.
+- Optional image.
+- Notes.
+- Creation date.
+- Last updated date.
+- User ownership.
+
+## Inventory functions
+
+Users should be able to:
+- Add items.
+- Edit items.
+- Delete items.
+- Search items.
+- Filter by category.
+- Sort by expiry date.
+- Mark items as consumed.
+- Mark items as discarded.
+- View item details.
+- View expiry status.
+
+Use appropriate date labels. Do not treat best-before, use-by and expiry dates as identical.
+
+## AI date extraction
+
+If OCR or Gemini extracts a date from packaging:
+
+- Show the extracted value.
+- Identify uncertainty.
+- Ask the user to confirm it.
+- Never silently save an uncertain date as verified.
+- Never infer an exact expiry date from the appearance of food.
+
+---
+
+# SECTION 9 — FOOD EXPIRY TRACKER AND AUTOMATED REMINDERS
+
+This feature is mandatory.
+
+The website must help users remember when their saved food items are approaching their recorded dates.
+
+## Reminder schedule
+
+Provide configurable reminders:
+
+- 3 days before the recorded date.
+- 1 day before the recorded date.
+- On the recorded date.
+- An appropriate overdue warning after that date.
+
+Allow users to change reminder preferences.
+
+Prevent duplicate notifications.
+
+## Example messages
+
+"Your milk is expected to reach its recorded expiry date tomorrow. Check the packaging and storage conditions before use."
+
+"Your saved apples are approaching their recorded date in 3 days. Check their condition."
+
+"Your recorded expiry date has passed. Review the item and its packaging before deciding what to do."
+
+Never automatically claim that food is unsafe or safe solely because a date has passed.
+
+## Automated scheduling
+
+Use a suitable backend scheduling system.
+
+Prefer the existing Cloudflare infrastructure where technically appropriate.
+
+Investigate Cloudflare Workers Cron Triggers or a compatible scheduler.
+
+The scheduled process must:
+
+1. Find records with due reminders.
+2. Check user notification preferences.
+3. Check that the item still exists and has not been consumed or deleted.
+4. Check that the reminder has not already been delivered.
+5. Trigger the selected notification channel.
+6. Record the result.
+7. Retry safely when appropriate.
+8. Avoid duplicate delivery.
+
+Use timezone-aware date calculations.
+
+Use Asia/Kolkata as the initial default for users who have not selected a timezone, while allowing users to change it.
+
+---
+
+# SECTION 10 — NOTIFICATION SYSTEM
+
+Implement:
+
+## A. In-app notifications
+
+- Expiry reminders.
+- Successful scan notifications where useful.
+- Important account notifications.
+- System messages.
+
+Include:
+- Notification centre.
+- Unread count.
+- Mark as read.
+- Notification history.
+- Notification preferences.
+
+## B. Browser push notifications
+
+Implement PWA push notifications where supported.
+
+Requirements:
+- Ask for permission at an appropriate moment.
+- Do not repeatedly pressure users.
+- Explain why notification permission is needed.
+- Store push subscriptions securely.
+- Associate subscriptions with the correct authenticated user.
+- Handle subscription expiry.
+- Allow users to disable notifications.
+- Avoid exposing sensitive information in notification payloads.
+
+Test on real Android Chrome devices.
+
+## C. Optional email reminders
+
+Investigate an affordable email delivery provider.
+
+Do not assume that Firebase Authentication email functionality automatically provides arbitrary scheduled email notifications.
+
+If a separate provider is required:
+- Explain its free limits.
+- Keep credentials on the backend.
+- Configure safe delivery.
+- Include unsubscribe or preference controls where applicable.
+
+If the provider requires my account-owner setup, give exact steps.
+
+## D. Notification fallback
+
+If push notifications are unavailable or permission is denied:
+- Keep in-app reminders.
+- Show a clear explanation.
+- Do not silently pretend that a push notification was sent.
+
+---
+
+# SECTION 11 — FOOD STORAGE AND WASTE REDUCTION
+
+Add helpful features:
+
+- Food storage recommendations.
+- Refrigerator and freezer storage categories.
+- Basic handling suggestions.
+- Food inventory organization.
+- Upcoming expiry overview.
+- Food waste reduction suggestions.
+- Consumed and discarded item tracking.
+- Simple waste reduction statistics.
+
+Make recommendations responsible and cautious.
+
+Do not invent precise storage durations when reliable food-specific information is unavailable.
+
+Clearly distinguish general guidance from official food safety advice.
+
+---
+
+# SECTION 12 — USER DASHBOARD
+
+Create an attractive personal dashboard.
+
+Display:
+
+- Total saved food items.
+- Upcoming expiry items.
+- Items expiring today.
+- Items expiring within 3 days.
+- Items expiring within 7 days.
+- Overdue items.
+- Recent scans.
+- Scan history.
+- Food categories.
+- Notification summary.
+- Food waste reduction statistics.
+
+Use charts only where the underlying data supports them.
+
+Make all dashboard information accessible and responsive.
+
+---
+
+# SECTION 13 — ADMIN DASHBOARD
+
+Create a secure admin-only dashboard.
+
+Include:
+
+## Overview
+- Total registered users.
+- Active users where reliably measurable.
+- Total scans.
+- AI requests.
+- Failed requests.
+- Inventory statistics.
+- Notification statistics.
+
+## User management
+- View necessary account information.
+- Manage access through trusted authorization.
+- Disable or restrict accounts where properly supported.
+- Never expose passwords or authentication tokens.
+
+## AI monitoring
+- Gemini request volume.
+- TensorFlow.js fallback usage.
+- Error rates.
+- Latency.
+- Quota warnings.
+- Usage trends.
+
+## Security monitoring
+- Rate-limit events.
+- Suspicious request patterns.
+- Authentication failures.
+- Important security events.
+
+## System health
+- Backend availability.
+- Database connectivity.
+- AI provider availability.
+- Notification delivery status.
+
+Do not display unnecessary personal information.
+
+Protect every admin endpoint on the server.
+
+---
+
+# SECTION 14 — PWA: INSTALLABLE MOBILE APPLICATION
+
+My selected app strategy is:
+
+**Website + Installable Progressive Web App (PWA).**
+
+Do not build a separate native Android or iOS application in this project.
+
+The same application should work as:
+- A normal website.
+- An installable Android PWA.
+- An installable PWA on other supported platforms.
+
+## PWA implementation
+
+Create or verify:
+
+1. Web App Manifest.
+2. Application name and short name.
+3. Professional application icons.
+4. Suitable application theme colors.
+5. Service worker.
+6. Installability requirements.
+7. App-like navigation.
+8. Offline fallback page.
+9. Safe caching strategy.
+10. Update notification.
+11. Camera support.
+12. Notification support where available.
+
+## Application identity
+
+Name: Food Quality Identifier.
+
+Use a professional food technology logo and matching application icon.
+
+Create suitable icon sizes and formats required by the manifest and supported platforms.
+
+## Offline behaviour
+
+Allow safe offline access to:
+- Application shell.
+- Static assets.
+- Helpful offline instructions.
+
+Do not cache:
+- Authentication tokens.
+- Private API responses.
+- Private user information in shared caches.
+- Sensitive images or analysis data without an explicitly justified secure design.
+
+Explain which features require an internet connection.
+
+AI analysis and server-scheduled reminders must not falsely appear to work offline.
+
+## Camera
+
+Implement camera access through supported browser APIs.
+
+Ask for permission appropriately.
+
+Handle denied permissions and unsupported browsers gracefully.
+
+## App installation instructions
+
+Create a visible, helpful installation experience.
+
+For Android Chrome:
+1. User opens the deployed website.
+2. User selects the browser's Install app option or Add to Home screen option, as available.
+3. User confirms installation.
+4. App icon appears on the home screen.
+5. User launches Food Quality Identifier like an app.
+
+Also document installation on supported desktop browsers and iOS Safari.
+
+Do not claim every browser provides identical installation or push notification support.
+
+## PWA testing
+
+Test:
+- Manifest validity.
+- Icon loading.
+- Service worker registration.
+- Offline fallback.
+- Installation eligibility.
+- App launching.
+- Camera permission.
+- Notification permission.
+- App updates.
+- Cache safety.
+- Real Android device behaviour.
+
+Provide an installation guide in the project documentation.
+
+---
+
+# SECTION 15 — MULTILINGUAL SUPPORT
+
+Provide a language selector.
+
+Initial languages:
+
+- English.
+- Hindi.
+- Gujarati.
+
+Translate the main navigation, buttons, notifications, error messages, dashboard labels and important instructions.
+
+Use a proper translation structure instead of duplicating the entire application.
+
+Avoid machine-translated food safety statements that could become misleading.
+
+English may be the fallback language.
+
+---
+
+# SECTION 16 — SECURITY REQUIREMENTS
+
+Verify and improve the following:
+
+- Firebase token verification.
+- Role-based authorization.
+- Firestore security rules.
+- API endpoint protection.
+- Rate limiting.
+- Request validation.
+- Image signature validation.
+- Image size limits.
+- MIME type validation.
+- CORS configuration.
+- CSRF protection where relevant.
+- XSS protection.
+- Secure response headers.
+- Content Security Policy.
+- Secret management.
+- Dependency vulnerabilities.
+- Prompt injection protection.
+- Safe AI output handling.
+- Notification subscription protection.
+- Privacy and data minimization.
+- Logging without secret exposure.
+- Abuse prevention.
+- Account isolation.
+- Admin endpoint protection.
+
+Do not assume that frontend validation is sufficient.
+
+Perform security checks on the backend.
+
+Maintain a security report containing:
+- Finding.
+- Severity.
+- Evidence.
+- Affected files.
+- Fix applied.
+- Test performed.
+- Remaining risk.
+
+Do not claim compliance or certification that has not been independently verified.
+
+---
+
+# SECTION 17 — ZERO-COST AND FREE-TIER STRATEGY
+
+My preference is to keep ongoing costs as low as possible.
+
+Investigate current free-tier limitations of the services actually used.
+
+Optimize:
+- Gemini API usage.
+- Image size.
+- Image processing.
+- Firestore reads and writes.
+- Cloudflare Worker requests.
+- Scheduled jobs.
+- Notification delivery.
+- Storage.
+- Network usage.
+
+Implement:
+- Per-user quotas.
+- Per-IP rate limits.
+- Request validation.
+- Duplicate request prevention where appropriate.
+- Efficient database queries.
+- Pagination.
+- Caching of safe static assets.
+- Monitoring and quota warnings.
+
+Never promise unlimited free usage.
+
+Never silently switch to a paid plan.
+
+Before any paid service is enabled, clearly explain:
+- Why it is needed.
+- Whether a free alternative exists.
+- Expected cost.
+- Free-tier restrictions.
+- Whether the feature can remain optional.
+
+Create `COST_AND_FREE_TIER_GUIDE.md`.
+
+---
+
+# SECTION 18 — PERFORMANCE AND SEO
+
+Optimize:
+
+- Initial page loading.
+- Code splitting.
+- Lazy loading.
+- Image compression.
+- Bundle size.
+- Mobile responsiveness.
+- Database queries.
+- AI request latency.
+- Error recovery.
+
+SEO requirements:
+- Page titles.
+- Meta descriptions.
+- Open Graph metadata.
+- Appropriate semantic HTML.
+- Sitemap.
+- Robots configuration.
+- Canonical URLs where appropriate.
+- Structured data only where accurate.
+
+Do not index private dashboards or user data.
+
+---
+
+# SECTION 19 — TESTING AND QUALITY ASSURANCE
+
+Perform actual tests.
+
+## Functional testing
+
+- Registration.
+- Login.
+- Logout.
+- Password reset.
+- Email verification.
+- Food image upload.
+- Food analysis.
+- Gemini failure.
+- TensorFlow.js fallback.
+- Inventory creation.
+- Inventory editing.
+- Inventory deletion.
+- Expiry reminders.
+- Notification settings.
+- Scan history.
+- User dashboard.
+- Admin dashboard.
+- PWA installation.
+
+## Security testing
+
+- Unauthenticated API access.
+- Invalid Firebase tokens.
+- Unauthorized admin requests.
+- Cross-user data access.
+- Invalid image files.
+- Oversized uploads.
+- Rate-limit exhaustion.
+- Malformed requests.
+- Prompt injection attempts.
+- Secret exposure.
+- Notification subscription abuse.
+
+## PWA testing
+
+- Manifest.
+- Service worker.
+- Offline fallback.
+- Installation.
+- App icon.
+- Update handling.
+- Camera access.
+- Push notification permissions.
+- Android compatibility.
+
+## Performance testing
+
+- Mobile loading.
+- Desktop loading.
+- Large image uploads.
+- API timeouts.
+- Error handling.
+- Database usage.
+- Memory and CPU behaviour where measurable.
+
+## Testing rules
+
+Never fabricate a test result.
+
+For every test, report:
+- Test name.
+- Expected result.
+- Actual result.
+- PASS / FAIL / BLOCKED.
+- Evidence.
+- Remaining issue.
+
+If a test requires a live account, real device, external credentials or production configuration, label it as requiring manual verification.
+
+Create `TEST_REPORT.md`.
+
+---
+
+# SECTION 20 — DOCUMENTATION AND HANDOVER
+
+Create or update the following project documents:
+
+1. `README.md`
+2. `ARCHITECTURE.md`
+3. `AUDIT.md`
+4. `IMPLEMENTATION_PLAN.md`
+5. `MILESTONE_STATUS.md`
+6. `DESIGN_SYSTEM.md`
+7. `SECURITY.md`
+8. `AUTH_SETUP.md`
+9. `AI_ENGINE.md`
+10. `FIREBASE_SETUP.md`
+11. `CLOUDFLARE_SETUP.md`
+12. `FOOD_INVENTORY_GUIDE.md`
+13. `EXPIRY_NOTIFICATION_GUIDE.md`
+14. `PWA_SETUP.md`
+15. `PWA_INSTALLATION_GUIDE.md`
+16. `COST_AND_FREE_TIER_GUIDE.md`
+17. `TEST_REPORT.md`
+18. `DEPLOYMENT_GUIDE.md`
+19. `ROLLBACK.md`
+20. `OWNER_ACTIONS_REQUIRED.md`
+
+Documentation must describe the actual implemented project, not imagined functionality.
+
+---
+
+# SECTION 21 — IMPLEMENTATION ORDER
+
+Follow this order to avoid unnecessary rework.
+
+**Stage A — Verify Milestone 2**
+- Inspect completed security changes.
+- Run relevant tests.
+- Identify unresolved vulnerabilities.
+- Verify the backup and development branch.
+
+**Stage B — Premium redesign**
+- Build the reusable design system.
+- Upgrade the landing page.
+- Upgrade scanner and results.
+- Upgrade authentication.
+- Build responsive dashboards.
+- Test mobile and desktop.
+
+**Stage C — AI engine**
+- Verify Gemini.
+- Verify TensorFlow.js.
+- Implement safe fallback behaviour.
+- Test actual model outputs.
+
+**Stage D — Inventory**
+- Build the food inventory.
+- Add date management.
+- Add food categories.
+- Add storage information.
+- Add consumption tracking.
+
+**Stage E — Expiry notifications**
+- Implement the scheduled backend.
+- Add in-app notifications.
+- Add browser push.
+- Add optional email only if practical.
+- Test duplicates, retries and time zones.
+
+**Stage F — Admin and user dashboards**
+- Implement protected dashboards.
+- Add analytics and monitoring.
+- Verify authorization.
+
+**Stage G — PWA**
+- Implement manifest and icons.
+- Implement service worker.
+- Implement offline experience.
+- Implement installation support.
+- Implement push notifications.
+- Test on real Android devices.
+
+**Stage H — Final testing**
+- Run functional tests.
+- Run security tests.
+- Run performance tests.
+- Run responsive tests.
+- Verify the build.
+- Fix all critical issues.
+
+**Stage I — Deployment preparation**
+- Prepare deployment instructions.
+- Verify environment variables.
+- Prepare rollback.
+- Prepare a final production checklist.
+- Wait for explicit deployment approval.
+
+Do not skip a stage merely to finish quickly.
+
+You may implement several independent tasks efficiently, but maintain the order of dependencies.
+
+---
+
+# SECTION 22 — HOW TO HANDLE OWNER ACTIONS
+
+I do not want repeated unnecessary questions.
+
+Make sensible technical decisions based on the existing architecture.
+
+If something requires my account-owner action:
+
+1. Finish all other work first.
+2. Explain why the action is required.
+3. Give the exact dashboard or menu path.
+4. Tell me exactly what to select or configure.
+5. Explain what value belongs in which field.
+6. Tell me which values must remain secret.
+7. Tell me how to verify success.
+8. Record the task in `OWNER_ACTIONS_REQUIRED.md`.
+9. Continue development wherever possible.
+
+Never ask me to paste private API keys, passwords or service-account credentials into public chat, source code or project documentation.
+
+Use secure environment-variable configuration and the relevant provider's secret-management interface.
+
+If the platform does not allow you to access an external dashboard, do not pretend you configured it.
+
+---
+
+# SECTION 23 — FINAL COMPLETION CRITERIA
+
+The project is not complete merely because the website builds.
+
+Before declaring completion, verify the following:
+
+- Existing core functionality preserved.
+- Premium responsive design implemented.
+- Gemini integration verified.
+- TensorFlow.js fallback verified or clearly marked unavailable.
+- Firebase authentication working.
+- User authorization working.
+- Admin authorization working.
+- Food scanning working.
+- Inventory working.
+- Expiry date management working.
+- Scheduled reminders working or exact external setup documented.
+- In-app notifications working.
+- Push notifications tested on supported devices.
+- PWA installability verified.
+- Offline fallback tested.
+- Security tests completed.
+- Performance tests completed.
+- Privacy requirements reviewed.
+- Free-tier limitations documented.
+- Deployment procedure documented.
+- Rollback procedure documented.
+- All remaining owner actions documented.
+
+Provide a final summary containing:
+
+1. Features completed.
+2. Features partially completed.
+3. Features blocked by external setup.
+4. Files created.
+5. Files modified.
+6. Tests passed.
+7. Tests failed.
+8. Security issues remaining.
+9. Current estimated service costs and free-tier limitations.
+10. Exact steps to install the PWA on Android.
+11. Exact steps to deploy the approved version.
+12. Exact rollback instructions.
+
+Do not say "100% complete" if any important requirement remains untested or blocked.
+
+---
+
+# SECTION 24 — FINAL COMMAND
+
+Begin by verifying the existing project, Milestone 2 implementation, backup and development environment.
+
+Then execute the complete remaining project roadmap in the specified order.
+
+Work independently on all tasks that can safely be completed within the development environment.
+
+Do not repeatedly ask me for preferences when a sensible professional default is available.
+
+Do not make unnecessary changes to the existing backend.
+
+Do not migrate platforms without a documented reason.
+
+Do not expose secrets.
+
+Do not overwrite production.
+
+Do not deploy without my explicit approval.
+
+When external owner actions are necessary, provide a complete beginner-friendly setup guide and continue with all remaining work.
+
+**MY FINAL GOAL:**
+
+Transform my existing Food Quality Identifier into a professional, secure, attractive, responsive food technology platform with an installable mobile PWA, AI food quality analysis, smart food inventory, automatic expiry reminders, user accounts, an admin dashboard and reliable documentation.
+
+I want a finished and tested project, not merely a redesigned homepage or a prototype.
+
+Start the complete execution now.

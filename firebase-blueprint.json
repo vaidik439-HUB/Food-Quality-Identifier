@@ -5,226 +5,160 @@
       "description": "Authenticated Food Quality Identifier user profile.",
       "type": "object",
       "properties": {
-        "uid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "displayName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "email": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 200
-        },
-        "photoURL": {
-          "type": "string",
-          "maxLength": 500
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
     },
-    "PantryBatch": {
-      "title": "PantryBatch",
-      "description": "Optical produce inspection record and shelf-life tracking state.",
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Per-user timezone (default Asia/Kolkata), expiry reminder schedule, and notification channel settings.",
       "type": "object",
       "properties": {
-        "ownerId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "itemName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "category": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 60
-        },
-        "imageUrl": {
-          "type": "string",
-          "maxLength": 200000
-        },
-        "scannedAt": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 64
-        },
-        "storageCondition": {
-          "type": "string",
-          "enum": ["Refrigerated (4°C)", "Crisper Drawer (2°C)", "Countertop (21°C)"],
-          "maxLength": 40
-        },
-        "status": {
-          "type": "string",
-          "enum": ["active", "consumed", "composted", "discarded"],
-          "maxLength": 20
-        },
-        "isLiveAiScan": {
-          "type": "boolean"
-        },
-        "estimatedWeightKg": {
-          "type": "number"
-        },
-        "estimatedValueUsd": {
-          "type": "number"
-        },
-        "freshnessScore": {
-          "type": "integer"
-        },
-        "verdict": {
-          "type": "string",
-          "enum": ["Peak Freshness", "Consume Soon", "Spoiled / Unsafe"],
-          "maxLength": 32
-        },
-        "verdictAction": {
-          "type": "string",
-          "maxLength": 80
-        },
-        "confidence": {
-          "type": "number"
-        },
-        "shelfLifeEstimate": {
-          "type": "string",
-          "maxLength": 160
-        },
-        "nutritionalRetention": {
-          "type": "string",
-          "maxLength": 200
-        },
-        "microbialRisk": {
-          "type": "string",
-          "enum": ["Low", "Moderate", "High"],
-          "maxLength": 20
-        },
-        "microbialSummary": {
-          "type": "string",
-          "maxLength": 500
-        },
-        "surfaceTextureScore": {
-          "type": "integer"
-        },
-        "surfaceTextureNote": {
-          "type": "string",
-          "maxLength": 300
-        },
-        "browningIndexScore": {
-          "type": "integer"
-        },
-        "browningIndexNote": {
-          "type": "string",
-          "maxLength": 300
-        },
-        "moistureLevelScore": {
-          "type": "integer"
-        },
-        "moistureLevelNote": {
-          "type": "string",
-          "maxLength": 300
-        },
-        "spoilageFlags": {
-          "type": "array"
-        },
-        "storageRecommendation": {
-          "type": "string",
-          "maxLength": 600
-        },
-        "degradationCurve": {
-          "type": "array"
-        },
-        "checkIns": {
-          "type": "array"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "timezone": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "remindersEnabled": { "type": "boolean" },
+        "days3Before": { "type": "boolean" },
+        "day1Before": { "type": "boolean" },
+        "dayOfExpiry": { "type": "boolean" },
+        "overdueNotice": { "type": "boolean" },
+        "inAppEnabled": { "type": "boolean" },
+        "pushEnabled": { "type": "boolean" },
+        "emailEnabled": { "type": "boolean" },
+        "preferredLanguage": { "type": "string", "enum": ["en", "hi", "gu", "es", "fr", "ar"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "timezone", "remindersEnabled", "updatedAt"]
+    },
+    "PantryBatch": {
+      "title": "PantryBatch",
+      "description": "Optical produce inspection record, confirmed packaging dates, and smart pantry shelf-life state.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "itemName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "imageUrl": { "type": "string", "maxLength": 200000 },
+        "scannedAt": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "storageCondition": { "type": "string", "enum": ["Refrigerated (4°C)", "Crisper Drawer (2°C)", "Countertop (21°C)"], "maxLength": 40 },
+        "status": { "type": "string", "enum": ["active", "consumed", "composted", "discarded"], "maxLength": 20 },
+        "isLiveAiScan": { "type": "boolean" },
+        "estimatedWeightKg": { "type": "number" },
+        "estimatedValueUsd": { "type": "number" },
+        "freshnessScore": { "type": "integer" },
+        "verdict": { "type": "string", "enum": ["Peak Freshness", "Consume Soon", "Spoiled / Unsafe"], "maxLength": 32 },
+        "verdictAction": { "type": "string", "maxLength": 80 },
+        "confidence": { "type": "number" },
+        "shelfLifeEstimate": { "type": "string", "maxLength": 160 },
+        "nutritionalRetention": { "type": "string", "maxLength": 200 },
+        "microbialRisk": { "type": "string", "enum": ["Low", "Moderate", "High"], "maxLength": 20 },
+        "microbialSummary": { "type": "string", "maxLength": 500 },
+        "surfaceTextureScore": { "type": "integer" },
+        "surfaceTextureNote": { "type": "string", "maxLength": 300 },
+        "browningIndexScore": { "type": "integer" },
+        "browningIndexNote": { "type": "string", "maxLength": 300 },
+        "moistureLevelScore": { "type": "integer" },
+        "moistureLevelNote": { "type": "string", "maxLength": 300 },
+        "spoilageFlags": { "type": "array" },
+        "storageRecommendation": { "type": "string", "maxLength": 600 },
+        "degradationCurve": { "type": "array" },
+        "checkIns": { "type": "array" },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 32 },
+        "storageZone": { "type": "string", "enum": ["fridge", "crisper", "freezer", "pantry", "counter"], "maxLength": 24 },
+        "dateType": { "type": "string", "enum": ["expiry", "best_before", "use_by"], "maxLength": 24 },
+        "purchaseDate": { "type": "string", "maxLength": 32 },
+        "expiryDate": { "type": "string", "maxLength": 32 },
+        "dateConfirmed": { "type": "boolean" },
+        "brand": { "type": "string", "maxLength": 120 },
+        "barcode": { "type": "string", "maxLength": 32 },
+        "nutriScore": { "type": "string", "maxLength": 8 },
+        "novaGroup": { "type": "integer" },
+        "allergens": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
-        "ownerId",
-        "itemName",
-        "category",
-        "imageUrl",
-        "scannedAt",
-        "storageCondition",
-        "status",
-        "isLiveAiScan",
-        "estimatedWeightKg",
-        "estimatedValueUsd",
-        "freshnessScore",
-        "verdict",
-        "verdictAction",
-        "confidence",
-        "shelfLifeEstimate",
-        "nutritionalRetention",
-        "microbialRisk",
-        "microbialSummary",
-        "surfaceTextureScore",
-        "surfaceTextureNote",
-        "browningIndexScore",
-        "browningIndexNote",
-        "moistureLevelScore",
-        "moistureLevelNote",
-        "spoilageFlags",
-        "storageRecommendation",
-        "degradationCurve",
-        "checkIns",
-        "createdAt",
-        "updatedAt"
+        "ownerId", "itemName", "category", "imageUrl", "scannedAt", "storageCondition",
+        "status", "isLiveAiScan", "estimatedWeightKg", "estimatedValueUsd", "freshnessScore",
+        "verdict", "verdictAction", "confidence", "shelfLifeEstimate", "nutritionalRetention",
+        "microbialRisk", "microbialSummary", "surfaceTextureScore", "surfaceTextureNote",
+        "browningIndexScore", "browningIndexNote", "moistureLevelScore", "moistureLevelNote",
+        "spoilageFlags", "storageRecommendation", "degradationCurve", "checkIns",
+        "createdAt", "updatedAt"
       ]
+    },
+    "ExpiryNotification": {
+      "title": "ExpiryNotification",
+      "description": "Deduplicated expiry or best-before reminder generated for a pantry item.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dedupeKey": { "type": "string", "minLength": 4, "maxLength": 160 },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "itemName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "window": { "type": "string", "enum": ["3_days", "1_day", "today", "overdue"] },
+        "dateType": { "type": "string", "enum": ["expiry", "best_before", "use_by"] },
+        "targetDate": { "type": "string", "maxLength": 32 },
+        "localDate": { "type": "string", "maxLength": 32 },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "severity": { "type": "string", "enum": ["info", "warning", "urgent"] },
+        "title": { "type": "string", "maxLength": 180 },
+        "message": { "type": "string", "maxLength": 600 },
+        "safetyNote": { "type": "string", "maxLength": 400 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "dedupeKey", "itemId", "itemName", "window", "title", "message", "read", "createdAt", "updatedAt"]
+    },
+    "PushSubscriptionRecord": {
+      "title": "PushSubscriptionRecord",
+      "description": "Browser Web Push notification subscription registered by user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "endpoint": { "type": "string", "minLength": 8, "maxLength": 600 },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "endpoint", "createdAt", "updatedAt"]
+    },
+    "ScanHistoryRecord": {
+      "title": "ScanHistoryRecord",
+      "description": "Persistent history of visual food screenings and barcode inspections.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "itemName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 60 },
+        "scanType": { "type": "string", "enum": ["photo", "barcode"] },
+        "freshnessScore": { "type": "integer" },
+        "verdict": { "type": "string", "maxLength": 40 },
+        "confidence": { "type": "number" },
+        "engineUsed": { "type": "string", "maxLength": 64 },
+        "scannedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "itemName", "scanType", "scannedAt", "createdAt"]
     },
     "ChatMessage": {
       "title": "ChatMessage",
       "description": "Multi-turn Gemini food safety and search-grounded assistant message.",
       "type": "object",
       "properties": {
-        "ownerId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "role": {
-          "type": "string",
-          "enum": ["user", "model"],
-          "maxLength": 16
-        },
-        "text": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 8000
-        },
-        "modelUsed": {
-          "type": "string",
-          "maxLength": 64
-        },
-        "sources": {
-          "type": "array"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "model"], "maxLength": 16 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "modelUsed": { "type": "string", "maxLength": 64 },
+        "sources": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "role", "text", "modelUsed", "sources", "createdAt"]
     },
@@ -233,103 +167,31 @@
       "description": "Two-way direct support message between a signed-in user and the site administrator.",
       "type": "object",
       "properties": {
-        "ownerId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "senderRole": {
-          "type": "string",
-          "enum": ["user", "admin"],
-          "maxLength": 16
-        },
-        "senderName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "senderEmail": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 200
-        },
-        "text": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 4000
-        },
-        "readByUser": {
-          "type": "boolean"
-        },
-        "readByAdmin": {
-          "type": "boolean"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderRole": { "type": "string", "enum": ["user", "admin"], "maxLength": 16 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "senderEmail": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "readByUser": { "type": "boolean" },
+        "readByAdmin": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "ownerId",
-        "senderRole",
-        "senderName",
-        "senderEmail",
-        "text",
-        "readByUser",
-        "readByAdmin",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["ownerId", "senderRole", "senderName", "senderEmail", "text", "readByUser", "readByAdmin", "createdAt", "updatedAt"]
     },
     "UserFeedback": {
       "title": "UserFeedback",
       "description": "User rating and optional comment submitted on a food quality scan.",
       "type": "object",
       "properties": {
-        "ownerId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "userName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "userEmail": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 200
-        },
-        "rating": {
-          "type": "string",
-          "enum": ["helpful", "needs_work"],
-          "maxLength": 20
-        },
-        "itemName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "comment": {
-          "type": "string",
-          "maxLength": 1000
-        },
-        "language": {
-          "type": "string",
-          "enum": ["en", "hi", "gu", "es", "fr", "ar"],
-          "maxLength": 10
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "userEmail": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "rating": { "type": "string", "enum": ["helpful", "needs_work"], "maxLength": 20 },
+        "itemName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "comment": { "type": "string", "maxLength": 1000 },
+        "language": { "type": "string", "enum": ["en", "hi", "gu", "es", "fr", "ar"], "maxLength": 10 },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "userName", "userEmail", "rating", "itemName", "comment", "language", "createdAt"]
     },
@@ -338,31 +200,11 @@
       "description": "Weekly kitchen freshness tips email subscription for signed-in users.",
       "type": "object",
       "properties": {
-        "ownerId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "userName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "email": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 200
-        },
-        "language": {
-          "type": "string",
-          "enum": ["en", "hi", "gu", "es", "fr", "ar"],
-          "maxLength": 10
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "language": { "type": "string", "enum": ["en", "hi", "gu", "es", "fr", "ar"], "maxLength": 10 },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "userName", "email", "language", "createdAt"]
     }
@@ -372,9 +214,25 @@
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "User profile document readable by the verified owner or verified admin."
     },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User timezone (default Asia/Kolkata) and expiry reminder channel preferences."
+    },
     "/users/{userId}/pantryItems/{itemId}": {
       "schema": { "$ref": "#/entities/PantryBatch" },
-      "description": "User-owned pantry produce inspection batches and check-in history."
+      "description": "User-owned pantry produce inspection batches, packaging dates, and check-in history."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/ExpiryNotification" },
+      "description": "Deduplicated expiry and best-before alerts owned by the user."
+    },
+    "/users/{userId}/pushSubscriptions/{subId}": {
+      "schema": { "$ref": "#/entities/PushSubscriptionRecord" },
+      "description": "Web Push subscriptions registered by the user."
+    },
+    "/users/{userId}/scanHistory/{scanId}": {
+      "schema": { "$ref": "#/entities/ScanHistoryRecord" },
+      "description": "User-owned scan history log."
     },
     "/users/{userId}/chatMessages/{messageId}": {
       "schema": { "$ref": "#/entities/ChatMessage" },

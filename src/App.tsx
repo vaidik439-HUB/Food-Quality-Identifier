@@ -1,45 +1,62 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   onAuthStateChanged,
   signInWithPopup,
   signOut,
   type User,
 } from 'firebase/auth';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import {
   Activity,
   Archive,
   BarChart3,
   ClipboardCheck,
+  FileText,
   MessageSquare,
   ScanLine,
+  ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
+import { EASE_OUT_EXPO, SPRING_SNAPPY } from './utils/motionPresets';
 import { auth, googleProvider } from './firebase';
 import {
   clearChatMessagesInFirestore,
+  deleteNotificationFromFirestore,
   ensureUserProfile,
   isAdminEmail,
   markDirectMessagesRead,
+  markNotificationReadInFirestore,
   saveChatMessageToFirestore,
   saveFeedbackToFirestore,
+  saveNotificationToFirestore,
   savePantryItemToFirestore,
+  savePushSubscriptionToFirestore,
+  saveScanHistoryToFirestore,
+  saveUserSettingsToFirestore,
   sendDirectMessageToFirestore,
   subscribeToChatMessages,
   subscribeToDirectMessages,
+  subscribeToNotifications,
   subscribeToPantryItems,
+  subscribeToScanHistory,
+  subscribeToUserSettings,
   updatePantryCheckInInFirestore,
   updatePantryStatusInFirestore,
   updatePantryStorageInFirestore,
 } from './services/pantryFirestore';
 import type {
+  AppPage,
   AppTab,
   ChatMessageRecord,
   ChatMode,
   DietaryFilter,
   DirectMessageRecord,
+  NotificationRecord,
   PantryItem,
   RescueRecipe,
+  ScanHistoryEntry,
   StorageCondition,
+  UserSettingsRecord,
 } from './types/bioveritas';
 import { SAMPLE_SPECIMENS, estimateItemWeightAndValue } from './data/samples';
 import {
@@ -51,7 +68,10 @@ import { UPGRADE_STRINGS } from './i18n/upgradeStrings';
 import { V2_STRINGS } from './i18n/v2Strings';
 import { LANDING_STRINGS } from './i18n/landingStrings';
 import { ADMIN_STRINGS } from './i18n/adminStrings';
+import { APP20_STRINGS } from './i18n/app20Strings';
+import { EXTRA_STRINGS } from './i18n/extraStrings';
 import { TopNav } from './components/TopNav';
+import { OfflineBanner } from './components/OfflineBanner';
 import { HeroSection } from './components/HeroSection';
 import { LandingSections } from './components/LandingSections';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -62,11 +82,19 @@ import { InsightsView } from './components/InsightsView';
 import { AssistantView } from './components/AssistantView';
 import { BusinessQcView } from './components/BusinessQcView';
 import { AdminDashboardView } from './components/AdminDashboardView';
+import { AuthViews } from './components/AuthViews';
+import { UserDashboardView } from './components/UserDashboardView';
+import { NotificationCentreView } from './components/NotificationCentreView';
+import { ScanHistoryView } from './components/ScanHistoryView';
+import { StorageGuideView } from './components/StorageGuideView';
+import { UserSettingsView } from './components/UserSettingsView';
+import { NotFoundView } from './components/NotFoundView';
 import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { LegalModal } from './components/LegalModal';
 import { GuidesModal } from './components/GuidesModal';
 import { SiteFooter } from './components/SiteFooter';
 import { ensureCsrfToken, apiFetch, safeParseJsonResponse } from './utils/security';
+import { clearSessionScanCache } from './utils/scanCache';
 import {
   getSavedCookieConsent,
   saveCookieConsent,
@@ -79,10 +107,17 @@ import {
 } from './services/edgeAiAnalyzer';
 import { fetchKeylessRescueRecipes } from './services/recipeFallback';
 import {
+  DEFAULT_USER_SETTINGS,
   getLocalImageThumbMap,
+  loadLocalNotifications,
   loadLocalPantryFromDb,
+  loadLocalScanHistory,
+  loadLocalUserSettings,
   saveLocalImageThumb,
+  saveLocalNotifications,
   saveLocalPantryToDb,
+  saveLocalScanHistory,
+  saveLocalUserSettings,
 } from './services/localDb';
 import {
   clearLocalGuestProfile,
@@ -92,6 +127,7 @@ import {
   type LocalGuestProfile,
 } from './utils/localAuth';
 import { useBackgroundParallax } from './hooks/useBackgroundParallax';
+import { evaluateExpiryReminders } from '../shared/expiryReminders';
 
 const STORAGE_KEY = 'bioveritas_pantry_v1';
 const LANGUAGE_KEY = 'food_quality_lang';
@@ -99,6 +135,35 @@ const THEME_KEY = 'food_quality_theme';
 const VALID_LANGUAGES = new Set<SupportedLanguage>(['en', 'hi', 'gu', 'es', 'fr', 'ar']);
 
 type ThemeMode = 'dark' | 'light';
+
+const PAGE_TO_PATH: Record<Exclude<AppPage, 'not-found'>, string> = {
+  landing: '/',
+  scanner: '/scanner',
+  results: '/results',
+  login: '/login',
+  register: '/register',
+  'forgot-password': '/forgot-password',
+  'verify-email': '/verify-email',
+  dashboard: '/dashboard',
+  inventory: '/inventory',
+  calendar: '/calendar',
+  notifications: '/notifications',
+  history: '/history',
+  'storage-guide': '/storage-guide',
+  settings: '/settings',
+  privacy: '/privacy',
+  terms: '/terms',
+  admin: '/admin',
+};
+
+function resolvePageFromPathname(pathname: string): AppPage {
+  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname || '/';
+  const match = (Object.entries(PAGE_TO_PATH) as Array<[Exclude<AppPage, 'not-found'>, string]>).find(
+    ([, path]) => path === normalized
+  );
+  if (match) return match[0];
+  return 'not-found';
+}
 
 function loadSavedTheme(): ThemeMode {
   try {
@@ -130,6 +195,8 @@ function mergeItemLocalFields(cloudItem: PantryItem, localMatch?: PantryItem, lo
     imageUrl: cloudItem.imageUrl || localThumb || localMatch?.imageUrl || '',
     purchaseDate: cloudItem.purchaseDate ?? localMatch?.purchaseDate,
     expiryDate: cloudItem.expiryDate ?? localMatch?.expiryDate,
+    dateType: cloudItem.dateType ?? localMatch?.dateType,
+    dateConfirmed: cloudItem.dateConfirmed ?? localMatch?.dateConfirmed,
     quantity: cloudItem.quantity ?? localMatch?.quantity,
     unit: cloudItem.unit ?? localMatch?.unit,
     storageZone: cloudItem.storageZone ?? localMatch?.storageZone,
@@ -181,6 +248,10 @@ function loadLocalPantry(): PantryItem[] {
 
 export default function App() {
   useBackgroundParallax();
+
+  const [currentPage, setCurrentPage] = useState<AppPage>(() =>
+    typeof window !== 'undefined' ? resolvePageFromPathname(window.location.pathname) : 'landing'
+  );
   const [activeTab, setActiveTab] = useState<AppTab>('scanner');
   const [language, setLanguage] = useState<SupportedLanguage>(loadSavedLanguage);
   const [theme, setTheme] = useState<ThemeMode>(loadSavedTheme);
@@ -197,11 +268,21 @@ export default function App() {
   const [pendingUploadFile, setPendingUploadFile] = useState<File | null>(null);
   const [isRecalibrating, setIsRecalibrating] = useState(false);
 
+  // 2.0 Settings, Notifications & Scan History
+  const [userSettings, setUserSettings] = useState<UserSettingsRecord>(loadLocalUserSettings);
+  const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
+  const [evaluatingReminders, setEvaluatingReminders] = useState(false);
+  const [scanHistory, setScanHistory] = useState<ScanHistoryEntry[]>([]);
+
   const pantryRef = useRef<PantryItem[]>(pantryItems);
   const thumbMapRef = useRef<Map<string, string>>(new Map());
+  const notificationsRef = useRef<NotificationRecord[]>(notifications);
   useEffect(() => {
     pantryRef.current = pantryItems;
   }, [pantryItems]);
+  useEffect(() => {
+    notificationsRef.current = notifications;
+  }, [notifications]);
 
   // Easy Cooking Recipes state
   const [recipes, setRecipes] = useState<RescueRecipe[]>([]);
@@ -233,9 +314,47 @@ export default function App() {
   const v2Nav = V2_STRINGS[language].nav;
   const adminLabel = ADMIN_STRINGS[language].navAdminLabel;
   const wsLabel = LANDING_STRINGS[language].scannerWorkspace.workspaceLabel;
+  const authCopy = APP20_STRINGS[language].auth;
   const currentLangMeta =
     LANGUAGE_OPTIONS.find((opt) => opt.code === language) || LANGUAGE_OPTIONS[0];
-  const isSignedIn = Boolean(user || guestProfile);
+
+  const isCloudVerified = Boolean(user && user.emailVerified);
+  const isUnverifiedEmailUser = Boolean(user && !user.emailVerified);
+  const isSignedIn = Boolean(isCloudVerified || guestProfile);
+  const isAdminUser = Boolean(isCloudVerified && user && isAdminEmail(user.email));
+
+  const navigatePage = useCallback((page: AppPage, options?: { replace?: boolean }) => {
+    setCurrentPage(page);
+    if (page === 'scanner') {
+      setActiveTab('scanner');
+    } else if (page === 'results') {
+      setActiveTab('diagnostics');
+    } else if (page === 'inventory' || page === 'calendar') {
+      setActiveTab('pantry');
+    } else if (page === 'admin') {
+      setActiveTab('admin');
+    }
+
+    if (typeof window !== 'undefined' && page !== 'not-found') {
+      const targetPath = PAGE_TO_PATH[page];
+      if (window.location.pathname !== targetPath) {
+        if (options?.replace) {
+          window.history.replaceState({ page }, '', targetPath);
+        } else {
+          window.history.pushState({ page }, '', targetPath);
+        }
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setCurrentPage(resolvePageFromPathname(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -255,29 +374,37 @@ export default function App() {
     document.documentElement.lang = language;
   }, [language]);
 
-  // Prime CSRF cookie, opt-in analytics, and hydrate IndexedDB pantry/thumbnails
-  // (Edge AI TensorFlow model is loaded strictly on-demand, never forced on initial load)
+  // Prime CSRF cookie, opt-in analytics, and hydrate IndexedDB stores
   useEffect(() => {
     void ensureCsrfToken();
     initAnalyticsIfConsented();
 
     let active = true;
-    void Promise.all([loadLocalPantryFromDb(), getLocalImageThumbMap()]).then(
-      ([dbItems, thumbs]) => {
-        if (!active) return;
-        thumbMapRef.current = thumbs;
-        if (dbItems.length > 0) {
-          const normalized = dbItems.map((it, idx) =>
-            normalizePantryItem(
-              { ...it, imageUrl: it.imageUrl || thumbs.get(it.id) || '' },
-              idx
-            )
-          );
-          setPantryItems(normalized);
-          setActiveItem((prev) => normalized.find((i) => i.id === prev.id) || normalized[0]);
-        }
+    void Promise.all([
+      loadLocalPantryFromDb(),
+      getLocalImageThumbMap(),
+      loadLocalNotifications(),
+      loadLocalScanHistory(),
+    ]).then(([dbItems, thumbs, localNotifs, localHistory]) => {
+      if (!active) return;
+      thumbMapRef.current = thumbs;
+      if (dbItems.length > 0) {
+        const normalized = dbItems.map((it, idx) =>
+          normalizePantryItem(
+            { ...it, imageUrl: it.imageUrl || thumbs.get(it.id) || '' },
+            idx
+          )
+        );
+        setPantryItems(normalized);
+        setActiveItem((prev) => normalized.find((i) => i.id === prev.id) || normalized[0]);
       }
-    );
+      if (localNotifs.length > 0) {
+        setNotifications(localNotifs);
+      }
+      if (localHistory.length > 0) {
+        setScanHistory(localHistory);
+      }
+    });
 
     return () => {
       active = false;
@@ -285,12 +412,20 @@ export default function App() {
   }, []);
 
   // Firebase Auth listener
+  const prevAuthUidRef = useRef<string | null>(null);
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
+      const nextUid = nextUser?.uid ?? null;
+      if (prevAuthUidRef.current !== nextUid) {
+        clearSessionScanCache();
+        prevAuthUidRef.current = nextUid;
+      }
       setUser(nextUser);
       setAuthReady(true);
       setSyncError(null);
-      if (nextUser) {
+
+      // Only touch Firestore when emailVerified is true (enforced by firestore.rules)
+      if (nextUser && nextUser.emailVerified) {
         clearLocalGuestProfile();
         setGuestProfile(null);
         try {
@@ -298,14 +433,19 @@ export default function App() {
         } catch (err) {
           setSyncError(err instanceof Error ? err.message : errStr.syncFailed);
         }
+      } else if (nextUser && !nextUser.emailVerified) {
+        // Unverified email/password user: guide cleanly to verification screen
+        setCurrentPage((prev) =>
+          prev === 'login' || prev === 'register' ? 'verify-email' : prev
+        );
       }
     });
     return () => unsub();
   }, [errStr.syncFailed]);
 
-  // Firestore real-time subscriptions ONLY when authenticated & authReady
+  // Firestore real-time subscriptions ONLY when authenticated, verified & authReady
   useEffect(() => {
-    if (!authReady || !user) {
+    if (!authReady || !user || !user.emailVerified) {
       return;
     }
 
@@ -333,6 +473,38 @@ export default function App() {
       }
     );
 
+    const unsubSettings = subscribeToUserSettings(
+      user.uid,
+      (cloudSettings) => {
+        if (cloudSettings) {
+          setUserSettings(cloudSettings);
+          saveLocalUserSettings(cloudSettings);
+        } else {
+          const initial = loadLocalUserSettings();
+          void saveUserSettingsToFirestore(user.uid, initial).catch(() => {});
+        }
+      },
+      () => {}
+    );
+
+    const unsubNotifications = subscribeToNotifications(
+      user.uid,
+      (cloudNotifs) => {
+        setNotifications(cloudNotifs);
+        void saveLocalNotifications(cloudNotifs);
+      },
+      () => {}
+    );
+
+    const unsubHistory = subscribeToScanHistory(
+      user.uid,
+      (cloudHistory) => {
+        setScanHistory(cloudHistory);
+        void saveLocalScanHistory(cloudHistory);
+      },
+      () => {}
+    );
+
     const unsubChat = subscribeToChatMessages(
       user.uid,
       (cloudMessages) => {
@@ -355,20 +527,117 @@ export default function App() {
 
     return () => {
       unsubPantry();
+      unsubSettings();
+      unsubNotifications();
+      unsubHistory();
       unsubChat();
       unsubDirect();
     };
   }, [authReady, user, errStr.syncFailed]);
 
-  // Keep IndexedDB + localStorage mirror updated across sessions
+  // Keep IndexedDB + localStorage mirrors updated
   useEffect(() => {
     void saveLocalPantryToDb(pantryItems);
   }, [pantryItems]);
+
+  useEffect(() => {
+    saveLocalUserSettings(userSettings);
+  }, [userSettings]);
+
+  const runReminderEvaluation = useCallback(
+    async (preferBackend: boolean) => {
+      if (!userSettings.remindersEnabled || !userSettings.inAppEnabled) return;
+      const existingDedupeKeys = new Set(notificationsRef.current.map((n) => n.dedupeKey));
+      const itemsWithDates = pantryItems.filter((i) => i.status === 'active' && Boolean(i.expiryDate));
+      if (itemsWithDates.length === 0) return;
+
+      const prefs = {
+        timezone: userSettings.timezone || 'Asia/Kolkata',
+        enabled: userSettings.remindersEnabled && userSettings.inAppEnabled,
+        days3Before: userSettings.days3Before,
+        day1Before: userSettings.day1Before,
+        dayOfExpiry: userSettings.dayOfExpiry,
+        overdueNotice: userSettings.overdueNotice,
+        inAppEnabled: userSettings.inAppEnabled,
+        pushEnabled: userSettings.pushEnabled,
+        emailEnabled: userSettings.emailEnabled,
+      };
+
+      let generated: NotificationRecord[] = [];
+      if (preferBackend && isCloudVerified && navigator.onLine) {
+        try {
+          const resp = await apiFetch('/api/reminders/evaluate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              items: itemsWithDates.map((i) => ({
+                id: i.id,
+                itemName: i.diagnostic.itemName,
+                status: i.status,
+                expiryDate: i.expiryDate,
+                dateType: i.dateType || 'best_before',
+                storageZone: i.storageZone,
+              })),
+              preferences: prefs,
+              existingDedupeKeys: Array.from(existingDedupeKeys),
+              language,
+            }),
+          });
+          const parsed = await safeParseJsonResponse<{
+            ok?: boolean;
+            notifications?: NotificationRecord[];
+          }>(resp);
+          if (parsed.ok && !parsed.isHtml && Array.isArray(parsed.data?.notifications)) {
+            generated = parsed.data.notifications;
+          }
+        } catch {
+          generated = [];
+        }
+      }
+
+      if (generated.length === 0) {
+        generated = evaluateExpiryReminders({
+          items: itemsWithDates.map((i) => ({
+            id: i.id,
+            itemName: i.diagnostic.itemName,
+            status: i.status,
+            expiryDate: i.expiryDate,
+            dateType: i.dateType || 'best_before',
+            storageZone: i.storageZone,
+          })),
+          preferences: prefs,
+          existingDedupeKeys,
+          language,
+        });
+      }
+
+      if (generated.length === 0) return;
+
+      const nextList = [...generated, ...notificationsRef.current].slice(0, 120);
+      setNotifications(nextList);
+      void saveLocalNotifications(nextList);
+
+      if (isCloudVerified && user) {
+        for (const notif of generated) {
+          void saveNotificationToFirestore(user.uid, notif).catch(() => {});
+        }
+      }
+    },
+    [pantryItems, userSettings, isCloudVerified, user, language]
+  );
+
+  // Evaluate reminders automatically when pantry or reminder settings change
+  useEffect(() => {
+    void runReminderEvaluation(false);
+  }, [runReminderEvaluation]);
 
   const handleSignIn = async () => {
     setAuthError(null);
     try {
       await signInWithPopup(auth, googleProvider);
+      if (currentPage === 'login' || currentPage === 'register') {
+        navigatePage('dashboard');
+      }
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : errStr.syncFailed);
     }
@@ -378,10 +647,14 @@ export default function App() {
     setAuthError(null);
     const profile = await createOrLoadLocalGuestProfile();
     setGuestProfile(profile);
+    if (currentPage === 'login' || currentPage === 'register') {
+      navigatePage('dashboard');
+    }
   };
 
   const handleSignOut = async () => {
     setAuthError(null);
+    clearSessionScanCache();
     try {
       if (user) {
         await signOut(auth);
@@ -394,20 +667,38 @@ export default function App() {
       setChatMessages([]);
       setDirectMessages([]);
       setRecipes([]);
-      if (activeTab === 'admin') {
+      if (currentPage === 'admin' || activeTab === 'admin') {
         setActiveTab('scanner');
+        navigatePage('landing');
       }
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : errStr.syncFailed);
     }
   };
 
-  const isAdminUser = Boolean(user && isAdminEmail(user.email));
   const unreadSupportCount = useMemo(
     () => directMessages.filter((m) => m.senderRole === 'admin' && !m.readByUser).length,
     [directMessages]
   );
+  const unreadNotificationCount = useMemo(
+    () => notifications.filter((n) => !n.read).length,
+    [notifications]
+  );
   const pantryIds = useMemo(() => new Set(pantryItems.map((i) => i.id)), [pantryItems]);
+
+  const handleRecordScanHistory = useCallback(
+    (entry: ScanHistoryEntry) => {
+      setScanHistory((prev) => {
+        const next = [entry, ...prev].slice(0, 150);
+        void saveLocalScanHistory(next);
+        return next;
+      });
+      if (isCloudVerified && user) {
+        void saveScanHistoryToFirestore(user.uid, entry).catch(() => {});
+      }
+    },
+    [isCloudVerified, user]
+  );
 
   const handleScanComplete = (newItem: PantryItem) => {
     setActiveItem(newItem);
@@ -415,9 +706,21 @@ export default function App() {
       thumbMapRef.current.set(newItem.id, newItem.imageUrl);
       void saveLocalImageThumb(newItem.id, newItem.imageUrl);
     }
+    handleRecordScanHistory({
+      id: `hist-${newItem.id}`,
+      itemName: newItem.diagnostic.itemName,
+      category: newItem.diagnostic.category,
+      scanType: 'photo',
+      freshnessScore: newItem.diagnostic.freshnessScore,
+      verdict: newItem.diagnostic.verdict,
+      confidence: newItem.diagnostic.confidence,
+      engineUsed: newItem.analysisEngine || 'gemini-vision',
+      scannedAt: newItem.scannedAt,
+    });
+
     if (isSignedIn) {
       setPantryItems((prev) => [newItem, ...prev]);
-      if (user) {
+      if (isCloudVerified && user) {
         void savePantryItemToFirestore(user.uid, newItem).catch((err) => {
           setSyncError(err instanceof Error ? err.message : errStr.syncFailed);
         });
@@ -427,7 +730,11 @@ export default function App() {
 
   const handleLogToPantry = (item: PantryItem) => {
     if (!isSignedIn) {
-      void handleSignIn();
+      if (isUnverifiedEmailUser) {
+        navigatePage('verify-email');
+      } else {
+        navigatePage('login');
+      }
       return;
     }
     const normalized: PantryItem = { ...item, status: 'active' };
@@ -442,7 +749,7 @@ export default function App() {
       }
       return [normalized, ...prev];
     });
-    if (user) {
+    if (isCloudVerified && user) {
       void savePantryItemToFirestore(user.uid, normalized).catch((err) => {
         setSyncError(err instanceof Error ? err.message : errStr.syncFailed);
       });
@@ -464,7 +771,7 @@ export default function App() {
     if (activeItem.id === item.id) {
       setActiveItem(item);
     }
-    if (user) {
+    if (isCloudVerified && user) {
       void savePantryItemToFirestore(user.uid, item).catch((err) => {
         setSyncError(err instanceof Error ? err.message : errStr.syncFailed);
       });
@@ -481,7 +788,7 @@ export default function App() {
     if (activeItem.id === id) {
       setActiveItem((prev) => ({ ...prev, status }));
     }
-    if (user && pantryIds.has(id)) {
+    if (isCloudVerified && user && pantryIds.has(id)) {
       void updatePantryStatusInFirestore(user.uid, id, status).catch((err) => {
         setSyncError(err instanceof Error ? err.message : errStr.syncFailed);
       });
@@ -506,31 +813,40 @@ export default function App() {
         degradationCurve: PantryItem['diagnostic']['degradationCurve'];
       } | null = null;
 
-      try {
-        const response = await apiFetch('/api/recalibrate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            itemName: item.diagnostic.itemName,
-            category: item.diagnostic.category,
-            freshnessScore: item.diagnostic.freshnessScore,
-            targetStorage,
-            language,
-          }),
-        });
-        const parsed = await safeParseJsonResponse<{
-          fallbackToEdge?: boolean;
-          recalibration?: {
-            shelfLifeEstimate: string;
-            storageRecommendation: string;
-            degradationCurve: PantryItem['diagnostic']['degradationCurve'];
-          };
-        }>(response);
-        if (parsed.ok && !parsed.isHtml && parsed.data && !parsed.data.fallbackToEdge && parsed.data.recalibration) {
-          recal = parsed.data.recalibration;
+      if (isCloudVerified && user) {
+        try {
+          const response = await apiFetch('/api/recalibrate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              itemName: item.diagnostic.itemName,
+              category: item.diagnostic.category,
+              freshnessScore: item.diagnostic.freshnessScore,
+              targetStorage,
+              language,
+            }),
+          });
+          const parsed = await safeParseJsonResponse<{
+            error?: string;
+            fallbackToEdge?: boolean;
+            recalibration?: {
+              shelfLifeEstimate: string;
+              storageRecommendation: string;
+              degradationCurve: PantryItem['diagnostic']['degradationCurve'];
+            };
+          }>(response);
+          if (response.status === 429) {
+            throw new Error(parsed.data?.error || 'Rate limit or daily quota reached.');
+          }
+          if (parsed.ok && !parsed.isHtml && parsed.data && !parsed.data.fallbackToEdge && parsed.data.recalibration) {
+            recal = parsed.data.recalibration;
+          }
+        } catch (err) {
+          if (err instanceof Error && err.message.toLowerCase().includes('quota')) {
+            throw err;
+          }
+          recal = null;
         }
-      } catch {
-        recal = null;
       }
 
       if (!recal) {
@@ -557,7 +873,7 @@ export default function App() {
         prev.map((p) => (p.id === item.id ? updatedItem : p))
       );
 
-      if (user && pantryIds.has(item.id)) {
+      if (isCloudVerified && user && pantryIds.has(item.id)) {
         void updatePantryStorageInFirestore(user.uid, updatedItem).catch((err) => {
           setSyncError(err instanceof Error ? err.message : errStr.syncFailed);
         });
@@ -607,7 +923,7 @@ export default function App() {
       setActiveItem(updatedTarget);
     }
 
-    if (user && pantryIds.has(id)) {
+    if (isCloudVerified && user && pantryIds.has(id)) {
       void updatePantryCheckInInFirestore(user.uid, updatedTarget).catch((err) => {
         setSyncError(err instanceof Error ? err.message : errStr.syncFailed);
       });
@@ -641,40 +957,53 @@ export default function App() {
     });
     try {
       let nextRecipes: RescueRecipe[] | null = null;
-      try {
-        const response = await apiFetch('/api/recipes', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            priorityItems:
-              priorityItems.length > 0
-                ? priorityItems
-                : activeSafe.map((i) => ({
-                    name: i.diagnostic.itemName,
-                    freshnessScore: i.diagnostic.freshnessScore,
-                    verdict: i.diagnostic.verdict,
-                  })),
-            allActiveItems,
-            dietaryPreference: activeFilter,
-            language,
-          }),
-        });
-        const parsed = await safeParseJsonResponse<{
-          fallbackToEdge?: boolean;
-          recipes?: RescueRecipe[];
-        }>(response);
-        if (
-          parsed.ok &&
-          !parsed.isHtml &&
-          parsed.data &&
-          !parsed.data.fallbackToEdge &&
-          Array.isArray(parsed.data.recipes) &&
-          parsed.data.recipes.length > 0
-        ) {
-          nextRecipes = parsed.data.recipes;
+      if (isCloudVerified && user) {
+        try {
+          const response = await apiFetch('/api/recipes', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              priorityItems:
+                priorityItems.length > 0
+                  ? priorityItems
+                  : activeSafe.map((i) => ({
+                      name: i.diagnostic.itemName,
+                      freshnessScore: i.diagnostic.freshnessScore,
+                      verdict: i.diagnostic.verdict,
+                    })),
+              allActiveItems,
+              dietaryPreference: activeFilter,
+              language,
+            }),
+          });
+          const parsed = await safeParseJsonResponse<{
+            error?: string;
+            fallbackToEdge?: boolean;
+            recipes?: RescueRecipe[];
+          }>(response);
+          if (response.status === 429) {
+            throw new Error(parsed.data?.error || 'AI quota or rate limit reached.');
+          }
+          if (
+            parsed.ok &&
+            !parsed.isHtml &&
+            parsed.data &&
+            !parsed.data.fallbackToEdge &&
+            Array.isArray(parsed.data.recipes) &&
+            parsed.data.recipes.length > 0
+          ) {
+            nextRecipes = parsed.data.recipes;
+          }
+        } catch (err) {
+          if (
+            err instanceof Error &&
+            (err.message.toLowerCase().includes('quota') ||
+              err.message.toLowerCase().includes('rate limit'))
+          ) {
+            throw err;
+          }
+          nextRecipes = null;
         }
-      } catch {
-        nextRecipes = null;
       }
 
       if (!nextRecipes) {
@@ -702,7 +1031,7 @@ export default function App() {
             target.includes(item.diagnostic.itemName.toLowerCase())
         );
         if (item.status === 'active' && item.diagnostic.freshnessScore >= 50 && nameMatch) {
-          if (user) {
+          if (isCloudVerified && user) {
             void updatePantryStatusInFirestore(user.uid, item.id, 'consumed').catch(() => {});
           }
           return { ...item, status: 'consumed' };
@@ -727,7 +1056,7 @@ export default function App() {
     setChatSending(true);
     setChatError(null);
 
-    if (user) {
+    if (isCloudVerified && user) {
       void saveChatMessageToFirestore(user.uid, userMsg).catch((err) => {
         setSyncError(err instanceof Error ? err.message : errStr.syncFailed);
       });
@@ -746,30 +1075,49 @@ export default function App() {
       let modelUsed = 'edge-offline-assistant';
       let sources: ChatMessageRecord['sources'] = [];
 
-      try {
-        const response = await apiFetch('/api/assistant', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            messages: nextHistory.map((m) => ({ role: m.role, text: m.text })),
-            mode,
-            pantryContext: pantrySnapshot,
-            language,
-          }),
-        });
-        const parsed = await safeParseJsonResponse<{
-          fallbackToEdge?: boolean;
-          reply?: string;
-          modelUsed?: string;
-          sources?: ChatMessageRecord['sources'];
-        }>(response);
-        if (parsed.ok && !parsed.isHtml && parsed.data && !parsed.data.fallbackToEdge && parsed.data.reply) {
-          replyText = parsed.data.reply;
-          modelUsed = parsed.data.modelUsed || 'gemini-4-hydrogen';
-          sources = parsed.data.sources || [];
+      if (isCloudVerified && user) {
+        try {
+          const response = await apiFetch('/api/assistant', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              messages: nextHistory.map((m) => ({ role: m.role, text: m.text })),
+              mode,
+              pantryContext: pantrySnapshot,
+              language,
+            }),
+          });
+          const parsed = await safeParseJsonResponse<{
+            error?: string;
+            fallbackToEdge?: boolean;
+            reply?: string;
+            modelUsed?: string;
+            sources?: ChatMessageRecord['sources'];
+          }>(response);
+          if (response.status === 429) {
+            throw new Error(parsed.data?.error || 'AI rate limit or daily quota reached.');
+          }
+          if (
+            parsed.ok &&
+            !parsed.isHtml &&
+            parsed.data &&
+            !parsed.data.fallbackToEdge &&
+            parsed.data.reply
+          ) {
+            replyText = parsed.data.reply;
+            modelUsed = parsed.data.modelUsed || 'gemini-4-hydrogen';
+            sources = parsed.data.sources || [];
+          }
+        } catch (err) {
+          if (
+            err instanceof Error &&
+            (err.message.toLowerCase().includes('quota') ||
+              err.message.toLowerCase().includes('rate limit'))
+          ) {
+            throw err;
+          }
+          replyText = '';
         }
-      } catch {
-        replyText = '';
       }
 
       if (!replyText) {
@@ -794,7 +1142,7 @@ export default function App() {
       };
 
       setChatMessages((prev) => [...prev, modelMsg]);
-      if (user) {
+      if (isCloudVerified && user) {
         void saveChatMessageToFirestore(user.uid, modelMsg).catch((err) => {
           setSyncError(err instanceof Error ? err.message : errStr.syncFailed);
         });
@@ -809,7 +1157,7 @@ export default function App() {
   const handleClearChat = async () => {
     const ids = chatMessages.map((m) => m.id);
     setChatMessages([]);
-    if (user && ids.length > 0) {
+    if (isCloudVerified && user && ids.length > 0) {
       await clearChatMessagesInFirestore(user.uid, ids);
     }
   };
@@ -824,11 +1172,17 @@ export default function App() {
   const handleQuickPhotoSelected = (file: File) => {
     setPendingUploadFile(file);
     setActiveTab('scanner');
+    if (currentPage !== 'landing' && currentPage !== 'scanner') {
+      navigatePage('scanner');
+    }
   };
 
   const handleInspectFromList = (item: PantryItem) => {
     setActiveItem(item);
     setActiveTab('scanner');
+    if (currentPage !== 'landing' && currentPage !== 'scanner') {
+      navigatePage('scanner');
+    }
   };
 
   const handleSubmitFeedbackToCloud = async (
@@ -836,7 +1190,7 @@ export default function App() {
     itemName: string,
     comment: string
   ) => {
-    if (user) {
+    if (isCloudVerified && user) {
       await saveFeedbackToFirestore(user, { rating, itemName, comment, language });
     } else if (guestProfile) {
       saveLocalFeedback({ rating, itemName, comment, language });
@@ -844,24 +1198,112 @@ export default function App() {
   };
 
   const handleSendDirectMessage = async (text: string) => {
-    if (!user) return;
+    if (!isCloudVerified || !user) return;
     await sendDirectMessageToFirestore(user.uid, user, 'user', text);
   };
 
   const handleMarkDirectMessagesRead = (ids: string[]) => {
-    if (!user || ids.length === 0) return;
+    if (!isCloudVerified || !user || ids.length === 0) return;
     void markDirectMessagesRead(user.uid, ids, 'user').catch(() => {});
   };
 
+  const handleSaveSettings = async (next: UserSettingsRecord) => {
+    const normalized: UserSettingsRecord = {
+      ...DEFAULT_USER_SETTINGS,
+      ...next,
+      updatedAt: new Date().toISOString(),
+    };
+    setUserSettings(normalized);
+    saveLocalUserSettings(normalized);
+    if (isCloudVerified && user) {
+      await saveUserSettingsToFirestore(user.uid, normalized);
+    }
+  };
+
+  const handleMarkNotificationRead = (id: string) => {
+    setNotifications((prev) => {
+      const next = prev.map((n) => (n.id === id ? { ...n, read: true } : n));
+      void saveLocalNotifications(next);
+      return next;
+    });
+    if (isCloudVerified && user) {
+      void markNotificationReadInFirestore(user.uid, id, true).catch(() => {});
+    }
+  };
+
+  const handleMarkAllNotificationsRead = () => {
+    const unreadIds = notifications.filter((n) => !n.read).map((n) => n.id);
+    if (unreadIds.length === 0) return;
+    setNotifications((prev) => {
+      const next = prev.map((n) => ({ ...n, read: true }));
+      void saveLocalNotifications(next);
+      return next;
+    });
+    if (isCloudVerified && user) {
+      for (const id of unreadIds) {
+        void markNotificationReadInFirestore(user.uid, id, true).catch(() => {});
+      }
+    }
+  };
+
+  const handleDeleteNotification = (id: string) => {
+    setNotifications((prev) => {
+      const next = prev.filter((n) => n.id !== id);
+      void saveLocalNotifications(next);
+      return next;
+    });
+    if (isCloudVerified && user) {
+      void deleteNotificationFromFirestore(user.uid, id).catch(() => {});
+    }
+  };
+
+  const handleEnablePush = async (): Promise<string | null> => {
+    if (typeof window === 'undefined' || typeof Notification === 'undefined') {
+      return 'Browser notifications are not supported on this device.';
+    }
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        return 'Notification permission was not granted. You can still review all alerts in this Notification Centre.';
+      }
+      const nextSettings: UserSettingsRecord = {
+        ...userSettings,
+        pushEnabled: true,
+        updatedAt: new Date().toISOString(),
+      };
+      setUserSettings(nextSettings);
+      saveLocalUserSettings(nextSettings);
+      if (isCloudVerified && user) {
+        await saveUserSettingsToFirestore(user.uid, nextSettings);
+        // Save service worker push endpoint when available over HTTPS
+        const endpoint = `${window.location.origin}/sw.js#local-notification-${user.uid}`;
+        await savePushSubscriptionToFirestore(user.uid, endpoint, nextSettings.timezone);
+        await apiFetch('/api/push/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint, timezone: nextSettings.timezone }),
+        }).catch(() => {});
+      }
+      return 'Browser alerts enabled for this device.';
+    } catch {
+      return 'Unable to enable browser notifications right now.';
+    }
+  };
+
   const scrollToSection = (sectionId: string) => {
+    if (currentPage !== 'landing') {
+      navigatePage('landing');
+    }
     if (sectionId === 'food-analysis') {
       setActiveTab('scanner');
     }
     requestAnimationFrame(() => {
-      const el = document.getElementById(sectionId);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      setTimeout(() => {
+        const el = document.getElementById(sectionId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 60);
     });
   };
 
@@ -869,14 +1311,19 @@ export default function App() {
     tab: AppTab,
     scannerSubMode?: 'photo' | 'barcode'
   ) => {
+    if (currentPage !== 'landing' && currentPage !== 'scanner') {
+      navigatePage('landing');
+    }
     setActiveTab(tab);
     if (tab === 'scanner' && scannerSubMode) {
       setRequestedScannerMode({ mode: scannerSubMode, nonce: Date.now() });
     }
     requestAnimationFrame(() => {
-      document
-        .getElementById('food-analysis')
-        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => {
+        document
+          .getElementById('food-analysis')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
     });
   };
 
@@ -900,66 +1347,14 @@ export default function App() {
     ...(isAdminUser ? [{ id: 'admin' as AppTab, label: adminLabel, icon: ShieldCheck }] : []),
   ];
 
-  return (
-    <div className="min-h-screen bv-botanical-canvas text-[#1F2937] dark:text-slate-100 flex flex-col">
-      <TopNav
-        user={user}
-        guestProfile={guestProfile}
-        authReady={authReady}
-        onSignIn={() => void handleSignIn()}
-        onGuestSignIn={() => void handleGuestSignIn()}
-        onSignOut={() => void handleSignOut()}
-        language={language}
-        onChangeLanguage={(nextLang) => {
-          setLanguage(nextLang);
-          trackEvent('language_changed', { language: nextLang });
-          if (recipes.length > 0) {
-            setRecipes([]);
-          }
-        }}
-        theme={theme}
-        onToggleTheme={() => {
-          const nextTheme = theme === 'dark' ? 'light' : 'dark';
-          setTheme(nextTheme);
-          trackEvent('theme_changed', { theme: nextTheme });
-        }}
-        onNavigateSection={scrollToSection}
-      />
-
-      {(authError || syncError) && (
-        <div
-          role="alert"
-          className="max-w-7xl mx-auto w-full px-4 sm:px-6 pt-3"
-        >
-          <div className="rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-500/35 px-4 py-2.5 text-xs text-[#602A00] dark:text-amber-200 flex items-center justify-between gap-3">
-            <span>{authError || syncError}</span>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthError(null);
-                setSyncError(null);
-              }}
-              className="font-semibold underline shrink-0 cursor-pointer"
-            >
-              {t.auth.dismiss}
-            </button>
-          </div>
-        </div>
-      )}
-
-      <main dir={currentLangMeta.dir} className="flex-1 pb-24 md:pb-10">
-        <HeroSection
-          language={language}
-          activeItem={activeItem}
-          onAnalyzeClick={() => handleJumpToWorkspaceTab('scanner', 'photo')}
-          onExploreFeaturesClick={() => scrollToSection('features')}
-        />
-
-        {/* Core Interactive Food Analysis Dashboard */}
-        <section
-          id="food-analysis"
-          className="scroll-mt-20 py-6 sm:py-8 border-y border-slate-200/80 dark:border-slate-800/80 bg-white/50 dark:bg-[#0C1322]/60"
-        >
+  const renderWorkspace = (forcedTab?: AppTab) => {
+    const resolvedTab = forcedTab ?? activeTab;
+    return (
+      <section
+        id="food-analysis"
+        className="scroll-mt-20 py-6 sm:py-8 border-y border-slate-200/80 dark:border-slate-800/80 bg-white/50 dark:bg-[#0C1322]/60"
+      >
+        {!forcedTab && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[#087F5B] dark:text-[#22C55E]">
               {wsLabel}
@@ -972,7 +1367,7 @@ export default function App() {
             >
               {workspaceTabs.map((tab) => {
                 const Icon = tab.icon;
-                const isActive = activeTab === tab.id;
+                const isActive = resolvedTab === tab.id;
                 return (
                   <button
                     key={tab.id}
@@ -980,17 +1375,25 @@ export default function App() {
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                    className={`relative min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-[#087F5B] text-white shadow-sm'
+                        ? 'text-white'
                         : 'bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-[#4B5563] dark:text-slate-300 hover:text-[#1F2937] dark:hover:text-white'
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5 shrink-0" />
-                    <span>{tab.label}</span>
+                    {isActive && (
+                      <motion.span
+                        layoutId="workspaceTabActiveIndicator"
+                        transition={SPRING_SNAPPY}
+                        className="absolute inset-0 rounded-xl bg-[#087F5B] shadow-sm -z-0"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <Icon className="relative z-10 w-3.5 h-3.5 shrink-0" />
+                    <span className="relative z-10">{tab.label}</span>
                     {tab.badge !== undefined && (
                       <span
-                        className={`min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[10px] font-bold inline-flex items-center justify-center ${
+                        className={`relative z-10 min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[10px] font-bold inline-flex items-center justify-center ${
                           isActive
                             ? 'bg-[#BEF264] text-[#101828]'
                             : 'bg-[#087F5B] text-white'
@@ -1004,178 +1407,458 @@ export default function App() {
               })}
             </div>
           </div>
+        )}
 
-          {activeTab === 'scanner' && (
-            <ScannerView
-              samples={SAMPLE_SPECIMENS}
-              activeItem={activeItem}
-              onSelectSample={setActiveItem}
-              onScanComplete={handleScanComplete}
-              onLogToPantry={handleLogToPantry}
-              onResolveSpoilage={handleResolveSpoilage}
-              onRecalibrateStorage={handleRecalibrateStorage}
-              isRecalibrating={isRecalibrating}
-              onOpenDetails={() => setActiveTab('diagnostics')}
-              onOpenRescueRecipes={handleOpenRescueRecipes}
-              fileInputTriggerRef={fileInputTriggerRef}
-              pendingUploadFile={pendingUploadFile}
-              onClearPendingUploadFile={() => setPendingUploadFile(null)}
-              pantryIds={pantryIds}
-              isSignedIn={isSignedIn}
-              onRequireSignIn={() => void handleSignIn()}
-              onGuestSignIn={() => void handleGuestSignIn()}
-              onSubmitFeedbackToCloud={handleSubmitFeedbackToCloud}
-              language={language}
-              requestedScannerMode={requestedScannerMode}
-            />
-          )}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={resolvedTab}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+          >
+            {resolvedTab === 'scanner' && (
+              <ScannerView
+                samples={SAMPLE_SPECIMENS}
+                activeItem={activeItem}
+                onSelectSample={setActiveItem}
+                onScanComplete={handleScanComplete}
+                onLogToPantry={handleLogToPantry}
+                onResolveSpoilage={handleResolveSpoilage}
+                onRecalibrateStorage={handleRecalibrateStorage}
+                isRecalibrating={isRecalibrating}
+                onOpenDetails={() => setActiveTab('diagnostics')}
+                onOpenRescueRecipes={handleOpenRescueRecipes}
+                fileInputTriggerRef={fileInputTriggerRef}
+                pendingUploadFile={pendingUploadFile}
+                onClearPendingUploadFile={() => setPendingUploadFile(null)}
+                pantryIds={pantryIds}
+                isSignedIn={isSignedIn}
+                isCloudSignedIn={isCloudVerified}
+                userUid={isCloudVerified && user ? user.uid : null}
+                onRequireSignIn={() => void handleSignIn()}
+                onGuestSignIn={() => void handleGuestSignIn()}
+                onSubmitFeedbackToCloud={handleSubmitFeedbackToCloud}
+                onRecordScanHistory={handleRecordScanHistory}
+                language={language}
+                requestedScannerMode={requestedScannerMode}
+              />
+            )}
 
-          {activeTab === 'diagnostics' && (
-            <DiagnosticsView
-              items={pantryItems}
-              activeItem={activeItem}
-              onSelectActiveItem={setActiveItem}
-              onRecalibrateStorage={handleRecalibrateStorage}
-              isRecalibrating={isRecalibrating}
-              onLogCheckIn={handleLogCheckIn}
-              onBackToScanner={() => setActiveTab('scanner')}
-              language={language}
-            />
-          )}
+            {resolvedTab === 'diagnostics' && (
+              <DiagnosticsView
+                items={pantryItems}
+                activeItem={activeItem}
+                onSelectActiveItem={setActiveItem}
+                onRecalibrateStorage={handleRecalibrateStorage}
+                isRecalibrating={isRecalibrating}
+                onLogCheckIn={handleLogCheckIn}
+                onBackToScanner={() => {
+                  setActiveTab('scanner');
+                  if (currentPage === 'results') navigatePage('scanner');
+                }}
+                language={language}
+              />
+            )}
 
-          {activeTab === 'pantry' && (
-            <PantryView
-              items={pantryItems}
-              onInspectItem={handleInspectFromList}
-              onUpdateStatus={handleUpdateStatus}
-              onSaveCustomItem={handleSaveCustomItem}
-              onQuickPhotoSelected={handleQuickPhotoSelected}
-              isSignedIn={isSignedIn}
-              onRequireSignIn={() => void handleSignIn()}
-              onGuestSignIn={() => void handleGuestSignIn()}
-              language={language}
-            />
-          )}
+            {resolvedTab === 'pantry' && (
+              <PantryView
+                items={pantryItems}
+                onInspectItem={handleInspectFromList}
+                onUpdateStatus={handleUpdateStatus}
+                onSaveCustomItem={handleSaveCustomItem}
+                onQuickPhotoSelected={handleQuickPhotoSelected}
+                isSignedIn={isSignedIn}
+                onRequireSignIn={() => void handleSignIn()}
+                onGuestSignIn={() => void handleGuestSignIn()}
+                language={language}
+                initialViewMode={currentPage === 'calendar' ? 'calendar' : 'list'}
+              />
+            )}
 
-          {activeTab === 'business' && <BusinessQcView language={language} />}
+            {resolvedTab === 'business' && <BusinessQcView language={language} />}
 
-          {activeTab === 'insights' && (
-            <InsightsView
-              items={pantryItems}
-              activeItem={activeItem}
-              onInspectItem={handleInspectFromList}
-              recipes={recipes}
-              recipesLoading={recipesLoading}
-              recipesError={recipesError}
-              dietaryFilter={dietaryFilter}
-              onChangeDietaryFilter={(f) => {
-                setDietaryFilter(f);
-                if (isSignedIn && recipes.length > 0) {
-                  void handleGenerateRecipes(f);
-                }
-              }}
-              onGenerateRecipes={(filterOverride) => {
-                if (!isSignedIn) {
-                  void handleSignIn();
-                  return;
-                }
-                void handleGenerateRecipes(filterOverride);
-              }}
-              onMarkItemsConsumed={handleMarkItemsConsumed}
-              onOpenGuides={() => {
-                trackEvent('guides_opened', { language, source: 'insights' });
-                setGuidesOpen(true);
-              }}
-              isSignedIn={isSignedIn}
-              onRequireSignIn={() => void handleSignIn()}
-              onGuestSignIn={() => void handleGuestSignIn()}
-              language={language}
-            />
-          )}
+            {resolvedTab === 'insights' && (
+              <InsightsView
+                items={pantryItems}
+                activeItem={activeItem}
+                onInspectItem={handleInspectFromList}
+                recipes={recipes}
+                recipesLoading={recipesLoading}
+                recipesError={recipesError}
+                dietaryFilter={dietaryFilter}
+                onChangeDietaryFilter={(f) => {
+                  setDietaryFilter(f);
+                  if (isSignedIn && recipes.length > 0) {
+                    void handleGenerateRecipes(f);
+                  }
+                }}
+                onGenerateRecipes={(filterOverride) => {
+                  if (!isSignedIn) {
+                    void handleSignIn();
+                    return;
+                  }
+                  void handleGenerateRecipes(filterOverride);
+                }}
+                onMarkItemsConsumed={handleMarkItemsConsumed}
+                onOpenGuides={() => {
+                  trackEvent('guides_opened', { language, source: 'insights' });
+                  setGuidesOpen(true);
+                }}
+                isSignedIn={isSignedIn}
+                onRequireSignIn={() => void handleSignIn()}
+                onGuestSignIn={() => void handleGuestSignIn()}
+                language={language}
+              />
+            )}
 
-          {activeTab === 'assistant' && (
-            <AssistantView
-              messages={chatMessages}
-              pantryItems={pantryItems}
-              onSendMessage={handleSendChatMessage}
-              onClearChat={handleClearChat}
-              isSending={chatSending}
-              error={chatError}
-              isSignedIn={isSignedIn}
-              isCloudSignedIn={Boolean(user)}
-              onRequireSignIn={() => void handleSignIn()}
-              directMessages={directMessages}
-              onSendDirectMessage={handleSendDirectMessage}
-              onMarkDirectMessagesRead={handleMarkDirectMessagesRead}
-              language={language}
-            />
-          )}
+            {resolvedTab === 'assistant' && (
+              <AssistantView
+                messages={chatMessages}
+                pantryItems={pantryItems}
+                onSendMessage={handleSendChatMessage}
+                onClearChat={handleClearChat}
+                isSending={chatSending}
+                error={chatError}
+                isSignedIn={isSignedIn}
+                isCloudSignedIn={isCloudVerified}
+                onRequireSignIn={() => void handleSignIn()}
+                directMessages={directMessages}
+                onSendDirectMessage={handleSendDirectMessage}
+                onMarkDirectMessagesRead={handleMarkDirectMessagesRead}
+                language={language}
+              />
+            )}
 
-          {activeTab === 'admin' && user && isAdminUser && (
+            {resolvedTab === 'admin' && user && isAdminUser && (
+              <AdminDashboardView currentUser={user} language={language} />
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </section>
+    );
+  };
+
+  const renderLegalPage = (docType: 'privacy' | 'terms') => {
+    const s = EXTRA_STRINGS[language].legal;
+    const isPrivacy = docType === 'privacy';
+    const title = isPrivacy ? s.privacyTitle : s.termsTitle;
+    const updated = isPrivacy ? s.privacyUpdated : s.termsUpdated;
+    const points = isPrivacy ? s.privacyPoints : s.termsPoints;
+    return (
+      <section className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        <div className="bv-card rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+            {isPrivacy ? (
+              <ShieldCheck className="w-6 h-6 text-[#087F5B] dark:text-emerald-400 shrink-0" />
+            ) : (
+              <FileText className="w-6 h-6 text-[#2563EB] dark:text-blue-400 shrink-0" />
+            )}
+            <div>
+              <h1 className="text-2xl font-extrabold text-[#1F2937] dark:text-slate-100">{title}</h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{updated}</p>
+            </div>
+          </div>
+          <div className="space-y-4">
+            {points.map((pt) => (
+              <div key={pt.heading} className="space-y-1">
+                <h2 className="text-sm sm:text-base font-bold text-[#1F2937] dark:text-slate-100">
+                  {pt.heading}
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {pt.body}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  };
+
+  const renderMainContent = () => {
+    if (
+      currentPage === 'login' ||
+      currentPage === 'register' ||
+      currentPage === 'forgot-password' ||
+      currentPage === 'verify-email'
+    ) {
+      return (
+        <AuthViews
+          mode={currentPage}
+          language={language}
+          user={user}
+          onNavigatePage={navigatePage}
+          onGuestSignIn={handleGuestSignIn}
+          onSignOut={handleSignOut}
+          onVerifiedSuccess={() => navigatePage('dashboard')}
+        />
+      );
+    }
+
+    if (currentPage === 'dashboard') {
+      return (
+        <UserDashboardView
+          language={language}
+          pantryItems={pantryItems}
+          notifications={notifications}
+          scanHistory={scanHistory}
+          onNavigatePage={navigatePage}
+          onInspectItem={handleInspectFromList}
+        />
+      );
+    }
+
+    if (currentPage === 'inventory' || currentPage === 'calendar') {
+      return renderWorkspace('pantry');
+    }
+
+    if (currentPage === 'scanner') {
+      return renderWorkspace('scanner');
+    }
+
+    if (currentPage === 'results') {
+      return renderWorkspace('diagnostics');
+    }
+
+    if (currentPage === 'notifications') {
+      return (
+        <NotificationCentreView
+          language={language}
+          notifications={notifications}
+          settings={userSettings}
+          evaluating={evaluatingReminders}
+          onEvaluateNow={async () => {
+            setEvaluatingReminders(true);
+            try {
+              await runReminderEvaluation(true);
+            } finally {
+              setEvaluatingReminders(false);
+            }
+          }}
+          onMarkRead={handleMarkNotificationRead}
+          onMarkAllRead={handleMarkAllNotificationsRead}
+          onDeleteNotification={handleDeleteNotification}
+          onEnablePush={handleEnablePush}
+          onNavigatePage={navigatePage}
+        />
+      );
+    }
+
+    if (currentPage === 'history') {
+      return <ScanHistoryView language={language} entries={scanHistory} />;
+    }
+
+    if (currentPage === 'storage-guide') {
+      return <StorageGuideView language={language} />;
+    }
+
+    if (currentPage === 'settings') {
+      return (
+        <UserSettingsView
+          language={language}
+          onChangeLanguage={(nextLang) => {
+            setLanguage(nextLang);
+            trackEvent('language_changed', { language: nextLang });
+            if (recipes.length > 0) setRecipes([]);
+          }}
+          theme={theme}
+          onToggleTheme={() => {
+            const nextTheme = theme === 'dark' ? 'light' : 'dark';
+            setTheme(nextTheme);
+            trackEvent('theme_changed', { theme: nextTheme });
+          }}
+          settings={userSettings}
+          onSaveSettings={handleSaveSettings}
+          user={user}
+          isGuest={Boolean(guestProfile)}
+          onNavigatePage={navigatePage}
+        />
+      );
+    }
+
+    if (currentPage === 'privacy') {
+      return renderLegalPage('privacy');
+    }
+
+    if (currentPage === 'terms') {
+      return renderLegalPage('terms');
+    }
+
+    if (currentPage === 'admin') {
+      if (user && isAdminUser) {
+        return (
+          <section className="py-6">
             <AdminDashboardView currentUser={user} language={language} />
-          )}
-        </section>
+          </section>
+        );
+      }
+      return <NotFoundView language={language} onNavigatePage={navigatePage} />;
+    }
 
+    if (currentPage === 'not-found') {
+      return <NotFoundView language={language} onNavigatePage={navigatePage} />;
+    }
+
+    // Default: full Landing Page + Embedded Interactive 7-Tab Workspace
+    return (
+      <>
+        <HeroSection
+          language={language}
+          activeItem={activeItem}
+          onAnalyzeClick={() => handleJumpToWorkspaceTab('scanner', 'photo')}
+          onExploreFeaturesClick={() => scrollToSection('features')}
+        />
+        {renderWorkspace()}
         <LandingSections
           language={language}
           pantryItems={pantryItems}
-          user={user}
+          user={isCloudVerified ? user : null}
           onJumpToWorkspaceTab={handleJumpToWorkspaceTab}
           onSubmitFeedbackToCloud={handleSubmitFeedbackToCloud}
         />
-      </main>
+      </>
+    );
+  };
 
-      <SiteFooter
-        language={language}
-        user={user}
-        guestProfile={guestProfile}
-        onRequireSignIn={() => void handleSignIn()}
-        onGuestSignIn={() => void handleGuestSignIn()}
-        onOpenGuides={() => {
-          trackEvent('guides_opened', { language, source: 'footer' });
-          setGuidesOpen(true);
-        }}
-        onOpenPrivacy={() => setLegalDoc('privacy')}
-        onOpenTerms={() => setLegalDoc('terms')}
-        onOpenCookieSettings={() => setCookieBannerVisible(true)}
-        onNavigateSection={scrollToSection}
-      />
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bv-botanical-canvas text-[#1F2937] dark:text-slate-100 flex flex-col">
+        <TopNav
+          user={user}
+          guestProfile={guestProfile}
+          authReady={authReady}
+          isAdmin={isAdminUser}
+          currentPage={currentPage}
+          unreadNotificationCount={unreadNotificationCount}
+          onNavigatePage={navigatePage}
+          onSignIn={() => void handleSignIn()}
+          onGuestSignIn={() => void handleGuestSignIn()}
+          onSignOut={() => void handleSignOut()}
+          language={language}
+          onChangeLanguage={(nextLang) => {
+            setLanguage(nextLang);
+            trackEvent('language_changed', { language: nextLang });
+            if (recipes.length > 0) {
+              setRecipes([]);
+            }
+          }}
+          theme={theme}
+          onToggleTheme={() => {
+            const nextTheme = theme === 'dark' ? 'light' : 'dark';
+            setTheme(nextTheme);
+            trackEvent('theme_changed', { theme: nextTheme });
+          }}
+          onNavigateSection={scrollToSection}
+        />
 
-      <MobileBottomNav
-        activeTab={activeTab}
-        onSelectTab={(tab) => handleJumpToWorkspaceTab(tab)}
-        language={language}
-        isAdmin={isAdminUser}
-        unreadSupportCount={unreadSupportCount}
-      />
+        <OfflineBanner language={language} />
 
-      <CookieConsentBanner
-        visible={cookieBannerVisible}
-        language={language}
-        onAcceptAll={() => {
-          saveCookieConsent('all');
-          initAnalyticsIfConsented();
-          trackEvent('cookie_consent', { choice: 'all' });
-          setCookieBannerVisible(false);
-        }}
-        onEssentialOnly={() => {
-          saveCookieConsent('essential');
-          setCookieBannerVisible(false);
-        }}
-        onOpenPrivacy={() => setLegalDoc('privacy')}
-      />
+        {isUnverifiedEmailUser && currentPage !== 'verify-email' && (
+          <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 pt-3">
+            <div
+              role="status"
+              className="rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-500/35 px-4 py-2.5 text-xs text-[#602A00] dark:text-amber-200 flex flex-wrap items-center justify-between gap-3"
+            >
+              <div className="inline-flex items-center gap-2">
+                <ShieldAlert className="w-4 h-4 text-[#EA7317] shrink-0" />
+                <span>{authCopy.verifyRequiredBanner}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigatePage('verify-email')}
+                className="min-h-[34px] px-3 py-1 rounded-lg bg-[#087F5B] text-white font-semibold cursor-pointer"
+              >
+                {APP20_STRINGS[language].routes.verifyEmail}
+              </button>
+            </div>
+          </div>
+        )}
 
-      <LegalModal
-        docType={legalDoc}
-        language={language}
-        onClose={() => setLegalDoc(null)}
-      />
+        <AnimatePresence>
+          {(authError || syncError) && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+              role="alert"
+              className="max-w-7xl mx-auto w-full px-4 sm:px-6 pt-3"
+            >
+              <div className="rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-500/35 px-4 py-2.5 text-xs text-[#602A00] dark:text-amber-200 flex items-center justify-between gap-3">
+                <span>{authError || syncError}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthError(null);
+                    setSyncError(null);
+                  }}
+                  className="font-semibold underline shrink-0 cursor-pointer"
+                >
+                  {t.auth.dismiss}
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-      <GuidesModal
-        open={guidesOpen}
-        language={language}
-        onClose={() => setGuidesOpen(false)}
-      />
-    </div>
+        <main dir={currentLangMeta.dir} className="flex-1 pb-24 md:pb-10">
+          {renderMainContent()}
+        </main>
+
+        <SiteFooter
+          language={language}
+          user={isCloudVerified ? user : null}
+          guestProfile={guestProfile}
+          onRequireSignIn={() => void handleSignIn()}
+          onGuestSignIn={() => void handleGuestSignIn()}
+          onOpenGuides={() => {
+            trackEvent('guides_opened', { language, source: 'footer' });
+            setGuidesOpen(true);
+          }}
+          onOpenPrivacy={() => setLegalDoc('privacy')}
+          onOpenTerms={() => setLegalDoc('terms')}
+          onOpenCookieSettings={() => setCookieBannerVisible(true)}
+          onNavigateSection={scrollToSection}
+          onNavigatePage={navigatePage}
+        />
+
+        <MobileBottomNav
+          activeTab={activeTab}
+          onSelectTab={(tab) => handleJumpToWorkspaceTab(tab)}
+          language={language}
+          isAdmin={isAdminUser}
+          unreadSupportCount={unreadSupportCount}
+        />
+
+        <CookieConsentBanner
+          visible={cookieBannerVisible}
+          language={language}
+          onAcceptAll={() => {
+            saveCookieConsent('all');
+            initAnalyticsIfConsented();
+            trackEvent('cookie_consent', { choice: 'all' });
+            setCookieBannerVisible(false);
+          }}
+          onEssentialOnly={() => {
+            saveCookieConsent('essential');
+            setCookieBannerVisible(false);
+          }}
+          onOpenPrivacy={() => setLegalDoc('privacy')}
+        />
+
+        <LegalModal
+          docType={legalDoc}
+          language={language}
+          onClose={() => setLegalDoc(null)}
+        />
+
+        <GuidesModal
+          open={guidesOpen}
+          language={language}
+          onClose={() => setGuidesOpen(false)}
+        />
+      </div>
+    </MotionConfig>
   );
 }

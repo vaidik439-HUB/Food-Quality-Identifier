@@ -15,11 +15,20 @@ import {
   Sparkles,
   Upload,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { User } from 'firebase/auth';
 import type { AppTab, PantryItem } from '../types/bioveritas';
 import type { SupportedLanguage } from '../i18n/translations';
 import { LANDING_STRINGS } from '../i18n/landingStrings';
 import { apiFetch } from '../utils/security';
+import {
+  EASE_OUT_EXPO,
+  STAGGER_CONTAINER,
+  STAGGER_ITEM,
+  VIEWPORT_REVEAL,
+} from '../utils/motionPresets';
+import { AnimatedNumber } from './AnimatedNumber';
+import { SpotlightCard, TextRoll } from './MotionPrimitives';
 
 interface LandingSectionsProps {
   language: SupportedLanguage;
@@ -51,6 +60,7 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
 }) => {
   const copy = LANDING_STRINGS[language];
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const [expandedCatIdx, setExpandedCatIdx] = useState<number>(0);
   const [contactName, setContactName] = useState(user?.displayName || '');
   const [contactEmail, setContactEmail] = useState(user?.email || '');
   const [contactMessage, setContactMessage] = useState('');
@@ -129,39 +139,50 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <motion.div
+          variants={STAGGER_CONTAINER}
+          initial="hidden"
+          whileInView="visible"
+          viewport={VIEWPORT_REVEAL}
+          className="grid grid-cols-1 md:grid-cols-3 gap-6"
+        >
           {copy.howItWorks.steps.map((step, idx) => {
             const StepIcon = idx === 0 ? Upload : idx === 1 ? Cpu : ShieldCheck;
             return (
-              <div
-                key={step.number}
-                className="bv-card rounded-2xl p-6 flex flex-col justify-between gap-4 transition-transform duration-200 hover:-translate-y-0.5"
-              >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-sm font-bold text-[#087F5B] dark:text-[#BEF264] tabular-nums">
-                      {step.number}
-                    </span>
-                    <div className="w-10 h-10 rounded-xl bg-[#087F5B]/10 dark:bg-[#22C55E]/15 flex items-center justify-center">
-                      <StepIcon className="w-5 h-5 text-[#087F5B] dark:text-[#22C55E]" />
+              <motion.div key={step.number} variants={STAGGER_ITEM}>
+                <SpotlightCard className="bv-card rounded-2xl p-6 h-full transition-shadow duration-200 hover:shadow-[0_18px_38px_-14px_rgba(8,127,91,0.20)]">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-sm font-bold text-[#087F5B] dark:text-[#BEF264] tabular-nums">
+                        {step.number}
+                      </span>
+                      <div className="w-10 h-10 rounded-xl bg-[#087F5B]/10 dark:bg-[#22C55E]/15 flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+                        <StepIcon className="w-5 h-5 text-[#087F5B] dark:text-[#22C55E]" />
+                      </div>
                     </div>
+                    <h3 className="text-lg font-bold text-[#1F2937] dark:text-white">
+                      {step.title}
+                    </h3>
+                    <p className="text-sm text-[#4B5563] dark:text-slate-300 leading-relaxed">
+                      {step.description}
+                    </p>
                   </div>
-                  <h3 className="text-lg font-bold text-[#1F2937] dark:text-white">
-                    {step.title}
-                  </h3>
-                  <p className="text-sm text-[#4B5563] dark:text-slate-300 leading-relaxed">
-                    {step.description}
-                  </p>
-                </div>
-              </div>
+                </SpotlightCard>
+              </motion.div>
             );
           })}
-        </div>
+        </motion.div>
       </section>
 
       {/* B. Key Features */}
       <section id="features" className="max-w-7xl mx-auto px-4 sm:px-6 scroll-mt-24">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={VIEWPORT_REVEAL}
+          transition={{ duration: 0.42, ease: EASE_OUT_EXPO }}
+          className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10"
+        >
           <div className="max-w-2xl">
             <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#087F5B] dark:text-[#22C55E]">
               {copy.features.eyebrow}
@@ -173,56 +194,84 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
               {copy.features.subtitle}
             </p>
           </div>
-          <button
+          <motion.button
             type="button"
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.98 }}
             onClick={() => onJumpToWorkspaceTab('scanner', 'photo')}
-            className="self-start md:self-auto min-h-[42px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+            className="bv-btn-sheen self-start md:self-auto min-h-[42px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
             <span>{copy.hero.primaryCta}</span>
             <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
+          </motion.button>
+        </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {/* Aceternity-inspired asymmetric Bento Grid with cursor spotlight cards */}
+        <motion.div
+          variants={STAGGER_CONTAINER}
+          initial="hidden"
+          whileInView="visible"
+          viewport={VIEWPORT_REVEAL}
+          className="grid grid-cols-1 md:grid-cols-6 gap-5"
+        >
           {copy.features.items.map((item, idx) => {
             const Icon = FEATURE_ICONS[item.id];
-            const isHeroSpan = idx === 0 || idx === 3;
+            const bentoSpan =
+              idx === 0
+                ? 'md:col-span-4'
+                : idx === 1 || idx === 2
+                  ? 'md:col-span-2'
+                  : idx === 3
+                    ? 'md:col-span-4'
+                    : 'md:col-span-3';
+            const isWide = idx === 0 || idx === 3;
             return (
-              <div
-                key={item.id}
-                className={`bv-card rounded-2xl p-6 flex flex-col justify-between gap-5 ${
-                  isHeroSpan ? 'md:col-span-2 lg:col-span-1' : ''
-                }`}
-              >
-                <div className="space-y-3">
-                  <div className="w-11 h-11 rounded-xl bg-[#087F5B]/10 dark:bg-[#22C55E]/15 flex items-center justify-center">
-                    <Icon className="w-5 h-5 text-[#087F5B] dark:text-[#22C55E]" />
+              <motion.div key={item.id} variants={STAGGER_ITEM} className={bentoSpan}>
+                <SpotlightCard className="bv-card rounded-2xl p-6 h-full gap-5 transition-shadow duration-200 hover:shadow-[0_18px_38px_-14px_rgba(8,127,91,0.20)]">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="w-11 h-11 rounded-xl bg-[#087F5B]/10 dark:bg-[#22C55E]/15 flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+                        <Icon className="w-5 h-5 text-[#087F5B] dark:text-[#22C55E]" />
+                      </div>
+                      {isWide && (
+                        <span
+                          aria-hidden="true"
+                          className="hidden sm:inline-block h-1.5 w-14 rounded-full bg-gradient-to-r from-[#087F5B]/45 via-[#22C55E]/55 to-[#BEF264]/70"
+                        />
+                      )}
+                    </div>
+                    <h3 className="text-lg font-bold text-[#1F2937] dark:text-white">
+                      {item.title}
+                    </h3>
+                    <p className="text-sm text-[#4B5563] dark:text-slate-300 leading-relaxed max-w-xl">
+                      {item.description}
+                    </p>
                   </div>
-                  <h3 className="text-lg font-bold text-[#1F2937] dark:text-white">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm text-[#4B5563] dark:text-slate-300 leading-relaxed">
-                    {item.description}
-                  </p>
-                </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleFeatureAction(item.id)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#087F5B] dark:text-[#22C55E] hover:underline self-start cursor-pointer"
-                >
-                  <span>{item.actionLabel}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => handleFeatureAction(item.id)}
+                    className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#087F5B] dark:text-[#22C55E] self-start cursor-pointer"
+                  >
+                    <TextRoll>{item.actionLabel}</TextRoll>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                  </button>
+                </SpotlightCard>
+              </motion.div>
             );
           })}
-        </div>
+        </motion.div>
       </section>
 
       {/* C. Why Choose Us? (Deep Navy Architectural Dark Section) */}
       <section id="about" className="max-w-7xl mx-auto px-4 sm:px-6 scroll-mt-24">
-        <div className="rounded-[28px] bg-[#101828] border border-slate-800 text-white p-6 sm:p-10 lg:p-12 shadow-[0_24px_60px_-24px_rgba(16,24,40,0.6)]">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={VIEWPORT_REVEAL}
+          transition={{ duration: 0.48, ease: EASE_OUT_EXPO }}
+          className="rounded-[28px] bg-[#101828] border border-slate-800 text-white p-6 sm:p-10 lg:p-12 shadow-[0_24px_60px_-24px_rgba(16,24,40,0.6)]"
+        >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             <div className="lg:col-span-7 space-y-6">
               <div>
@@ -241,7 +290,7 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
                 <div>
                   <p className="text-xs text-slate-400">{copy.whyUs.sessionItemsLabel}</p>
                   <p className="font-mono text-2xl font-bold tabular-nums text-[#BEF264] mt-1">
-                    {trackedCount}
+                    <AnimatedNumber value={trackedCount} />
                   </p>
                 </div>
                 <div>
@@ -262,24 +311,33 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
               </div>
             </div>
 
-            <div className="lg:col-span-5 space-y-4">
+            <motion.div
+              variants={STAGGER_CONTAINER}
+              initial="hidden"
+              whileInView="visible"
+              viewport={VIEWPORT_REVEAL}
+              className="lg:col-span-5 space-y-4"
+            >
               {copy.whyUs.pillars.map((pillar) => (
-                <div
-                  key={pillar.title}
-                  className="rounded-2xl bg-white/[0.05] border border-white/10 p-5 space-y-1.5"
-                >
-                  <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-[#22C55E] shrink-0" aria-hidden="true" />
-                    <span>{pillar.title}</span>
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    {pillar.description}
-                  </p>
-                </div>
+                <motion.div key={pillar.title} variants={STAGGER_ITEM}>
+                  <SpotlightCard
+                    spotlightColor="rgba(190, 242, 100, 0.14)"
+                    whileHoverY={-2}
+                    className="rounded-2xl bg-white/[0.05] border border-white/10 p-5 space-y-1.5 transition-colors hover:border-[#22C55E]/40"
+                  >
+                    <h3 className="text-base font-bold text-white flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-[#22C55E] shrink-0" aria-hidden="true" />
+                      <span>{pillar.title}</span>
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mt-1.5">
+                      {pillar.description}
+                    </p>
+                  </SpotlightCard>
+                </motion.div>
               ))}
-            </div>
+            </motion.div>
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* D. Supported Food Categories */}
@@ -296,13 +354,23 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {/* Mobile & Tablet Grid + Desktop Skiper UI Interactive Expandable Deck */}
+        <motion.div
+          variants={STAGGER_CONTAINER}
+          initial="hidden"
+          whileInView="visible"
+          viewport={VIEWPORT_REVEAL}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:hidden gap-5"
+        >
           {copy.categories.items.map((cat) => (
-            <button
+            <motion.button
               key={cat.id}
+              variants={STAGGER_ITEM}
+              whileHover={{ y: -4 }}
+              whileTap={{ scale: 0.99 }}
               type="button"
               onClick={() => onJumpToWorkspaceTab('scanner', cat.mode)}
-              className="group bv-card rounded-2xl overflow-hidden text-left flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+              className="group bv-card rounded-2xl overflow-hidden text-left flex flex-col justify-between transition-shadow duration-200 hover:shadow-[0_18px_38px_-14px_rgba(8,127,91,0.18)] cursor-pointer"
             >
               <div>
                 <div className="aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
@@ -311,7 +379,7 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
                     alt={cat.title}
                     loading="lazy"
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-300"
+                    className="w-full h-full object-cover group-hover:scale-[1.05] transition-transform duration-300"
                   />
                 </div>
                 <div className="p-5 space-y-1.5">
@@ -326,12 +394,72 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
               <div className="px-5 pb-4">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#087F5B] dark:text-[#22C55E]">
                   <span>{copy.categories.scanBtn}</span>
-                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                 </span>
               </div>
-            </button>
+            </motion.button>
           ))}
-        </div>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={VIEWPORT_REVEAL}
+          transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
+          className="hidden lg:flex gap-3 h-[370px]"
+        >
+          {copy.categories.items.map((cat, idx) => {
+            const isExpanded = expandedCatIdx === idx;
+            return (
+              <motion.button
+                key={cat.id}
+                type="button"
+                layout
+                transition={{ duration: 0.42, ease: EASE_OUT_EXPO }}
+                onMouseEnter={() => setExpandedCatIdx(idx)}
+                onFocus={() => setExpandedCatIdx(idx)}
+                onClick={() => onJumpToWorkspaceTab('scanner', cat.mode)}
+                className={`group relative overflow-hidden rounded-2xl border text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B] ${
+                  isExpanded
+                    ? 'flex-[2.2] border-[#087F5B]/45 dark:border-[#22C55E]/45 shadow-[0_22px_48px_-18px_rgba(8,127,91,0.34)]'
+                    : 'flex-1 border-slate-200/80 dark:border-slate-700/70 shadow-sm'
+                }`}
+              >
+                <img
+                  src={cat.image}
+                  alt={cat.title}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className={`absolute inset-0 w-full h-full object-cover transition-transform duration-500 ${
+                    isExpanded ? 'scale-[1.04]' : 'scale-100 brightness-[0.82]'
+                  }`}
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-[#09111F]/95 via-[#09111F]/45 to-transparent"
+                />
+                <div className="relative z-10 h-full p-6 flex flex-col justify-end text-white">
+                  <h3 className="text-lg font-bold leading-snug text-white">
+                    {cat.title}
+                  </h3>
+                  <div
+                    className={`overflow-hidden transition-all duration-300 ${
+                      isExpanded ? 'max-h-32 opacity-100 mt-2' : 'max-h-0 opacity-0 mt-0'
+                    }`}
+                  >
+                    <p className="text-xs sm:text-sm text-slate-200 leading-relaxed max-w-md">
+                      {cat.examples}
+                    </p>
+                    <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#BEF264]">
+                      <TextRoll accentClassName="text-white">{copy.categories.scanBtn}</TextRoll>
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                    </span>
+                  </div>
+                </div>
+              </motion.button>
+            );
+          })}
+        </motion.div>
       </section>
 
       {/* E. FAQ Accordion */}
@@ -362,17 +490,29 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
                   <span className="text-sm sm:text-base font-bold text-[#1F2937] dark:text-white">
                     {item.q}
                   </span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-[#087F5B] dark:text-[#22C55E] shrink-0 transition-transform duration-200 ${
-                      isOpen ? 'rotate-180' : ''
-                    }`}
-                  />
+                  <motion.span
+                    animate={{ rotate: isOpen ? 180 : 0 }}
+                    transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+                    className="shrink-0 inline-flex"
+                  >
+                    <ChevronDown className="w-4 h-4 text-[#087F5B] dark:text-[#22C55E]" />
+                  </motion.span>
                 </button>
-                {isOpen && (
-                  <div className="px-5 pb-4 pt-0.5 text-xs sm:text-sm text-[#4B5563] dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-800/80">
-                    <p className="pt-3">{item.a}</p>
-                  </div>
-                )}
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                      className="overflow-hidden border-t border-slate-100 dark:border-slate-800/80"
+                    >
+                      <div className="px-5 pb-4 pt-3 text-xs sm:text-sm text-[#4B5563] dark:text-slate-300 leading-relaxed">
+                        <p>{item.a}</p>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             );
           })}
@@ -381,7 +521,13 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
 
       {/* F. Contact & Feedback */}
       <section id="contact" className="max-w-5xl mx-auto px-4 sm:px-6 scroll-mt-24">
-        <div className="bv-card rounded-[24px] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={VIEWPORT_REVEAL}
+          transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
+          className="bv-card rounded-[24px] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
+        >
           <div className="lg:col-span-5 space-y-4">
             <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#087F5B] dark:text-[#22C55E]">
               {copy.contact.eyebrow}
@@ -403,14 +549,22 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
           </div>
 
           <div className="lg:col-span-7">
-            {contactSuccess ? (
-              <div className="rounded-2xl bg-[#087F5B]/10 dark:bg-[#22C55E]/15 border border-[#087F5B]/25 dark:border-[#22C55E]/30 p-6 flex items-start gap-3">
-                <Check className="w-5 h-5 text-[#087F5B] dark:text-[#22C55E] shrink-0 mt-0.5" />
-                <p className="text-sm font-semibold text-[#1F2937] dark:text-white">
-                  {copy.contact.sentMsg}
-                </p>
-              </div>
-            ) : (
+            <AnimatePresence mode="wait">
+              {contactSuccess ? (
+                <motion.div
+                  key="contact-sent"
+                  initial={{ opacity: 0, scale: 0.97 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.97 }}
+                  transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                  className="rounded-2xl bg-[#087F5B]/10 dark:bg-[#22C55E]/15 border border-[#087F5B]/25 dark:border-[#22C55E]/30 p-6 flex items-start gap-3"
+                >
+                  <Check className="w-5 h-5 text-[#087F5B] dark:text-[#22C55E] shrink-0 mt-0.5" />
+                  <p className="text-sm font-semibold text-[#1F2937] dark:text-white">
+                    {copy.contact.sentMsg}
+                  </p>
+                </motion.div>
+              ) : (
               <form onSubmit={handleContactSubmit} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
@@ -488,9 +642,10 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
                   <span>{copy.contact.submitBtn}</span>
                 </button>
               </form>
-            )}
+              )}
+            </AnimatePresence>
           </div>
-        </div>
+        </motion.div>
       </section>
     </div>
   );

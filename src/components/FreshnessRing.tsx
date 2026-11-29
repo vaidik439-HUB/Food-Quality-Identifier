@@ -1,4 +1,7 @@
 import React from 'react';
+import { motion } from 'motion/react';
+import { EASE_OUT_EXPO } from '../utils/motionPresets';
+import { AnimatedNumber } from './AnimatedNumber';
 
 interface FreshnessRingProps {
   score: number;
@@ -65,7 +68,7 @@ export const FreshnessRing: React.FC<FreshnessRingProps> = ({
           className="stroke-slate-200 dark:stroke-slate-800"
           strokeWidth={strokeWidth}
         />
-        <circle
+        <motion.circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
@@ -74,18 +77,18 @@ export const FreshnessRing: React.FC<FreshnessRingProps> = ({
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          className="transition-[stroke-dashoffset] duration-300 ease-out"
+          initial={{ strokeDashoffset: circumference }}
+          animate={{ strokeDashoffset: offset }}
+          transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span
+        <AnimatedNumber
+          value={clamped}
           className={`font-mono font-bold tabular-nums leading-none ${
             size >= 88 ? 'text-2xl' : size >= 56 ? 'text-sm' : 'text-xs'
           } text-[#1E293B] dark:text-slate-100`}
-        >
-          {clamped}
-        </span>
+        />
         {showLabel && size >= 80 && (
           <span className="font-mono text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
             / 100

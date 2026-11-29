@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   ShieldCheck,
   Clock,
@@ -11,6 +12,8 @@ import {
   Volume2,
   Square,
 } from 'lucide-react';
+import { EASE_OUT_EXPO } from '../utils/motionPresets';
+import { AnimatedNumber } from './AnimatedNumber';
 import type { PantryItem, StorageCondition } from '../types/bioveritas';
 import {
   TRANSLATIONS,
@@ -311,17 +314,18 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                 );
               })}
 
-              <line
-                x1={getX(safeIdx)}
+              <motion.line
+                animate={{ x1: getX(safeIdx), x2: getX(safeIdx) }}
+                transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
                 y1={padT}
-                x2={getX(safeIdx)}
                 y2={chartH - padB}
                 stroke="#2563EB"
                 strokeWidth="1"
                 strokeDasharray="3 3"
               />
 
-              <path
+              <motion.path
+                key={`amb-${activeItem.id}-${activeItem.storageCondition}`}
                 d={ambientPath}
                 fill="none"
                 stroke="#EA7317"
@@ -329,15 +333,22 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                 strokeDasharray="6 4"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                initial={{ pathLength: 0, opacity: 0.4 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ duration: 0.75, ease: EASE_OUT_EXPO }}
               />
 
-              <path
+              <motion.path
+                key={`opt-${activeItem.id}-${activeItem.storageCondition}`}
                 d={optimalPath}
                 fill="none"
                 stroke="#087F5B"
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                initial={{ pathLength: 0, opacity: 0.4 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ duration: 0.85, delay: 0.08, ease: EASE_OUT_EXPO }}
               />
 
               {curve.map((pt, idx) => {
@@ -403,13 +414,13 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
             <div>
               <p className="text-[11px] font-mono uppercase text-slate-500 dark:text-slate-400">{t.diagnostics.fridgeLine}</p>
               <p className="font-mono text-lg font-bold tabular-nums text-[#066346] dark:text-emerald-400">
-                {activePoint.optimalScore}%
+                <AnimatedNumber value={activePoint.optimalScore} suffix="%" />
               </p>
             </div>
             <div>
               <p className="text-[11px] font-mono uppercase text-slate-500 dark:text-slate-400">{t.diagnostics.roomLine}</p>
               <p className="font-mono text-lg font-bold tabular-nums text-[#9A4600] dark:text-amber-300">
-                {activePoint.ambientScore}%
+                <AnimatedNumber value={activePoint.ambientScore} suffix="%" />
               </p>
             </div>
           </div>

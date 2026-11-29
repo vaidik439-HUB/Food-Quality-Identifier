@@ -13,6 +13,10 @@ import {
   Trash2,
   Loader2,
   ShieldCheck,
+  Activity,
+  Cpu,
+  Lock,
+  RefreshCw,
 } from 'lucide-react';
 import type {
   AdminUserSummary,
@@ -22,6 +26,7 @@ import type {
 } from '../types/bioveritas';
 import type { SupportedLanguage } from '../i18n/translations';
 import { ADMIN_STRINGS } from '../i18n/adminStrings';
+import { APP20_STRINGS } from '../i18n/app20Strings';
 import { UPGRADE_STRINGS } from '../i18n/upgradeStrings';
 import {
   deleteFeedbackRecord,
@@ -34,26 +39,68 @@ import {
   subscribeToDirectMessages,
 } from '../services/pantryFirestore';
 import { formatRelativeTime } from '../utils/imageHelpers';
+import { apiFetch, safeParseJsonResponse } from '../utils/security';
 
 interface AdminDashboardViewProps {
   currentUser: User;
   language: SupportedLanguage;
 }
 
-type AdminSubTab = 'users' | 'feedback' | 'newsletter';
+type AdminSubTab = 'users' | 'feedback' | 'newsletter' | 'telemetry' | 'security' | 'health';
 type FeedbackFilter = 'all' | 'helpful' | 'needs_work';
+
+interface TelemetrySnapshot {
+  dateKey: string;
+  aiRequests: number;
+  visionRequests: number;
+  textRequests: number;
+  successCount: number;
+  failureCount: number;
+  fallbackCount: number;
+  quotaExhaustedCount: number;
+  rateLimitBlockedCount: number;
+  authFailureCount: number;
+  uploadRejectedCount: number;
+  avgLatencyMs: number;
+  maxLatencyMs: number;
+  models: Record<string, number>;
+}
+
+interface SecurityEventEntry {
+  id: string;
+  ts: string;
+  category: string;
+  endpoint: string;
+  detail: string;
+}
+
+interface AdminHealthPayload {
+  status: string;
+  runtime: string;
+  edgeFreshnessModelAvailable: boolean;
+  defaultTimezone: string;
+  reminderWindows: string[];
+  adminEmailConfigured: boolean;
+  geminiConfigured: boolean;
+}
 
 export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   currentUser,
   language,
 }) => {
   const s = ADMIN_STRINGS[language].admin;
+  const mon = APP20_STRINGS[language].adminMonitoring;
 
   const [subTab, setSubTab] = useState<AdminSubTab>('users');
   const [users, setUsers] = useState<AdminUserSummary[]>([]);
   const [feedbackList, setFeedbackList] = useState<FeedbackRecord[]>([]);
   const [newsletterList, setNewsletterList] = useState<NewsletterSignupRecord[]>([]);
   const [adminError, setAdminError] = useState<string | null>(null);
+
+  const [telemetry, setTelemetry] = useState<TelemetrySnapshot | null>(null);
+  const [securityEvents, setSecurityEvents] = useState<SecurityEventEntry[]>([]);
+  const [healthPayload, setHealthPayload] = useState<AdminHealthPayload | null>(null);
+  const [monitoringLoading, setMonitoringLoading] = useState(false);
 
   const [userSearch, setUserSearch] = useState('');
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
@@ -65,6 +112,29 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [feedbackFilter, setFeedbackFilter] = useState<FeedbackFilter>('all');
   const [copiedEmails, setCopiedEmails] = useState(false);
   const threadEndRef = useRef<HTMLDivElement | null>(null);
+
+  const loadMonitoringData = async () => {
+    setMonitoringLoading(true);
+    try {
+      const [telResp, secResp, healthResp] = await Promise.all([
+        apiFetch('/api/admin/telemetry'),
+        apiFetch('/api/admin/security-events'),
+        apiFetch('/api/admin/health'),
+      ]);
+      const [telJson, secJson, healthJson] = await Promise.all([
+        safeParseJsonResponse<{ telemetry?: TelemetrySnapshot; error?: string }>(telResp),
+        safeParseJsonResponse<{ events?: SecurityEventEntry[]; error?: string }>(secResp),
+        safeParseJsonResponse<AdminHealthPayload>(healthResp),
+      ]);
+      if (telJson.ok && telJson.data?.telemetry) setTelemetry(telJson.data.telemetry);
+      if (secJson.ok && Array.isArray(secJson.data?.events)) setSecurityEvents(secJson.data.events);
+      if (healthJson.ok && healthJson.data) setHealthPayload(healthJson.data);
+    } catch (err) {
+      setAdminError(err instanceof Error ? err.message : mon.accessDeniedMsg);
+    } finally {
+      setMonitoringLoading(false);
+    }
+  };
 
   useEffect(() => {
     const unsubUsers = subscribeToAllUsers(
@@ -195,6 +265,9 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               { id: 'users', label: s.tabUsers, count: users.length },
               { id: 'feedback', label: s.tabFeedback, count: feedbackList.length },
               { id: 'newsletter', label: s.tabNewsletter, count: newsletterList.length },
+              { id: 'telemetry', label: mon.tabTelemetry, count: telemetry?.aiRequests ?? 0 },
+              { id: 'security', label: mon.tabSecurity, count: securityEvents.length },
+              { id: 'health', label: mon.tabHealth, count: 1 },
             ] as { id: AdminSubTab; label: string; count: number }[]
           ).map((tab) => {
             const active = subTab === tab.id;
@@ -202,7 +275,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setSubTab(tab.id)}
+                onClick={() => {
+                  setSubTab(tab.id);
+                  if (tab.id === 'telemetry' || tab.id === 'security' || tab.id === 'health') {
+                    void loadMonitoringData();
+                  }
+                }}
                 className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-all cursor-pointer ${
                   active
                     ? 'bg-white dark:bg-slate-800 text-[#1E293B] dark:text-slate-100 shadow-sm'
@@ -210,9 +288,11 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 }`}
               >
                 <span>{tab.label}</span>
-                <span className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-                  ({tab.count})
-                </span>
+                {tab.id !== 'health' && (
+                  <span className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                    ({tab.count})
+                  </span>
+                )}
               </button>
             );
           })}
@@ -572,6 +652,155 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Sub-tab 4: AI Telemetry & Quotas */}
+      {subTab === 'telemetry' && (
+        <div className="bv-card rounded-2xl p-5 sm:p-6 space-y-5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-base font-bold text-[#1E293B] dark:text-slate-100 inline-flex items-center gap-2">
+              <Cpu className="w-4 h-4 text-[#087F5B]" />
+              <span>{mon.tabTelemetry}</span>
+            </h2>
+            <button
+              type="button"
+              disabled={monitoringLoading}
+              onClick={() => void loadMonitoringData()}
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${monitoringLoading ? 'animate-spin' : ''}`} />
+              <span>{mon.refreshBtn}</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+            {[
+              { label: mon.totalAiRequests, value: telemetry?.aiRequests ?? 0 },
+              { label: mon.quotaBlocked, value: telemetry?.quotaExhaustedCount ?? 0 },
+              { label: mon.rateLimited, value: telemetry?.rateLimitBlockedCount ?? 0 },
+              { label: mon.uploadRejected, value: telemetry?.uploadRejectedCount ?? 0 },
+              { label: mon.avgLatencyMs, value: telemetry?.avgLatencyMs ?? 0 },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-100 dark:border-slate-800 p-3.5"
+              >
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">{item.label}</p>
+                <p className="font-mono text-xl font-bold text-[#1E293B] dark:text-slate-100 mt-1">
+                  {item.value}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              {mon.modelBreakdownTitle}
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {Object.entries(telemetry?.models || {}).length === 0 ? (
+                <p className="text-xs text-slate-500 dark:text-slate-400">—</p>
+              ) : (
+                Object.entries(telemetry?.models || {}).map(([model, count]) => (
+                  <div
+                    key={model}
+                    className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-3 flex items-center justify-between text-xs"
+                  >
+                    <span className="font-mono font-semibold text-[#1E293B] dark:text-slate-100">
+                      {model}
+                    </span>
+                    <span className="font-mono font-bold text-[#087F5B] dark:text-emerald-400">
+                      {count}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Sub-tab 5: Security Events */}
+      {subTab === 'security' && (
+        <div className="bv-card rounded-2xl overflow-hidden">
+          <div className="p-4 sm:px-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-[#1E293B] dark:text-slate-100 inline-flex items-center gap-2">
+              <Lock className="w-4 h-4 text-[#087F5B]" />
+              <span>{mon.recentEventsTitle}</span>
+            </h2>
+            <button
+              type="button"
+              disabled={monitoringLoading}
+              onClick={() => void loadMonitoringData()}
+              className="min-h-[36px] px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${monitoringLoading ? 'animate-spin' : ''}`} />
+              <span>{mon.refreshBtn}</span>
+            </button>
+          </div>
+          {securityEvents.length === 0 ? (
+            <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400">
+              {mon.noEventsYet}
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {securityEvents.map((ev) => (
+                <div key={ev.id} className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <div className="space-y-0.5">
+                    <span className="font-mono font-bold text-[#087F5B] dark:text-emerald-400">
+                      {ev.category}
+                    </span>{' '}
+                    <span className="font-mono text-slate-500 dark:text-slate-400">{ev.endpoint}</span>
+                    <p className="text-slate-700 dark:text-slate-300">{ev.detail}</p>
+                  </div>
+                  <span className="font-mono text-[11px] text-slate-400 shrink-0">
+                    {new Date(ev.ts).toLocaleTimeString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Sub-tab 6: System Health */}
+      {subTab === 'health' && (
+        <div className="bv-card rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-[#1E293B] dark:text-slate-100 inline-flex items-center gap-2">
+              <Activity className="w-4 h-4 text-[#087F5B]" />
+              <span>{mon.healthTitle}</span>
+            </h2>
+            <button
+              type="button"
+              disabled={monitoringLoading}
+              onClick={() => void loadMonitoringData()}
+              className="min-h-[36px] px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${monitoringLoading ? 'animate-spin' : ''}`} />
+              <span>{mon.refreshBtn}</span>
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-100 dark:border-slate-800 p-4 space-y-1">
+              <p className="font-semibold text-slate-500 dark:text-slate-400">{mon.edgeModelStatusLabel}</p>
+              <p className="text-[#1E293B] dark:text-slate-100 font-medium">
+                {mon.edgeModelDisabledText}
+              </p>
+            </div>
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-100 dark:border-slate-800 p-4 space-y-1">
+              <p className="font-semibold text-slate-500 dark:text-slate-400">{mon.cronConfiguredLabel}</p>
+              <p className="font-mono text-[#1E293B] dark:text-slate-100">
+                Timezone: {healthPayload?.defaultTimezone || 'Asia/Kolkata'} · Windows:{' '}
+                {(healthPayload?.reminderWindows || ['3_days', '1_day', 'today', 'overdue']).join(', ')}
+              </p>
+              <p className="text-slate-600 dark:text-slate-300">
+                Runtime: {healthPayload?.runtime || 'active'} · Gemini:{' '}
+                {healthPayload?.geminiConfigured ? 'Configured' : 'Key not detected'}
+              </p>
+            </div>
+          </div>
         </div>
       )}
     </section>

@@ -8,9 +8,10 @@ export function buildScanCacheKey(
   imageSha256: string,
   language: SupportedLanguage,
   storageCondition: StorageCondition,
-  enginePreference: EnginePreference
+  enginePreference: EnginePreference,
+  userScope = 'anon'
 ): string {
-  return `${imageSha256}::${language}::${storageCondition}::${enginePreference}`;
+  return `${userScope}::${imageSha256}::${language}::${storageCondition}::${enginePreference}`;
 }
 
 export function getCachedScanResult(key: string): PantryItem | null {
@@ -33,4 +34,8 @@ export function setCachedScanResult(key: string, item: PantryItem): void {
     }
   }
   sessionScanCache.set(key, item);
+}
+
+export function clearSessionScanCache(): void {
+  sessionScanCache.clear();
 }

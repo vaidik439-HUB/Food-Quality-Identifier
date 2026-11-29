@@ -19,8 +19,11 @@ import {
 } from '../i18n/translations';
 import { EXTRA_STRINGS } from '../i18n/extraStrings';
 import { V2_STRINGS } from '../i18n/v2Strings';
+import { motion } from 'motion/react';
 import { exportPantryInsightsPdf } from '../utils/pdfReport';
 import { RescueRecipesPanel } from './RescueRecipesPanel';
+import { AnimatedNumber } from './AnimatedNumber';
+import { EASE_OUT_EXPO } from '../utils/motionPresets';
 
 interface InsightsViewProps {
   items: PantryItem[];
@@ -146,32 +149,39 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
       </div>
 
       {/* Savings & Waste KPI Strip */}
-      <div className="bv-card rounded-2xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-100 dark:divide-slate-800">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: EASE_OUT_EXPO }}
+        className="bv-card rounded-2xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-100 dark:divide-slate-800"
+      >
         <div className="p-4 sm:p-5">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t.insights.kpiSavedCount}</p>
           <p className="font-mono text-2xl font-bold tabular-nums text-[#1E293B] dark:text-slate-100 mt-1">
-            {summary.savedOrComposted}
+            <AnimatedNumber value={summary.savedOrComposted} />
           </p>
         </div>
         <div className="p-4 sm:p-5">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t.insights.kpiWeight}</p>
           <p className="font-mono text-2xl font-bold tabular-nums text-[#066346] dark:text-emerald-400 mt-1">
-            {summary.weightRescuedKg.toFixed(2)} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">kg</span>
+            <AnimatedNumber value={summary.weightRescuedKg} decimals={2} />{' '}
+            <span className="text-xs font-normal text-slate-500 dark:text-slate-400">kg</span>
           </p>
         </div>
         <div className="p-4 sm:p-5">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t.insights.kpiMoney}</p>
           <p className="font-mono text-2xl font-bold tabular-nums text-[#2563EB] dark:text-sky-400 mt-1">
-            ${summary.valueSavedUsd.toFixed(2)}
+            <AnimatedNumber value={summary.valueSavedUsd} decimals={2} prefix="$" />
           </p>
         </div>
         <div className="p-4 sm:p-5">
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t.insights.kpiCo2}</p>
           <p className="font-mono text-2xl font-bold tabular-nums text-[#066346] dark:text-emerald-400 mt-1">
-            {summary.co2eAvoidedKg.toFixed(2)} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">kg CO₂e</span>
+            <AnimatedNumber value={summary.co2eAvoidedKg} decimals={2} />{' '}
+            <span className="text-xs font-normal text-slate-500 dark:text-slate-400">kg CO₂e</span>
           </p>
         </div>
-      </div>
+      </motion.div>
 
       {/* Interactive Recharts Visual Analytics */}
       <div className="bv-card rounded-2xl p-5 sm:p-6 space-y-4">

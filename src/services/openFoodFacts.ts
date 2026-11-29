@@ -1,13 +1,39 @@
-import type { OpenFoodFactsProduct } from '../types/bioveritas';
+import type {
+  FssaiLicenseInfo,
+  Gs1Metadata,
+  OpenFoodFactsProduct,
+} from '../types/bioveritas';
 import { getCachedBarcodeProduct, setCachedBarcodeProduct } from './localDb';
-import { safeParseJsonResponse } from '../utils/security';
+import { apiFetch, safeParseJsonResponse } from '../utils/security';
 import { buildBarcodeVariants, extractBarcodeCandidate } from '../utils/barcodeDecoder';
+import {
+  analyzeGs1Barcode,
+  extractFssaiFromTexts,
+  parseFssaiLicense,
+} from '../../shared/backendCore';
 
 export const SAMPLE_BARCODES: Array<{ code: string; label: string }> = [
+  { code: '8901491101837', label: "Lay's India (890)" },
   { code: '3017620422003', label: 'Nutella' },
   { code: '737628064502', label: 'Thai Kitchen Noodles' },
   { code: '5449000000996', label: 'Coca-Cola' },
 ];
+
+export interface VisionBarcodeExtraction {
+  barcodeNumber: string;
+  fssaiLicenseNumber: string;
+  productName: string;
+  brand: string;
+  manufacturer: string;
+  quantity: string;
+  categories: string;
+  ingredientsText: string;
+  allergens: string[];
+  expiryDateText: string;
+  extractedExpiryDateIso?: string;
+  detectedDateType?: 'expiry' | 'best_before' | 'use_by';
+  requiresUserConfirmation?: boolean;
+}
 
 function cleanTagList(tags: unknown): string[] {
   if (!Array.isArray(tags)) return [];
@@ -33,6 +59,11 @@ function mapOffJsonToProduct(
     product_name?: string;
     generic_name?: string;
     brands?: string;
+    manufacturing_places?: string;
+    origins?: string;
+    brand_owner?: string;
+    emb_codes?: string;
+    labels?: string;
     quantity?: string;
     categories?: string;
     image_front_small_url?: string;
@@ -49,6 +80,7 @@ function mapOffJsonToProduct(
 ): OpenFoodFactsProduct {
   const productName = (p.product_name || p.generic_name || '').trim() || `Barcode ${barcode}`;
   const brand = (p.brands || '').trim();
+  const manufacturer = (p.manufacturing_places || p.origins || p.brand_owner || '').trim();
   const ingredientsText = (p.ingredients_text_en || p.ingredients_text || '').trim();
   const allergens = cleanTagList(p.allergens_tags);
   const additives = cleanTagList(p.additives_tags).map((a) => a.toUpperCase());
@@ -61,10 +93,25 @@ function mapOffJsonToProduct(
   if (numOrUndefined(nutr['energy-kcal_100g']) === undefined) missingFields.push('Nutrition');
   if (!p.nutriscore_grade) missingFields.push('Nutri-Score');
 
+  const fssaiInfo = extractFssaiFromTexts(
+    p.emb_codes,
+    ingredientsText,
+    p.labels,
+    p.origins,
+    p.manufacturing_places
+  );
+
+  const dataSource = host.includes('in.openfoodfacts')
+    ? 'Open Food Facts India'
+    : host.includes('openfoodfacts')
+      ? 'Open Food Facts'
+      : 'Open Products Facts';
+
   return {
     barcode,
     productName,
     brand,
+    ...(manufacturer ? { manufacturer } : {}),
     quantity: (p.quantity || '').trim(),
     categories: (p.categories || 'Packaged Food').split(',')[0]?.trim() || 'Packaged Food',
     imageUrl: (p.image_front_small_url || p.image_url || '').trim(),
@@ -86,38 +133,70 @@ function mapOffJsonToProduct(
     },
     missingFields,
     sourceUrl: `${host}/product/${encodeURIComponent(barcode)}`,
-    dataSource: host.includes('openfoodfacts') ? 'Open Food Facts' : 'Open Products Facts',
+    dataSource,
+    gs1Info: analyzeGs1Barcode(barcode),
+    ...(fssaiInfo ? { fssaiInfo } : {}),
     fetchedAt: new Date().toISOString(),
   };
 }
 
-export async function lookupOpenFoodFactsBarcode(rawBarcode: string): Promise<{
+export async function lookupOpenFoodFactsBarcode(
+  rawBarcode: string,
+  options?: { forceFssai?: boolean }
+): Promise<{
   product: OpenFoodFactsProduct | null;
   fromCache: boolean;
   searchedBarcode: string;
+  gs1Info?: Gs1Metadata;
+  fssaiInfo?: FssaiLicenseInfo | null;
   errorType?: 'invalid' | 'not_found' | 'network';
 }> {
   const extracted =
     extractBarcodeCandidate(rawBarcode) || rawBarcode.replace(/[^0-9]/g, '').trim();
   if (!extracted || extracted.length < 6 || extracted.length > 18) {
-    return { product: null, fromCache: false, searchedBarcode: extracted || rawBarcode, errorType: 'invalid' };
+    return {
+      product: null,
+      fromCache: false,
+      searchedBarcode: extracted || rawBarcode,
+      errorType: 'invalid',
+    };
   }
 
+  const gs1Info = analyzeGs1Barcode(extracted);
+  const fssaiInfo = parseFssaiLicense(extracted);
+  const forceFssai = Boolean(options?.forceFssai);
   const variants = buildBarcodeVariants(extracted);
 
-  for (const variant of variants) {
-    const cached = await getCachedBarcodeProduct(variant);
-    if (cached) {
-      return { product: cached.product, fromCache: true, searchedBarcode: variant };
+  if (!forceFssai) {
+    for (const variant of variants) {
+      const cached = await getCachedBarcodeProduct(variant);
+      if (cached) {
+        return {
+          product: {
+            ...cached.product,
+            gs1Info: cached.product.gs1Info || analyzeGs1Barcode(cached.product.barcode),
+            fssaiInfo: cached.product.fssaiInfo || parseFssaiLicense(cached.product.barcode) || undefined,
+          },
+          fromCache: true,
+          searchedBarcode: variant,
+          gs1Info,
+          fssaiInfo,
+        };
+      }
     }
   }
 
-  // 1) Prefer our Worker / Node backend multi-source lookup (Open Food Facts + Open Products Facts + UPCitemdb Free Trial)
+  // 1) Prefer our Worker / Node backend multi-source + India OFF + FSSAI + Live Web Grounding lookup
   try {
-    const backendResp = await fetch(`/api/barcode/${encodeURIComponent(extracted)}`);
+    const querySuffix = forceFssai ? '?type=fssai' : '';
+    const backendResp = await apiFetch(
+      `/api/barcode/${encodeURIComponent(extracted)}${querySuffix}`
+    );
     const parsed = await safeParseJsonResponse<{
       found?: boolean;
       barcode?: string;
+      gs1Info?: Gs1Metadata;
+      fssaiInfo?: FssaiLicenseInfo | null;
       product?: OpenFoodFactsProduct | null;
     }>(backendResp);
 
@@ -131,14 +210,17 @@ export async function lookupOpenFoodFactsBarcode(rawBarcode: string): Promise<{
           product: parsed.data.product,
           fromCache: false,
           searchedBarcode: parsed.data.product.barcode,
+          gs1Info: parsed.data.gs1Info || gs1Info,
+          fssaiInfo: parsed.data.fssaiInfo || fssaiInfo,
         };
       }
-      // Backend checked all sources cleanly and none matched
       if (parsed.data.found === false) {
         return {
           product: null,
           fromCache: false,
           searchedBarcode: extracted,
+          gs1Info: parsed.data.gs1Info || gs1Info,
+          fssaiInfo: parsed.data.fssaiInfo || fssaiInfo,
           errorType: 'not_found',
         };
       }
@@ -147,9 +229,43 @@ export async function lookupOpenFoodFactsBarcode(rawBarcode: string): Promise<{
     // Fall through cleanly to direct browser Open Facts lookup
   }
 
-  // 2) Direct CORS browser fallback across Open Food Facts & Open Products Facts & UPC/EAN variants
+  // 2) Direct CORS browser fallback across Open Food Facts Global + India + Open Products Facts
+  if (forceFssai && fssaiInfo) {
+    return {
+      product: {
+        barcode: extracted,
+        productName: `FSSAI Registered Entity #${extracted}`,
+        brand: fssaiInfo.licenseType,
+        manufacturer: fssaiInfo.stateName,
+        quantity: `Year ${fssaiInfo.registrationYear}`,
+        categories: 'FSSAI Registered Food Business Operator',
+        imageUrl: '',
+        ingredientsText: '',
+        allergens: [],
+        additives: [],
+        labels: [fssaiInfo.licenseType, fssaiInfo.stateName],
+        nutriScore: '',
+        novaGroup: null,
+        nutriments: {},
+        missingFields: ['Verify company details on FoSCoS portal'],
+        sourceUrl: fssaiInfo.foscosVerifyUrl,
+        dataSource: 'FSSAI 14-Digit FoSCoS Validator',
+        fssaiInfo,
+        fetchedAt: new Date().toISOString(),
+      },
+      fromCache: false,
+      searchedBarcode: extracted,
+      gs1Info,
+      fssaiInfo,
+    };
+  }
+
   let sawNetworkFailure = false;
-  for (const host of ['https://world.openfoodfacts.org', 'https://world.openproductsfacts.org']) {
+  for (const host of [
+    'https://world.openfoodfacts.org',
+    'https://in.openfoodfacts.org',
+    'https://world.openproductsfacts.org',
+  ]) {
     for (const variant of variants) {
       try {
         const controller = new AbortController();
@@ -185,7 +301,13 @@ export async function lookupOpenFoodFactsBarcode(rawBarcode: string): Promise<{
         if (variant !== extracted) {
           await setCachedBarcodeProduct({ ...mapped, barcode: extracted });
         }
-        return { product: mapped, fromCache: false, searchedBarcode: variant };
+        return {
+          product: mapped,
+          fromCache: false,
+          searchedBarcode: variant,
+          gs1Info: mapped.gs1Info || gs1Info,
+          fssaiInfo: mapped.fssaiInfo || fssaiInfo,
+        };
       } catch {
         sawNetworkFailure = true;
       }
@@ -196,6 +318,38 @@ export async function lookupOpenFoodFactsBarcode(rawBarcode: string): Promise<{
     product: null,
     fromCache: false,
     searchedBarcode: extracted,
+    gs1Info,
+    fssaiInfo,
     errorType: sawNetworkFailure ? 'network' : 'not_found',
   };
+}
+
+export async function readPackageWithVisionApi(
+  imageBase64: string,
+  mimeType: string,
+  language: string
+): Promise<VisionBarcodeExtraction | null> {
+  const resp = await apiFetch('/api/barcode-vision', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ imageBase64, mimeType, language }),
+  });
+  const parsed = await safeParseJsonResponse<{
+    error?: string;
+    fallbackToEdge?: boolean;
+    extracted?: VisionBarcodeExtraction;
+  }>(resp);
+
+  if (resp.status === 401 || resp.status === 403 || resp.status === 429 || resp.status === 413 || resp.status === 400) {
+    throw new Error(
+      parsed.data?.error ||
+        (resp.status === 401
+          ? 'Please sign in with a verified Google account to scan package labels with AI.'
+          : 'Request rejected by server.')
+    );
+  }
+  if (!parsed.ok || parsed.isHtml || parsed.data?.fallbackToEdge || !parsed.data?.extracted) {
+    return null;
+  }
+  return parsed.data.extracted;
 }

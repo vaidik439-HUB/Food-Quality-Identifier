@@ -13,19 +13,42 @@ import {
   Database,
   ShieldAlert,
   Flashlight,
+  RefreshCw,
+  Sparkles,
+  ShieldCheck,
+  Building2,
+  Globe,
 } from 'lucide-react';
-import type { OpenFoodFactsProduct, PantryItem, StorageCondition } from '../types/bioveritas';
+import type {
+  FoodDateType,
+  FssaiLicenseInfo,
+  Gs1Metadata,
+  OpenFoodFactsProduct,
+  PantryItem,
+  ScanHistoryEntry,
+  StorageCondition,
+} from '../types/bioveritas';
 import type { SupportedLanguage } from '../i18n/translations';
 import { V2_STRINGS } from '../i18n/v2Strings';
-import { lookupOpenFoodFactsBarcode, SAMPLE_BARCODES } from '../services/openFoodFacts';
+import { APP20_STRINGS } from '../i18n/app20Strings';
+import {
+  lookupOpenFoodFactsBarcode,
+  readPackageWithVisionApi,
+  SAMPLE_BARCODES,
+  type VisionBarcodeExtraction,
+} from '../services/openFoodFacts';
 import { estimateItemWeightAndValue } from '../data/samples';
 import { buildDegradationCurve } from '../services/edgeAiAnalyzer';
 import { ProduceImage } from './ProduceImage';
 import {
   decodeBarcodeFromFile,
+  extractBarcodeCandidate,
   startLiveBarcodeScan,
   type LiveBarcodeSession,
 } from '../utils/barcodeDecoder';
+import { fileToCompressedBase64 } from '../utils/imageHelpers';
+import { parseFssaiLicense } from '../../shared/backendCore';
+import { isSafeHttpUrl } from '../utils/security';
 
 interface BarcodeScannerPanelProps {
   language: SupportedLanguage;
@@ -33,6 +56,7 @@ interface BarcodeScannerPanelProps {
   isSignedIn: boolean;
   onRequireSignIn: () => void;
   onSaveProductToPantry: (item: PantryItem) => void;
+  onRecordScanHistory?: (entry: ScanHistoryEntry) => void;
   initialBarcode?: string | null;
   onConsumeInitialBarcode?: () => void;
 }
@@ -43,17 +67,29 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
   isSignedIn,
   onRequireSignIn,
   onSaveProductToPantry,
+  onRecordScanHistory,
   initialBarcode = null,
   onConsumeInitialBarcode,
 }) => {
   const s = V2_STRINGS[language].barcode;
   const safety = V2_STRINGS[language].safety;
+  const dateConfirmCopy = APP20_STRINGS[language].barcodeConfirm;
+  const dateTypesCopy = APP20_STRINGS[language].dateTypes;
   const [manualCode, setManualCode] = useState('');
   const [loading, setLoading] = useState(false);
+  const [aiReading, setAiReading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [product, setProduct] = useState<OpenFoodFactsProduct | null>(null);
+  const [lastGs1Info, setLastGs1Info] = useState<Gs1Metadata | null>(null);
+  const [lastFssaiInfo, setLastFssaiInfo] = useState<FssaiLicenseInfo | null>(null);
   const [fromCache, setFromCache] = useState(false);
   const [savedFlag, setSavedFlag] = useState(false);
+
+  // Packaging date confirmation state (for AI/OCR label reads)
+  const [rawExpiryText, setRawExpiryText] = useState<string>('');
+  const [confirmExpiryDate, setConfirmExpiryDate] = useState<string>('');
+  const [confirmDateType, setConfirmDateType] = useState<FoodDateType>('best_before');
+  const [userDateConfirmed, setUserDateConfirmed] = useState<boolean>(false);
 
   // Quick-save form when a barcode IS scanned cleanly, even if public databases don't list that local item yet
   const [unlistedBarcode, setUnlistedBarcode] = useState<string | null>(null);
@@ -65,6 +101,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
   const [quickSavedFlag, setQuickSavedFlag] = useState(false);
 
   const [scanningCamera, setScanningCamera] = useState(false);
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
   const [hasTorch, setHasTorch] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
 
@@ -98,29 +135,120 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
     }
   }, [initialBarcode]);
 
-  const performLookup = async (code: string) => {
+  const cleanInputDigits = manualCode.replace(/[^0-9]/g, '').trim();
+  const looksLikeFssaiInput = /^[12]\d{13}$/.test(cleanInputDigits);
+
+  const buildProductFromVision = (
+    vision: VisionBarcodeExtraction,
+    fallbackCode?: string
+  ): OpenFoodFactsProduct => {
+    const code =
+      extractBarcodeCandidate(vision.barcodeNumber || '') ||
+      extractBarcodeCandidate(vision.fssaiLicenseNumber || '') ||
+      fallbackCode ||
+      'LABEL-SCAN';
+    const parsedFssai = vision.fssaiLicenseNumber
+      ? parseFssaiLicense(vision.fssaiLicenseNumber)
+      : null;
+    if (parsedFssai && (vision.manufacturer || vision.brand)) {
+      parsedFssai.companyName = (vision.manufacturer || vision.brand).trim();
+    }
+
+    return {
+      barcode: code,
+      productName: (vision.productName || '').trim() || (vision.brand ? `${vision.brand} Product` : `Packaged Food (${code})`),
+      brand: (vision.brand || '').trim(),
+      manufacturer: (vision.manufacturer || '').trim() || undefined,
+      quantity: (vision.quantity || '').trim(),
+      categories: (vision.categories || 'Packaged Food').trim(),
+      imageUrl: '',
+      ingredientsText: (vision.ingredientsText || '').trim(),
+      allergens: Array.isArray(vision.allergens) ? vision.allergens.filter(Boolean) : [],
+      additives: [],
+      labels: parsedFssai ? [parsedFssai.licenseType, parsedFssai.stateName] : [],
+      nutriScore: '',
+      novaGroup: null,
+      nutriments: {},
+      missingFields: ['Nutrition per 100g'],
+      sourceUrl: parsedFssai
+        ? parsedFssai.foscosVerifyUrl
+        : `https://world.openfoodfacts.org/product/${encodeURIComponent(code)}`,
+      dataSource: 'Package Label AI Reader',
+      ...(parsedFssai ? { fssaiInfo: parsedFssai } : {}),
+      fetchedAt: new Date().toISOString(),
+    };
+  };
+
+  const performLookup = async (
+    code: string,
+    opts?: { forceFssai?: boolean; visionFallback?: VisionBarcodeExtraction | null }
+  ) => {
     setErrorMsg(null);
     setSavedFlag(false);
     setQuickSavedFlag(false);
     setUnlistedBarcode(null);
     setLoading(true);
     try {
-      const res = await lookupOpenFoodFactsBarcode(code);
+      const res = await lookupOpenFoodFactsBarcode(code, { forceFssai: opts?.forceFssai });
       if (res.searchedBarcode) {
         setManualCode(res.searchedBarcode);
       }
+      setLastGs1Info(res.gs1Info || null);
+
+      const visionFssai = opts?.visionFallback?.fssaiLicenseNumber
+        ? parseFssaiLicense(opts.visionFallback.fssaiLicenseNumber)
+        : null;
+      const mergedFssai = res.product?.fssaiInfo || res.fssaiInfo || visionFssai || null;
+      if (mergedFssai && !mergedFssai.companyName && opts?.visionFallback?.manufacturer) {
+        mergedFssai.companyName = opts.visionFallback.manufacturer.trim();
+      }
+      setLastFssaiInfo(mergedFssai);
+
       if (res.product) {
-        setProduct(res.product);
+        const enrichedProduct: OpenFoodFactsProduct = {
+          ...res.product,
+          manufacturer:
+            res.product.manufacturer || opts?.visionFallback?.manufacturer?.trim() || undefined,
+          fssaiInfo: res.product.fssaiInfo || mergedFssai || undefined,
+        };
+        setProduct(enrichedProduct);
         setFromCache(res.fromCache);
-        setManualCode(res.product.barcode);
+        setManualCode(enrichedProduct.barcode);
+        onRecordScanHistory?.({
+          id: `hist-bar-${Date.now()}`,
+          itemName: enrichedProduct.productName,
+          category: enrichedProduct.categories || 'Packaged Food',
+          scanType: 'barcode',
+          engineUsed: enrichedProduct.dataSource || 'barcode-waterfall',
+          scannedAt: new Date().toISOString(),
+        });
+      } else if (opts?.visionFallback && (opts.visionFallback.productName || opts.visionFallback.brand)) {
+        const visionProduct = buildProductFromVision(
+          opts.visionFallback,
+          res.searchedBarcode || code
+        );
+        if (res.gs1Info) visionProduct.gs1Info = res.gs1Info;
+        if (mergedFssai) visionProduct.fssaiInfo = mergedFssai;
+        setProduct(visionProduct);
+        setFromCache(false);
+        onRecordScanHistory?.({
+          id: `hist-bar-${Date.now()}`,
+          itemName: visionProduct.productName,
+          category: visionProduct.categories || 'Packaged Food',
+          scanType: 'barcode',
+          engineUsed: 'gemini-vision-label',
+          scannedAt: new Date().toISOString(),
+        });
       } else {
         setProduct(null);
         if (res.errorType === 'invalid') {
           setErrorMsg(s.decodeError);
         } else {
           setUnlistedBarcode(res.searchedBarcode || code.replace(/[^0-9]/g, ''));
-          setQuickName('');
-          setQuickBrand('');
+          setQuickName(opts?.visionFallback?.productName?.trim() || '');
+          setQuickBrand(
+            (opts?.visionFallback?.brand || opts?.visionFallback?.manufacturer || '').trim()
+          );
           setErrorMsg(res.errorType === 'network' ? s.apiError : s.notFound);
         }
       }
@@ -129,7 +257,51 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
     }
   };
 
-  const startCameraScan = async () => {
+  const resolveFromVisionExtraction = async (vision: VisionBarcodeExtraction | null) => {
+    if (!vision) {
+      setErrorMsg(s.decodeError);
+      return;
+    }
+    setRawExpiryText(vision.expiryDateText || '');
+    setConfirmExpiryDate(vision.extractedExpiryDateIso || '');
+    setConfirmDateType(vision.detectedDateType || 'best_before');
+    setUserDateConfirmed(false);
+    if (vision.extractedExpiryDateIso) {
+      setQuickExpiry(vision.extractedExpiryDateIso);
+    }
+
+    const visionBarcode = extractBarcodeCandidate(vision.barcodeNumber || '');
+    const visionFssai = extractBarcodeCandidate(vision.fssaiLicenseNumber || '');
+
+    if (visionBarcode) {
+      await performLookup(visionBarcode, { visionFallback: vision });
+      return;
+    }
+    if (visionFssai) {
+      await performLookup(visionFssai, { forceFssai: true, visionFallback: vision });
+      return;
+    }
+    if (vision.productName || vision.brand || vision.ingredientsText) {
+      const labelProduct = buildProductFromVision(vision);
+      setLastGs1Info(null);
+      setLastFssaiInfo(labelProduct.fssaiInfo || null);
+      setProduct(labelProduct);
+      setFromCache(false);
+      setErrorMsg(null);
+      onRecordScanHistory?.({
+        id: `hist-bar-${Date.now()}`,
+        itemName: labelProduct.productName,
+        category: labelProduct.categories || 'Packaged Food',
+        scanType: 'barcode',
+        engineUsed: 'gemini-vision-label',
+        scannedAt: new Date().toISOString(),
+      });
+      return;
+    }
+    setErrorMsg(s.decodeError);
+  };
+
+  const startCameraScan = async (requestedFacing: 'environment' | 'user' = facingMode) => {
     setErrorMsg(null);
     if (!navigator.mediaDevices?.getUserMedia) {
       setErrorMsg(s.apiError);
@@ -142,18 +314,49 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
         stopCameraScan();
         return;
       }
-      const session = await startLiveBarcodeScan(videoRef.current, (detectedCode) => {
-        sessionRef.current = null;
-        setHasTorch(false);
-        setTorchOn(false);
-        setScanningCamera(false);
-        void performLookup(detectedCode);
-      });
+      const session = await startLiveBarcodeScan(
+        videoRef.current,
+        (detectedCode) => {
+          sessionRef.current = null;
+          setHasTorch(false);
+          setTorchOn(false);
+          setScanningCamera(false);
+          void performLookup(detectedCode);
+        },
+        { facingMode: requestedFacing }
+      );
       sessionRef.current = session;
       setHasTorch(session.hasTorch);
     } catch {
       stopCameraScan();
       setErrorMsg(s.decodeError);
+    }
+  };
+
+  const handleFlipCamera = async () => {
+    const nextFacing = facingMode === 'environment' ? 'user' : 'environment';
+    setFacingMode(nextFacing);
+    if (scanningCamera) {
+      stopCameraScan();
+      await startCameraScan(nextFacing);
+    }
+  };
+
+  const handleCaptureAndAiRead = async () => {
+    const frame = sessionRef.current?.captureFrameAsBase64();
+    if (!frame) return;
+    stopCameraScan();
+    setErrorMsg(null);
+    setAiReading(true);
+    setLoading(true);
+    try {
+      const vision = await readPackageWithVisionApi(frame.base64, frame.mimeType, language);
+      await resolveFromVisionExtraction(vision);
+    } catch (err) {
+      setErrorMsg(err instanceof Error && err.message ? err.message : s.decodeError);
+    } finally {
+      setAiReading(false);
+      setLoading(false);
     }
   };
 
@@ -174,12 +377,21 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
       const code = await decodeBarcodeFromFile(file);
       if (code) {
         await performLookup(code);
-      } else {
-        setErrorMsg(s.decodeError);
+        return;
       }
-    } catch {
-      setErrorMsg(s.decodeError);
+      // Seamless AI package & FSSAI reader fallback when optical barcode bars are curved/glared or user photographed FSSAI label text
+      setAiReading(true);
+      const compressed = await fileToCompressedBase64(file, language);
+      const vision = await readPackageWithVisionApi(
+        compressed.base64,
+        compressed.mimeType,
+        language
+      );
+      await resolveFromVisionExtraction(vision);
+    } catch (err) {
+      setErrorMsg(err instanceof Error && err.message ? err.message : s.decodeError);
     } finally {
+      setAiReading(false);
       setLoading(false);
     }
   };
@@ -192,9 +404,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
     }
     const { weightKg, valueUsd } = estimateItemWeightAndValue(product.categories);
     const nowIso = new Date().toISOString();
-    const defaultExpiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .slice(0, 10);
+    const chosenExpiry = confirmExpiryDate.trim() || undefined;
 
     const newItem: PantryItem = {
       id: `barcode-${product.barcode}-${Date.now()}`,
@@ -207,12 +417,14 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
       estimatedWeightKg: weightKg,
       estimatedValueUsd: valueUsd,
       purchaseDate: nowIso.slice(0, 10),
-      expiryDate: defaultExpiry,
+      expiryDate: chosenExpiry,
+      dateType: confirmDateType,
+      dateConfirmed: Boolean(chosenExpiry && userDateConfirmed),
       quantity: 1,
       unit: product.quantity || 'pack',
       storageZone: storageCondition.includes('Countertop') ? 'pantry' : 'fridge',
       barcode: product.barcode,
-      brand: product.brand,
+      brand: product.brand || product.manufacturer,
       nutriScore: product.nutriScore,
       novaGroup: product.novaGroup ?? undefined,
       allergens: product.allergens,
@@ -220,7 +432,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
         {
           timestamp: nowIso,
           freshnessScore: 90,
-          note: `Barcode #${product.barcode} (${product.brand || product.dataSource || 'Open Food Facts'})`,
+          note: `Barcode #${product.barcode}${product.fssaiInfo ? ` · FSSAI ${product.fssaiInfo.licenseNumber}` : ''} (${product.brand || product.dataSource || 'Open Food Facts'})`,
         },
       ],
       diagnostic: {
@@ -231,7 +443,9 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
         verdictAction: product.nutriScore ? `Nutri-Score ${product.nutriScore}` : 'Packaged Item',
         confidence: 95,
         visualDisclaimer: safety.expirySafetyNotice,
-        shelfLifeEstimate: 'Check printed Best-Before / Use-By date on package',
+        shelfLifeEstimate: chosenExpiry
+          ? `${dateTypesCopy[confirmDateType]}: ${chosenExpiry}${userDateConfirmed ? '' : ` (${dateConfirmCopy.needsConfirmTag})`}`
+          : 'Check printed Best-Before / Use-By date on package',
         nutritionalRetention:
           product.nutriments.energyKcal100g !== undefined
             ? `${product.nutriments.energyKcal100g} kcal / 100g`
@@ -305,7 +519,9 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
         surfaceTextureScore: 90,
         surfaceTextureNote: 'Verify seal and package integrity before use.',
         browningIndexScore: 90,
-        browningIndexNote: quickBrand.trim() ? `Brand: ${quickBrand.trim()}` : `Barcode #${unlistedBarcode}`,
+        browningIndexNote: quickBrand.trim()
+          ? `Brand: ${quickBrand.trim()}`
+          : `Barcode #${unlistedBarcode}`,
         moistureLevelScore: 90,
         moistureLevelNote: 'Check physical package for allergens & ingredients.',
         spoilageFlags: [],
@@ -316,6 +532,107 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
 
     onSaveProductToPantry(customItem);
     setQuickSavedFlag(true);
+  };
+
+  const activeGs1 = product?.gs1Info || lastGs1Info;
+  const activeFssai = product?.fssaiInfo || lastFssaiInfo;
+
+  const renderRegistryCard = (gs1: Gs1Metadata | null, fssai: FssaiLicenseInfo | null) => {
+    if (!gs1 && !fssai) return null;
+    return (
+      <div className="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-500/30 p-3.5 space-y-3 text-xs">
+        {gs1 && (
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-[#066346] dark:text-emerald-300 inline-flex items-center gap-1.5">
+                <Globe className="w-3.5 h-3.5" />
+                <span>{s.gs1RegistryLabel}</span>
+              </span>
+              {gs1.isValidCheckDigit !== null && (
+                <span
+                  className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded ${
+                    gs1.isValidCheckDigit
+                      ? 'bg-emerald-100 dark:bg-emerald-900/60 text-[#066346] dark:text-emerald-300'
+                      : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300'
+                  }`}
+                >
+                  {gs1.isValidCheckDigit ? s.checkDigitValid : s.checkDigitInvalid}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-700 dark:text-slate-300">
+              <span className="font-mono px-2 py-0.5 rounded bg-white/80 dark:bg-slate-900/70 border border-emerald-200/70 dark:border-emerald-700/40">
+                {gs1.formatLabel}
+              </span>
+              <span className="font-semibold">{gs1.countryRegistry}</span>
+            </div>
+          </div>
+        )}
+
+        {fssai && (
+          <div className={gs1 ? 'pt-2.5 border-t border-emerald-200/70 dark:border-emerald-700/40 space-y-2' : 'space-y-2'}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-[#066346] dark:text-emerald-300 inline-flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4" />
+                <span>{s.fssaiVerifiedLabel}</span>
+              </span>
+              <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-600/50 text-[#1E293B] dark:text-emerald-200">
+                Lic. {fssai.licenseNumber}
+              </span>
+            </div>
+
+            {fssai.companyName && (
+              <p className="text-xs font-bold text-[#1E293B] dark:text-slate-100 inline-flex items-center gap-1.5">
+                <Building2 className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400 shrink-0" />
+                <span>{fssai.companyName}</span>
+              </p>
+            )}
+            {fssai.companyAddress && (
+              <p className="text-[11px] text-slate-600 dark:text-slate-300">{fssai.companyAddress}</p>
+            )}
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-emerald-200/60 dark:border-emerald-800/40 p-2">
+                <p className="text-[10px] text-slate-500 dark:text-slate-400">{s.licenseTypeLabel}</p>
+                <p className="font-semibold text-[11px] text-[#1E293B] dark:text-slate-100 mt-0.5 truncate">
+                  {fssai.licenseType}
+                </p>
+              </div>
+              <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-emerald-200/60 dark:border-emerald-800/40 p-2">
+                <p className="text-[10px] text-slate-500 dark:text-slate-400">{s.stateLabel}</p>
+                <p className="font-semibold text-[11px] text-[#1E293B] dark:text-slate-100 mt-0.5 truncate">
+                  {fssai.stateName}
+                </p>
+              </div>
+              <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-emerald-200/60 dark:border-emerald-800/40 p-2">
+                <p className="text-[10px] text-slate-500 dark:text-slate-400">{s.yearLabel}</p>
+                <p className="font-mono font-bold text-[11px] text-[#1E293B] dark:text-slate-100 mt-0.5">
+                  {fssai.registrationYear}
+                </p>
+              </div>
+              <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-emerald-200/60 dark:border-emerald-800/40 p-2">
+                <p className="text-[10px] text-slate-500 dark:text-slate-400">{s.fboSerialLabel}</p>
+                <p className="font-mono font-bold text-[11px] text-[#1E293B] dark:text-slate-100 mt-0.5">
+                  #{fssai.fboSerial}
+                </p>
+              </div>
+            </div>
+
+            {isSafeHttpUrl(fssai.foscosVerifyUrl) && (
+              <a
+                href={fssai.foscosVerifyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#087F5B] dark:text-emerald-300 hover:underline"
+              >
+                <span>{s.verifyFoscosBtn}</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -330,27 +647,51 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
         </div>
 
         {scanningCamera && (
-          <div className="relative rounded-2xl overflow-hidden bg-slate-950 aspect-video border border-emerald-500/40">
-            <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
-            <div className="pointer-events-none absolute inset-6 border-2 border-emerald-400/80 rounded-xl" />
-            <div className="pointer-events-none absolute left-8 right-8 top-1/2 h-0.5 bg-emerald-400/80 shadow-[0_0_8px_#34D399]" />
-            {hasTorch && (
-              <button
-                type="button"
-                onClick={() => void handleToggleTorch()}
-                className={`absolute top-3 right-3 min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                  torchOn
-                    ? 'bg-amber-400 text-slate-950'
-                    : 'bg-black/65 text-white hover:bg-black/80'
-                }`}
-              >
-                <Flashlight className="w-3.5 h-3.5" />
-                <span>{torchOn ? s.torchOffBtn : s.torchOnBtn}</span>
-              </button>
-            )}
-            <p className="absolute bottom-2 inset-x-3 text-center text-[11px] font-medium text-white bg-black/60 rounded-lg py-1 px-2">
-              {s.scanningHint}
-            </p>
+          <div className="space-y-2.5">
+            <div className="relative rounded-2xl overflow-hidden bg-slate-950 aspect-video border border-emerald-500/40">
+              <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
+              <div className="pointer-events-none absolute inset-6 border-2 border-emerald-400/80 rounded-xl" />
+              <div className="pointer-events-none absolute left-8 right-8 top-1/2 h-0.5 bg-emerald-400/80 shadow-[0_0_8px_#34D399]" />
+
+              <div className="absolute top-3 right-3 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleFlipCamera()}
+                  className="min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 bg-black/65 text-white hover:bg-black/80 cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>{s.flipCameraBtn}</span>
+                </button>
+                {hasTorch && (
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleTorch()}
+                    className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                      torchOn
+                        ? 'bg-amber-400 text-slate-950'
+                        : 'bg-black/65 text-white hover:bg-black/80'
+                    }`}
+                  >
+                    <Flashlight className="w-3.5 h-3.5" />
+                    <span>{torchOn ? s.torchOffBtn : s.torchOnBtn}</span>
+                  </button>
+                )}
+              </div>
+
+              <p className="absolute bottom-2 inset-x-3 text-center text-[11px] font-medium text-white bg-black/60 rounded-lg py-1 px-2">
+                {s.scanningHint}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void handleCaptureAndAiRead()}
+              disabled={loading || aiReading}
+              className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 dark:bg-emerald-900/70 hover:bg-slate-800 dark:hover:bg-emerald-900 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer border border-emerald-500/30"
+            >
+              <Sparkles className="w-4 h-4 text-[#BEF264]" />
+              <span>{s.captureDeepScanBtn}</span>
+            </button>
           </div>
         )}
 
@@ -367,10 +708,15 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
           <button
             type="button"
             onClick={() => uploadInputRef.current?.click()}
-            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900/90 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#1E293B] dark:text-slate-100 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+            disabled={loading}
+            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900/90 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#1E293B] dark:text-slate-100 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
-            <Upload className="w-4 h-4 text-[#2563EB] dark:text-sky-400" />
-            <span>{s.uploadBarcodePhoto}</span>
+            {aiReading ? (
+              <Loader2 className="w-4 h-4 animate-spin text-[#087F5B]" />
+            ) : (
+              <Upload className="w-4 h-4 text-[#2563EB] dark:text-sky-400" />
+            )}
+            <span>{aiReading ? s.aiReadingLabel : s.uploadBarcodePhoto}</span>
           </button>
           <input
             ref={uploadInputRef}
@@ -384,7 +730,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (manualCode.trim()) void performLookup(manualCode);
+            if (manualCode.trim()) void performLookup(manualCode, { forceFssai: looksLikeFssaiInput });
           }}
           className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800"
         >
@@ -394,15 +740,14 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
           >
             {s.manualLabel}
           </label>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
             <input
               id="manual-barcode-input"
               type="text"
-              inputMode="numeric"
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
               placeholder={s.manualPlaceholder}
-              className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 font-mono text-xs sm:text-sm text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
+              className="flex-1 min-w-0 min-h-[42px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 font-mono text-xs sm:text-sm text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
             />
             <button
               type="submit"
@@ -410,7 +755,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
               className="min-h-[42px] px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-              <span>{s.lookupBtn}</span>
+              <span>{looksLikeFssaiInput ? s.fssaiLookupBtn : s.lookupBtn}</span>
             </button>
           </div>
         </form>
@@ -444,64 +789,68 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
 
       <div className="lg:col-span-6 bv-card rounded-2xl p-5 sm:p-6 space-y-4">
         {unlistedBarcode && !product ? (
-          <form onSubmit={handleQuickSaveUnlisted} className="space-y-3.5">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-[#066346] dark:text-emerald-300">
-                  #{unlistedBarcode}
-                </span>
-                <h3 className="text-base font-bold text-[#1E293B] dark:text-slate-100 mt-1.5">
-                  {s.quickAddTitle}
-                </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                  {s.quickAddHint}
-                </p>
+          <div className="space-y-4">
+            {renderRegistryCard(activeGs1, activeFssai)}
+
+            <form onSubmit={handleQuickSaveUnlisted} className="space-y-3.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-[#066346] dark:text-emerald-300">
+                    #{unlistedBarcode}
+                  </span>
+                  <h3 className="text-base font-bold text-[#1E293B] dark:text-slate-100 mt-1.5">
+                    {s.quickAddTitle}
+                  </h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                    {s.quickAddHint}
+                  </p>
+                </div>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className="block sm:col-span-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                {s.quickAddNameLabel}
-                <input
-                  type="text"
-                  required
-                  value={quickName}
-                  onChange={(e) => setQuickName(e.target.value)}
-                  placeholder="e.g. Masala Oats 500g"
-                  className="mt-1 w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
-                />
-              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block sm:col-span-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  {s.quickAddNameLabel}
+                  <input
+                    type="text"
+                    required
+                    value={quickName}
+                    onChange={(e) => setQuickName(e.target.value)}
+                    placeholder="e.g. Masala Oats 500g"
+                    className="mt-1 w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
+                  />
+                </label>
 
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
-                {s.quickAddBrandLabel}
-                <input
-                  type="text"
-                  value={quickBrand}
-                  onChange={(e) => setQuickBrand(e.target.value)}
-                  className="mt-1 w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
-                />
-              </label>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  {s.quickAddBrandLabel}
+                  <input
+                    type="text"
+                    value={quickBrand}
+                    onChange={(e) => setQuickBrand(e.target.value)}
+                    className="mt-1 w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
+                  />
+                </label>
 
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
-                {s.quickAddExpiryLabel}
-                <input
-                  type="date"
-                  value={quickExpiry}
-                  onChange={(e) => setQuickExpiry(e.target.value)}
-                  className="mt-1 w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
-                />
-              </label>
-            </div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  {s.quickAddExpiryLabel}
+                  <input
+                    type="date"
+                    value={quickExpiry}
+                    onChange={(e) => setQuickExpiry(e.target.value)}
+                    className="mt-1 w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
+                  />
+                </label>
+              </div>
 
-            <button
-              type="submit"
-              disabled={!quickName.trim()}
-              className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              {quickSavedFlag ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-              <span>{quickSavedFlag ? s.savedToPantry : s.quickAddBtn}</span>
-            </button>
-          </form>
+              <button
+                type="submit"
+                disabled={!quickName.trim()}
+                className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                {quickSavedFlag ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                <span>{quickSavedFlag ? s.savedToPantry : s.quickAddBtn}</span>
+              </button>
+            </form>
+          </div>
         ) : !product ? (
           <div className="py-12 text-center space-y-2">
             <Database className="w-8 h-8 text-[#087F5B] dark:text-emerald-400 mx-auto" />
@@ -553,8 +902,15 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                   {product.brand || '—'} {product.quantity ? `· ${product.quantity}` : ''} ·{' '}
                   {product.categories}
                 </p>
+                {product.manufacturer && (
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    {s.manufacturerLabel}: {product.manufacturer}
+                  </p>
+                )}
               </div>
             </div>
+
+            {renderRegistryCard(activeGs1, activeFssai)}
 
             {product.allergens.length > 0 && (
               <div className="rounded-xl bg-amber-50 dark:bg-amber-950/45 border border-amber-200 dark:border-amber-500/35 px-3.5 py-2.5 text-xs text-amber-950 dark:text-amber-200">
@@ -615,6 +971,32 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                 </div>
               )}
 
+              {product.groundingSources &&
+                product.groundingSources.filter((src) => isSafeHttpUrl(src.uri)).length > 0 && (
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                    {s.groundingSourcesTitle}
+                  </p>
+                  <ul className="space-y-1">
+                    {product.groundingSources
+                      .filter((src) => isSafeHttpUrl(src.uri))
+                      .map((src) => (
+                        <li key={src.uri}>
+                          <a
+                            href={src.uri}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#2563EB] dark:text-sky-400 hover:underline break-all"
+                          >
+                            <span>{src.title}</span>
+                            <ExternalLink className="w-3 h-3 shrink-0" />
+                          </a>
+                        </li>
+                      ))}
+                  </ul>
+                </div>
+              )}
+
               {product.missingFields.length > 0 && (
                 <p className="text-[11px] text-amber-800 dark:text-amber-300">
                   {s.missingDataNote} {product.missingFields.join(', ')}
@@ -622,6 +1004,62 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
               )}
 
               <p className="text-[11px] text-slate-500 dark:text-slate-400">{s.communitySourceNote}</p>
+            </div>
+
+            {/* Printed Package Date Review & Confirmation Banner */}
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700 p-3.5 space-y-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold text-[#1E293B] dark:text-slate-100">
+                  {dateConfirmCopy.bannerTitle}
+                </span>
+                <span
+                  className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded ${
+                    userDateConfirmed
+                      ? 'bg-emerald-100 dark:bg-emerald-900/60 text-[#066346] dark:text-emerald-300'
+                      : 'bg-amber-100 dark:bg-amber-900/60 text-[#9A4600] dark:text-amber-300'
+                  }`}
+                >
+                  {userDateConfirmed ? dateConfirmCopy.confirmedTag : dateConfirmCopy.needsConfirmTag}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-600 dark:text-slate-300">{dateConfirmCopy.bannerHint}</p>
+              {rawExpiryText && (
+                <p className="font-mono text-[11px] text-slate-700 dark:text-slate-200">
+                  {dateConfirmCopy.detectedTextLabel}: &ldquo;{rawExpiryText}&rdquo;
+                </p>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                  {dateConfirmCopy.dateTypeLabel}
+                  <select
+                    value={confirmDateType}
+                    onChange={(e) => setConfirmDateType(e.target.value as FoodDateType)}
+                    className="mt-1 w-full min-h-[38px] px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-[#1E293B] dark:text-slate-100"
+                  >
+                    <option value="best_before">{dateTypesCopy.best_before}</option>
+                    <option value="expiry">{dateTypesCopy.expiry}</option>
+                    <option value="use_by">{dateTypesCopy.use_by}</option>
+                  </select>
+                </label>
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                  {dateConfirmCopy.dateValueLabel}
+                  <input
+                    type="date"
+                    value={confirmExpiryDate}
+                    onChange={(e) => setConfirmExpiryDate(e.target.value)}
+                    className="mt-1 w-full min-h-[38px] px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-[#1E293B] dark:text-slate-100"
+                  />
+                </label>
+              </div>
+              <label className="flex items-center gap-2 cursor-pointer text-[11px] font-medium text-slate-700 dark:text-slate-200">
+                <input
+                  type="checkbox"
+                  checked={userDateConfirmed}
+                  onChange={(e) => setUserDateConfirmed(e.target.checked)}
+                  className="w-4 h-4 accent-[#087F5B]"
+                />
+                <span>{dateConfirmCopy.confirmCheckboxLabel}</span>
+              </label>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
@@ -633,15 +1071,17 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                 {savedFlag ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
                 <span>{savedFlag ? s.savedToPantry : s.saveToPantry}</span>
               </button>
-              <a
-                href={product.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-[#2563EB] dark:text-sky-400 inline-flex items-center gap-1.5"
-              >
-                <span>{s.viewOnOff}</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+              {isSafeHttpUrl(product.sourceUrl) && (
+                <a
+                  href={product.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-[#2563EB] dark:text-sky-400 inline-flex items-center gap-1.5"
+                >
+                  <span>{s.viewOnOff}</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
             </div>
           </>
         )}
@@ -649,3 +1089,4 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
     </div>
   );
 };
+

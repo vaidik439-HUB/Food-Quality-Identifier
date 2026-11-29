@@ -1,8 +1,10 @@
 import React from 'react';
 import { ScanLine, Activity, Archive, BarChart3, MessageSquare, ShieldCheck } from 'lucide-react';
+import { motion } from 'motion/react';
 import type { AppTab } from '../types/bioveritas';
 import { TRANSLATIONS, type SupportedLanguage } from '../i18n/translations';
 import { ADMIN_STRINGS } from '../i18n/adminStrings';
+import { SPRING_SNAPPY } from '../utils/motionPresets';
 
 interface MobileBottomNavProps {
   activeTab: AppTab;
@@ -52,17 +54,24 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         const Icon = tab.icon;
         const isActive = activeTab === tab.id;
         return (
-          <button
+          <motion.button
             key={tab.id}
             type="button"
+            whileTap={{ scale: 0.93 }}
             onClick={() => onSelectTab(tab.id)}
             className={`relative min-h-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer px-1 ${
-              isActive
-                ? 'text-emerald-300 bg-emerald-500/15 font-semibold'
-                : 'text-slate-300 hover:text-white'
+              isActive ? 'text-emerald-300 font-semibold' : 'text-slate-300 hover:text-white'
             }`}
           >
-            <div className="relative">
+            {isActive && (
+              <motion.span
+                layoutId="mobileNavActiveBg"
+                transition={SPRING_SNAPPY}
+                className="absolute inset-0 rounded-xl bg-emerald-500/18 border border-emerald-400/25 -z-0"
+                aria-hidden="true"
+              />
+            )}
+            <div className="relative z-10">
               <Icon className="w-5 h-5 shrink-0" />
               {tab.badge !== undefined && (
                 <span className="absolute -top-1 -right-2 min-w-[15px] h-[15px] px-0.5 rounded-full bg-emerald-400 text-[#090D16] font-mono text-[9px] font-bold inline-flex items-center justify-center">
@@ -70,10 +79,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 </span>
               )}
             </div>
-            <span className="text-[10px] leading-tight whitespace-nowrap truncate max-w-full">
+            <span className="relative z-10 text-[10px] leading-tight whitespace-nowrap truncate max-w-full">
               {tab.label}
             </span>
-          </button>
+          </motion.button>
         );
       })}
     </nav>

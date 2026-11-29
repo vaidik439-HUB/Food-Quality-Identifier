@@ -22,6 +22,7 @@ interface SiteFooterProps {
   onOpenTerms: () => void;
   onOpenCookieSettings: () => void;
   onNavigateSection: (sectionId: string) => void;
+  onNavigatePage?: (page: import('../types/bioveritas').AppPage) => void;
 }
 
 export const SiteFooter: React.FC<SiteFooterProps> = ({
@@ -35,6 +36,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
   onOpenTerms,
   onOpenCookieSettings,
   onNavigateSection,
+  onNavigatePage,
 }) => {
   const t = TRANSLATIONS[language];
   const f = EXTRA_STRINGS[language].footer;
@@ -262,7 +264,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
               <li>
                 <button
                   type="button"
-                  onClick={onOpenPrivacy}
+                  onClick={() => (onNavigatePage ? onNavigatePage('privacy') : onOpenPrivacy())}
                   className="min-h-[32px] inline-flex items-center hover:text-[#087F5B] dark:hover:text-white cursor-pointer"
                 >
                   {f.privacyLink}
@@ -271,7 +273,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
               <li>
                 <button
                   type="button"
-                  onClick={onOpenTerms}
+                  onClick={() => (onNavigatePage ? onNavigatePage('terms') : onOpenTerms())}
                   className="min-h-[32px] inline-flex items-center hover:text-[#087F5B] dark:hover:text-white cursor-pointer"
                 >
                   {f.termsLink}
@@ -286,6 +288,17 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
                   {f.cookiesLink}
                 </button>
               </li>
+              {onNavigatePage && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onNavigatePage('storage-guide')}
+                    className="min-h-[32px] inline-flex items-center hover:text-[#087F5B] dark:hover:text-white cursor-pointer"
+                  >
+                    Storage Guide
+                  </button>
+                </li>
+              )}
               <li>
                 <button
                   type="button"

@@ -7,6 +7,78 @@ export type AppTab =
   | 'business'
   | 'admin';
 
+export type AppPage =
+  | 'landing'
+  | 'scanner'
+  | 'results'
+  | 'login'
+  | 'register'
+  | 'forgot-password'
+  | 'verify-email'
+  | 'dashboard'
+  | 'inventory'
+  | 'calendar'
+  | 'notifications'
+  | 'history'
+  | 'storage-guide'
+  | 'settings'
+  | 'privacy'
+  | 'terms'
+  | 'admin'
+  | 'not-found';
+
+export type FoodDateType = 'expiry' | 'best_before' | 'use_by';
+
+export interface UserSettingsRecord {
+  timezone: string;
+  remindersEnabled: boolean;
+  days3Before: boolean;
+  day1Before: boolean;
+  dayOfExpiry: boolean;
+  overdueNotice: boolean;
+  inAppEnabled: boolean;
+  pushEnabled: boolean;
+  emailEnabled: boolean;
+  preferredLanguage?: string;
+  updatedAt?: string;
+}
+
+export interface NotificationRecord {
+  id: string;
+  dedupeKey: string;
+  itemId: string;
+  itemName: string;
+  window: '3_days' | '1_day' | 'today' | 'overdue';
+  daysRemaining?: number;
+  dateType: FoodDateType;
+  targetDate: string;
+  localDate: string;
+  timezone: string;
+  severity: 'info' | 'warning' | 'urgent';
+  title: string;
+  message: string;
+  safetyNote: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface ScanHistoryEntry {
+  id: string;
+  itemName: string;
+  category: string;
+  scanType: 'photo' | 'barcode';
+  freshnessScore?: number;
+  verdict?: string;
+  confidence?: number;
+  engineUsed?: string;
+  scannedAt: string;
+}
+
+export interface PantryItemExtendedFields {
+  dateType?: FoodDateType;
+  dateConfirmed?: boolean;
+}
+
 export type FreshnessVerdict = 'Peak Freshness' | 'Consume Soon' | 'Spoiled / Unsafe';
 
 export type MicrobialRisk = 'Low' | 'Moderate' | 'High';
@@ -148,9 +220,11 @@ export interface PantryItem {
   estimatedValueUsd: number;
   checkIns: BatchCheckIn[];
   diagnostic: ProduceDiagnostic;
-  // Smart Pantry 2.0 extensions (optional, stored locally & synced cleanly)
+  // Smart Pantry 2.0 extensions (synced cleanly to Firestore & IndexedDB)
   purchaseDate?: string;
   expiryDate?: string;
+  dateType?: FoodDateType;
+  dateConfirmed?: boolean;
   quantity?: number;
   unit?: string;
   storageZone?: StorageZone;
@@ -162,10 +236,35 @@ export interface PantryItem {
   notes?: string;
 }
 
+export interface Gs1Metadata {
+  rawCode: string;
+  formatLabel: string;
+  isValidCheckDigit: boolean | null;
+  countryRegistry: string;
+  isIndianGs1: boolean;
+  gs1Prefix: string;
+}
+
+export interface FssaiLicenseInfo {
+  licenseNumber: string;
+  isValidFormat: boolean;
+  licenseType: 'Central / State FSSAI License' | 'Basic FSSAI Registration (Petty FBO)' | 'FSSAI License';
+  stateCode: string;
+  stateName: string;
+  registrationYear: string;
+  authorityCode: string;
+  fboSerial: string;
+  companyName?: string;
+  companyAddress?: string;
+  licenseStatus?: string;
+  foscosVerifyUrl: string;
+}
+
 export interface OpenFoodFactsProduct {
   barcode: string;
   productName: string;
   brand: string;
+  manufacturer?: string;
   quantity: string;
   categories: string;
   imageUrl: string;
@@ -188,6 +287,9 @@ export interface OpenFoodFactsProduct {
   missingFields: string[];
   sourceUrl: string;
   dataSource?: string;
+  gs1Info?: Gs1Metadata;
+  fssaiInfo?: FssaiLicenseInfo;
+  groundingSources?: GroundingSource[];
   fetchedAt: string;
 }
 

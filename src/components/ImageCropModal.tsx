@@ -1,8 +1,10 @@
 import React, { useCallback, useState } from 'react';
 import Cropper, { type Area } from 'react-easy-crop';
 import { Crop, RotateCw, Check, RefreshCw, Maximize2, X } from 'lucide-react';
+import { motion } from 'motion/react';
 import type { SupportedLanguage } from '../i18n/translations';
 import { V2_STRINGS } from '../i18n/v2Strings';
+import { EASE_OUT_EXPO, SPRING_SNAPPY } from '../utils/motionPresets';
 import {
   getCroppedImagePayloads,
   type CropPixelRect,
@@ -88,13 +90,21 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
   };
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
       className="fixed inset-0 z-50 bg-[#05080F]/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={s.title}
     >
-      <div className="bv-card w-full max-w-2xl rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 10 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={SPRING_SNAPPY}
+        className="bv-card w-full max-w-2xl rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]"
+      >
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-[#1E293B] dark:text-slate-100 flex items-center gap-2">
@@ -212,7 +222,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
             </div>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

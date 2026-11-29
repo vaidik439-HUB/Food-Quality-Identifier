@@ -30,7 +30,10 @@ service cloud.firestore {
     function isAdmin() {
       return isSignedIn()
         && request.auth.token.email_verified == true
-        && request.auth.token.email == 'thakorharesh62613@gmail.com';
+        && (
+          request.auth.token.admin == true
+          || request.auth.token.email == 'thakorharesh62613@gmail.com'
+        );
     }
 
     function isValidUserProfile(data, userId) {
@@ -48,6 +51,30 @@ service cloud.firestore {
         && data.email.size() <= 200
         && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
         && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.keys().hasAll(['ownerId', 'timezone', 'remindersEnabled', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'timezone', 'remindersEnabled', 'days3Before', 'day1Before',
+          'dayOfExpiry', 'overdueNotice', 'inAppEnabled', 'pushEnabled', 'emailEnabled',
+          'preferredLanguage', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.timezone is string && data.timezone.size() >= 2 && data.timezone.size() <= 64
+        && data.remindersEnabled is bool
+        && (!('days3Before' in data) || data.days3Before is bool)
+        && (!('day1Before' in data) || data.day1Before is bool)
+        && (!('dayOfExpiry' in data) || data.dayOfExpiry is bool)
+        && (!('overdueNotice' in data) || data.overdueNotice is bool)
+        && (!('inAppEnabled' in data) || data.inAppEnabled is bool)
+        && (!('pushEnabled' in data) || data.pushEnabled is bool)
+        && (!('emailEnabled' in data) || data.emailEnabled is bool)
+        && (!('preferredLanguage' in data) || data.preferredLanguage in ['en', 'hi', 'gu', 'es', 'fr', 'ar'])
         && data.updatedAt is timestamp;
     }
 
@@ -72,6 +99,9 @@ service cloud.firestore {
           'surfaceTextureNote', 'browningIndexScore', 'browningIndexNote',
           'moistureLevelScore', 'moistureLevelNote', 'spoilageFlags',
           'storageRecommendation', 'degradationCurve', 'checkIns',
+          'quantity', 'unit', 'storageZone', 'dateType', 'purchaseDate',
+          'expiryDate', 'dateConfirmed', 'brand', 'barcode', 'nutriScore',
+          'novaGroup', 'allergens', 'notes',
           'createdAt', 'updatedAt'
         ])
         && data.ownerId is string
@@ -108,8 +138,74 @@ service cloud.firestore {
         && (data.degradationCurve.size() == 0 || data.degradationCurve[0] is map)
         && data.checkIns is list && data.checkIns.size() <= 30
         && (data.checkIns.size() == 0 || data.checkIns[0] is map)
+        && (!('quantity' in data) || (data.quantity is number && data.quantity > 0 && data.quantity <= 10000))
+        && (!('unit' in data) || (data.unit is string && data.unit.size() <= 32))
+        && (!('storageZone' in data) || data.storageZone in ['fridge', 'crisper', 'freezer', 'pantry', 'counter'])
+        && (!('dateType' in data) || data.dateType in ['expiry', 'best_before', 'use_by'])
+        && (!('purchaseDate' in data) || (data.purchaseDate is string && data.purchaseDate.size() <= 32))
+        && (!('expiryDate' in data) || (data.expiryDate is string && data.expiryDate.size() <= 32))
+        && (!('dateConfirmed' in data) || data.dateConfirmed is bool)
+        && (!('brand' in data) || (data.brand is string && data.brand.size() <= 120))
+        && (!('barcode' in data) || (data.barcode is string && data.barcode.size() <= 32))
+        && (!('nutriScore' in data) || (data.nutriScore is string && data.nutriScore.size() <= 8))
+        && (!('novaGroup' in data) || (data.novaGroup is int && data.novaGroup >= 0 && data.novaGroup <= 4))
+        && (!('allergens' in data) || (data.allergens is list && data.allergens.size() <= 20))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data, userId) {
+      return data.keys().hasAll(['ownerId', 'dedupeKey', 'itemId', 'itemName', 'window', 'title', 'message', 'read', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'dedupeKey', 'itemId', 'itemName', 'window', 'dateType',
+          'targetDate', 'localDate', 'timezone', 'severity', 'title', 'message',
+          'safetyNote', 'read', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.dedupeKey is string && data.dedupeKey.size() >= 4 && data.dedupeKey.size() <= 160
+        && data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 128
+        && data.itemName is string && data.itemName.size() >= 1 && data.itemName.size() <= 120
+        && data.window in ['3_days', '1_day', 'today', 'overdue']
+        && (!('dateType' in data) || data.dateType in ['expiry', 'best_before', 'use_by'])
+        && (!('severity' in data) || data.severity in ['info', 'warning', 'urgent'])
+        && (!('targetDate' in data) || (data.targetDate is string && data.targetDate.size() <= 32))
+        && (!('localDate' in data) || (data.localDate is string && data.localDate.size() <= 32))
+        && (!('timezone' in data) || (data.timezone is string && data.timezone.size() <= 64))
+        && (!('safetyNote' in data) || (data.safetyNote is string && data.safetyNote.size() <= 400))
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 600
+        && data.read is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPushSubscription(data, userId) {
+      return data.keys().hasAll(['ownerId', 'endpoint', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'endpoint', 'timezone', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.endpoint is string && data.endpoint.size() >= 8 && data.endpoint.size() <= 600
+        && (!('timezone' in data) || (data.timezone is string && data.timezone.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScanHistory(data, userId) {
+      return data.keys().hasAll(['ownerId', 'itemName', 'scanType', 'scannedAt', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'itemName', 'category', 'scanType', 'freshnessScore', 'verdict', 'confidence', 'engineUsed', 'scannedAt', 'createdAt'])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.itemName is string && data.itemName.size() >= 1 && data.itemName.size() <= 120
+        && data.scanType in ['photo', 'barcode']
+        && (!('category' in data) || (data.category is string && data.category.size() <= 60))
+        && (!('freshnessScore' in data) || (data.freshnessScore is int && data.freshnessScore >= 0 && data.freshnessScore <= 100))
+        && (!('verdict' in data) || (data.verdict is string && data.verdict.size() <= 40))
+        && (!('confidence' in data) || (data.confidence is number && data.confidence >= 0 && data.confidence <= 100))
+        && (!('engineUsed' in data) || (data.engineUsed is string && data.engineUsed.size() <= 64))
+        && data.scannedAt is string && data.scannedAt.size() >= 1 && data.scannedAt.size() <= 64
+        && data.createdAt is timestamp;
     }
 
     function isValidChatMessage(data, userId) {
@@ -187,6 +283,19 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
       allow delete: if isValidId(userId) && isOwner(userId);
 
+      match /settings/{settingId} {
+        allow get: if isValidId(userId) && isValidId(settingId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(settingId) && isOwner(userId)
+          && isValidUserSettings(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(settingId) && isOwner(userId)
+          && isValidUserSettings(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(settingId) && isOwner(userId);
+      }
+
       match /pantryItems/{itemId} {
         allow get: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
         allow list: if isOwner(userId);
@@ -206,10 +315,56 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && (
             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
-            || incoming().diff(existing()).affectedKeys().hasOnly(['storageCondition', 'shelfLifeEstimate', 'storageRecommendation', 'degradationCurve', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['storageCondition', 'storageZone', 'shelfLifeEstimate', 'storageRecommendation', 'degradationCurve', 'updatedAt'])
             || incoming().diff(existing()).affectedKeys().hasOnly(['scannedAt', 'checkIns', 'freshnessScore', 'verdict', 'verdictAction', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'itemName', 'category', 'brand', 'purchaseDate', 'expiryDate', 'dateType',
+              'dateConfirmed', 'quantity', 'unit', 'storageZone', 'storageCondition',
+              'notes', 'shelfLifeEstimate', 'updatedAt'
+            ])
           );
         allow delete: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if isValidId(userId) && isValidId(notificationId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(notificationId) && isOwner(userId)
+          && isValidNotification(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(notificationId) && isOwner(userId)
+          && isValidNotification(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(notificationId) && isOwner(userId);
+      }
+
+      match /pushSubscriptions/{subId} {
+        allow get: if isValidId(userId) && isValidId(subId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(subId) && isOwner(userId)
+          && isValidPushSubscription(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(subId) && isOwner(userId)
+          && isValidPushSubscription(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(subId) && isOwner(userId);
+      }
+
+      match /scanHistory/{scanId} {
+        allow get: if isValidId(userId) && isValidId(scanId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(scanId) && isOwner(userId)
+          && isValidScanHistory(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(scanId) && isOwner(userId);
       }
 
       match /chatMessages/{messageId} {

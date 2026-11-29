@@ -27,6 +27,7 @@ import { searchKnowledgeTopics } from '../data/knowledgeBase';
 import { useSpeechPlayer, useVoiceInput } from '../utils/voice';
 import { SignInGateCard } from './SignInGateCard';
 import { formatRelativeTime } from '../utils/imageHelpers';
+import { isSafeHttpUrl } from '../utils/security';
 
 interface AssistantViewProps {
   messages: ChatMessageRecord[];
@@ -538,24 +539,26 @@ export const AssistantView: React.FC<AssistantViewProps> = ({
                   >
                     {msg.text}
 
-                    {!isUser && msg.sources && msg.sources.length > 0 && (
+                    {!isUser && msg.sources && msg.sources.filter((src) => isSafeHttpUrl(src.uri)).length > 0 && (
                       <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-700 space-y-1.5">
                         <p className="font-mono text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                           {t.assistant.sourcesLabel}
                         </p>
                         <div className="flex flex-col gap-1">
-                          {msg.sources.map((src, idx) => (
-                            <a
-                              key={`${src.uri}-${idx}`}
-                              href={src.uri}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2563EB] dark:text-sky-400 hover:underline truncate"
-                            >
-                              <ExternalLink className="w-3 h-3 shrink-0" />
-                              <span className="truncate">{src.title || src.uri}</span>
-                            </a>
-                          ))}
+                          {msg.sources
+                            .filter((src) => isSafeHttpUrl(src.uri))
+                            .map((src, idx) => (
+                              <a
+                                key={`${src.uri}-${idx}`}
+                                href={src.uri}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2563EB] dark:text-sky-400 hover:underline truncate"
+                              >
+                                <ExternalLink className="w-3 h-3 shrink-0" />
+                                <span className="truncate">{src.title || src.uri}</span>
+                              </a>
+                            ))}
                         </div>
                       </div>
                     )}
