@@ -75,13 +75,17 @@ interface SecurityEventEntry {
 }
 
 interface AdminHealthPayload {
-  status: string;
+  status?: string;
+  ok?: boolean;
   runtime: string;
+  aiConfigured?: boolean;
+  geminiConfigured?: boolean;
+  kvBound?: boolean;
+  cronSchedule?: string;
   edgeFreshnessModelAvailable: boolean;
   defaultTimezone: string;
-  reminderWindows: string[];
-  adminEmailConfigured: boolean;
-  geminiConfigured: boolean;
+  reminderWindows?: string[];
+  adminEmailConfigured?: boolean;
 }
 
 export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
@@ -797,7 +801,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </p>
               <p className="text-slate-600 dark:text-slate-300">
                 Runtime: {healthPayload?.runtime || 'active'} · Gemini:{' '}
-                {healthPayload?.geminiConfigured ? 'Configured' : 'Key not detected'}
+                {(healthPayload?.aiConfigured ?? healthPayload?.geminiConfigured)
+                  ? 'Configured'
+                  : 'Key not detected'}
+                {typeof healthPayload?.kvBound === 'boolean'
+                  ? ` · KV: ${healthPayload.kvBound ? 'Bound' : 'Local Memory'}`
+                  : ''}
               </p>
             </div>
           </div>

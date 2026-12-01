@@ -71,3 +71,26 @@
    - Shelf-life items distinguish `expiry` ("Use By / Expiry Date"), `best_before` ("Best Before"), and `use_by` dates.
 4. **Timezone-Accurate Reminders:** Expiry reminders default to `Asia/Kolkata` (configurable per user), compute day-bucket transitions (`3 days before`, `1 day before`, `Due today`, `Expired`), deduplicate per `(itemId, triggerWindow, localDate)` key, and surface in the In-App Notification Centre + optional Browser Push / documented email hook.
 5. **Offline-First Progressive Web App:** Installable on Android, iOS, Windows, macOS, and Linux via Web App Manifest, Service Worker precaching of static shell assets, `/offline.html` fallback, IndexedDB pantry cache, and strict **network-only** exclusion for `/api/*`, Firebase Auth, and tokens.
+
+## 4. Future Mobile App Architecture — Android & iOS Readiness
+No native Android or iOS apps are built yet, **and** the website's backend and domain logic are structured for clean reuse by future native mobile clients:
+
+### Reusable REST API Contract (`/api/*`)
+All endpoints accept `Authorization: Bearer <Firebase ID Token>` directly from native Android (`FirebaseAuth`) and iOS (`Auth.auth()`) SDKs without browser cookies or HTML dependencies:
+
+| Endpoint | Purpose | Request Payload Highlights | Guardrails |
+|---|---|---|---|
+| `GET /api/health` | Runtime readiness & capability flags | Public health check | Returns `edgeFreshnessModelAvailable: false` |
+| `POST /api/analyze` | Visual surface food screening | `imageBase64`, `mimeType`, `storageCondition`, `language` | 5 MB cap, magic bytes, Bearer JWT + rate limits |
+| `POST /api/recalibrate` | Recompute storage degradation curve | `itemName`, `category`, `freshnessScore`, `targetStorage` | Bearer JWT + per-user quota |
+| `POST /api/recipes` | Waste-rescue recipe suggestions | `priorityItems`, `allActiveItems`, `dietaryPreference` | Bearer JWT + deterministic fallback |
+| `POST /api/assistant` | Multilingual kitchen Q&A | `messages`, `mode`, `pantryContext`, `language` | Prompt-injection sanitized |
+| `POST /api/safety-search` | Public recall & advisory check | `itemName`, `language` | Grounded on openFDA/FSIS public feeds |
+| `GET /api/barcode-lookup?code=` | Barcode & 14-digit FSSAI waterfall | EAN/UPC/GTIN/FSSAI + `forceFssai` | Validated `isSafeHttpUrl` images & GS1/FSSAI parser |
+| `POST /api/barcode-vision` | Package label OCR + expiry check | `imageBase64`, `mimeType`, `language` | Enforces `requiresUserConfirmation: true` |
+| `POST /api/reminders/evaluate` | Timezone-aware alert generation | `items`, `preferences`, `existingDedupeKeys` | Reusable for APNs / FCM dispatchers |
+
+### Platform-Agnostic Shared TypeScript Modules
+- `/shared/*` (`backendCore.ts`, `firebaseAuthVerifier.ts`, `rateLimitAndQuota.ts`, `expiryReminders.ts`, `telemetry.ts`) contains zero DOM/Node/Vite globals and can power mobile edge workers unchanged.
+- `src/data/ingredientKnowledge.ts` and `src/utils/qualityIndicators.ts` are pure TypeScript with zero browser/UI dependencies, making it straightforward to port or share via React Native / Kotlin Multiplatform / Swift packages later.
+

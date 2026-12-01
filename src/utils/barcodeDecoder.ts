@@ -79,6 +79,57 @@ function getNativeDetector(): NativeBarcodeDetector | null {
   }
 }
 
+export interface DecodedBarcodeInspection {
+  code: string | null;
+  formatLabel: string | null;
+  rawText: string;
+  blockedExternalUrl: string | null;
+}
+
+export function normalizeSymbologyLabel(rawFormat?: string | number | null): string | null {
+  if (rawFormat === null || rawFormat === undefined) return null;
+  if (typeof rawFormat === 'number') {
+    const zxingMap: Record<number, string> = {
+      [BarcodeFormat.EAN_13]: 'EAN-13',
+      [BarcodeFormat.EAN_8]: 'EAN-8',
+      [BarcodeFormat.UPC_A]: 'UPC-A',
+      [BarcodeFormat.UPC_E]: 'UPC-E',
+      [BarcodeFormat.UPC_EAN_EXTENSION]: 'UPC/EAN Extension',
+      [BarcodeFormat.CODE_128]: 'Code 128',
+      [BarcodeFormat.CODE_93]: 'Code 93',
+      [BarcodeFormat.CODE_39]: 'Code 39',
+      [BarcodeFormat.ITF]: 'ITF / GTIN-14',
+      [BarcodeFormat.CODABAR]: 'Codabar',
+      [BarcodeFormat.RSS_14]: 'GS1 DataBar',
+      [BarcodeFormat.RSS_EXPANDED]: 'GS1 DataBar Expanded',
+      [BarcodeFormat.QR_CODE]: 'QR Code',
+      [BarcodeFormat.DATA_MATRIX]: 'Data Matrix',
+      [BarcodeFormat.AZTEC]: 'Aztec',
+      [BarcodeFormat.PDF_417]: 'PDF417',
+    };
+    return zxingMap[rawFormat] || `Format #${rawFormat}`;
+  }
+
+  const norm = String(rawFormat).toLowerCase().trim();
+  if (!norm) return null;
+  const nativeMap: Record<string, string> = {
+    ean_13: 'EAN-13',
+    ean_8: 'EAN-8',
+    upc_a: 'UPC-A',
+    upc_e: 'UPC-E',
+    code_128: 'Code 128',
+    code_93: 'Code 93',
+    code_39: 'Code 39',
+    itf: 'ITF / GTIN-14',
+    codabar: 'Codabar',
+    qr_code: 'QR Code',
+    data_matrix: 'Data Matrix',
+    aztec: 'Aztec',
+    pdf417: 'PDF417',
+  };
+  return nativeMap[norm] || norm.toUpperCase();
+}
+
 /**
  * Extracts a clean food barcode (EAN-8, UPC-A, EAN-13, GTIN-14, GS1-128,
  * GS1 Digital Link) OR a 14-digit Indian FSSAI License Number from scanner/QR text.
@@ -126,6 +177,25 @@ export function extractBarcodeCandidate(rawText: string): string | null {
   return null;
 }
 
+export function inspectScannedBarcodePayload(
+  rawText: string,
+  rawFormat?: string | number | null
+): DecodedBarcodeInspection {
+  const trimmed = String(rawText || '').trim();
+  const formatLabel = normalizeSymbologyLabel(rawFormat);
+  const code = extractBarcodeCandidate(trimmed);
+  const looksLikeExternalLink =
+    /^(?:https?:\/\/|javascript:|data:|vbscript:|ftp:\/\/|www\.)/i.test(trimmed) ||
+    /https?:\/\/[^\s]+/i.test(trimmed);
+
+  return {
+    code,
+    formatLabel,
+    rawText: trimmed.slice(0, 300),
+    blockedExternalUrl: !code && looksLikeExternalLink ? trimmed.slice(0, 200) : null,
+  };
+}
+
 /**
  * Generates padded/unpadded UPC-A / EAN-13 / GTIN-14 variants so databases that
  * store leading zeroes differently still match.
@@ -161,7 +231,10 @@ export interface LiveBarcodeSession {
 export async function startLiveBarcodeScan(
   videoEl: HTMLVideoElement,
   onBarcodeDetected: (barcode: string) => void,
-  options?: { facingMode?: 'environment' | 'user' }
+  options?: {
+    facingMode?: 'environment' | 'user';
+    onInspection?: (inspection: DecodedBarcodeInspection) => void;
+  }
 ): Promise<LiveBarcodeSession> {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error('CAMERA_UNSUPPORTED');
@@ -248,13 +321,16 @@ export async function startLiveBarcodeScan(
     videoEl.srcObject = null;
   };
 
-  const emitCode = (raw: string) => {
+  const emitCode = (raw: string, rawFormat?: string | number | null) => {
     if (stopped || detected) return;
-    const candidate = extractBarcodeCandidate(raw);
-    if (!candidate) return;
+    const inspection = inspectScannedBarcodePayload(raw, rawFormat);
+    if (!inspection.code && !inspection.blockedExternalUrl) return;
     detected = true;
     stop();
-    onBarcodeDetected(candidate);
+    options?.onInspection?.(inspection);
+    if (inspection.code) {
+      onBarcodeDetected(inspection.code);
+    }
   };
 
   // Engine 1: Native hardware-accelerated BarcodeDetector (Android Chrome / Chrome / Edge)
@@ -269,7 +345,7 @@ export async function startLiveBarcodeScan(
         .then((results) => {
           for (const item of results) {
             if (item.rawValue) {
-              emitCode(item.rawValue);
+              emitCode(item.rawValue, item.format);
               break;
             }
           }
@@ -286,7 +362,7 @@ export async function startLiveBarcodeScan(
   try {
     controls = await reader.decodeFromStream(stream, videoEl, (result) => {
       if (result) {
-        emitCode(result.getText());
+        emitCode(result.getText(), result.getBarcodeFormat());
       }
     });
   } catch {
@@ -324,7 +400,7 @@ export async function startLiveBarcodeScan(
     try {
       const res = reader.decodeFromCanvas(roiCanvas);
       if (res) {
-        emitCode(res.getText());
+        emitCode(res.getText(), res.getBarcodeFormat());
       }
     } catch {
       // Not decoded on this tick
@@ -476,18 +552,22 @@ async function loadImageSourceForBarcode(file: File): Promise<{
  * 2) Tuned ZXing (TRY_HARDER + ALSO_INVERTED) on 0 deg
  * 3) High-contrast grayscale + inverted white-on-dark + 90/180/270 deg rotations + strip crops
  */
-export async function decodeBarcodeFromFile(file: File): Promise<string | null> {
+export async function decodeBarcodeDetailsFromFile(
+  file: File
+): Promise<DecodedBarcodeInspection | null> {
   const reader = createTunedReader();
   const detector = getNativeDetector();
   const loaded = await loadImageSourceForBarcode(file);
 
-  const tryCanvas = async (canvas: HTMLCanvasElement): Promise<string | null> => {
+  const tryCanvas = async (canvas: HTMLCanvasElement): Promise<DecodedBarcodeInspection | null> => {
     if (detector) {
       try {
         const res = await detector.detect(canvas);
         for (const item of res) {
-          const code = item.rawValue ? extractBarcodeCandidate(item.rawValue) : null;
-          if (code) return code;
+          if (item.rawValue) {
+            const inspected = inspectScannedBarcodePayload(item.rawValue, item.format);
+            if (inspected.code || inspected.blockedExternalUrl) return inspected;
+          }
         }
       } catch {
         // continue to ZXing
@@ -495,8 +575,11 @@ export async function decodeBarcodeFromFile(file: File): Promise<string | null> 
     }
     try {
       const zxingRes = reader.decodeFromCanvas(canvas);
-      const code = extractBarcodeCandidate(zxingRes.getText());
-      if (code) return code;
+      const inspected = inspectScannedBarcodePayload(
+        zxingRes.getText(),
+        zxingRes.getBarcodeFormat()
+      );
+      if (inspected.code || inspected.blockedExternalUrl) return inspected;
     } catch {
       // Not found in this orientation/pass
     }
@@ -509,8 +592,10 @@ export async function decodeBarcodeFromFile(file: File): Promise<string | null> 
       try {
         const direct = await detector.detect(loaded.source as ImageBitmapSource);
         for (const item of direct) {
-          const code = item.rawValue ? extractBarcodeCandidate(item.rawValue) : null;
-          if (code) return code;
+          if (item.rawValue) {
+            const inspected = inspectScannedBarcodePayload(item.rawValue, item.format);
+            if (inspected.code || inspected.blockedExternalUrl) return inspected;
+          }
         }
       } catch {
         // continue to canvas passes
@@ -540,4 +625,9 @@ export async function decodeBarcodeFromFile(file: File): Promise<string | null> 
   } finally {
     loaded.cleanup();
   }
+}
+
+export async function decodeBarcodeFromFile(file: File): Promise<string | null> {
+  const details = await decodeBarcodeDetailsFromFile(file);
+  return details?.code ?? null;
 }

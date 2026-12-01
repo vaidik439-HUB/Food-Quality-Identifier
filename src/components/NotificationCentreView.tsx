@@ -128,6 +128,47 @@ export const NotificationCentreView: React.FC<NotificationCentreViewProps> = ({
         )}
       </div>
 
+      {/* Honest Delivery Channel Status */}
+      <div className="rounded-2xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 p-4 space-y-2.5 text-xs">
+        <p className="font-mono text-[10px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400">
+          Delivery Channel Status (This Build)
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5">
+            <p className="font-semibold text-[#1F2937] dark:text-slate-100">In-App Notification Centre</p>
+            <p className="text-[11px] font-bold text-[#066346] dark:text-emerald-400 mt-0.5">
+              {settings.inAppEnabled ? 'Active' : 'Paused in Settings'}
+            </p>
+          </div>
+          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5">
+            <p className="font-semibold text-[#1F2937] dark:text-slate-100">Session Browser Alerts</p>
+            <p
+              className={`text-[11px] font-bold mt-0.5 ${
+                pushPermission === 'granted' && settings.pushEnabled
+                  ? 'text-[#066346] dark:text-emerald-400'
+                  : 'text-amber-700 dark:text-amber-300'
+              }`}
+            >
+              {pushPermission === 'granted' && settings.pushEnabled
+                ? 'Active while tab is open'
+                : 'Inactive until permitted'}
+            </p>
+          </div>
+          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5">
+            <p className="font-semibold text-[#1F2937] dark:text-slate-100">Closed-Tab Background Push</p>
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+              Future Feature — Not active in this build
+            </p>
+          </div>
+          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5">
+            <p className="font-semibold text-[#1F2937] dark:text-slate-100">Email Expiry Reminders</p>
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+              Future Feature — Not active in this build
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* Filter Bar */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-900/90 rounded-xl">

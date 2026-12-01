@@ -167,15 +167,19 @@ export const UserSettingsView: React.FC<UserSettingsViewProps> = ({
             />
             <span>{copy.pushChannelLabel}</span>
           </label>
-          <label className="flex items-center gap-3 min-h-[36px] cursor-pointer text-xs sm:text-sm text-slate-700 dark:text-slate-200">
-            <input
-              type="checkbox"
-              checked={draft.emailEnabled}
-              onChange={(e) => setDraft({ ...draft, emailEnabled: e.target.checked })}
-              className="w-4 h-4 accent-[#087F5B]"
-            />
-            <span>{copy.emailChannelLabel}</span>
-          </label>
+          <div className="rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-3 space-y-2">
+            <p className="font-mono text-[10px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400">
+              Future Features — Not Active in This Build
+            </p>
+            <label className="flex items-center gap-3 min-h-[30px] text-xs text-slate-500 dark:text-slate-400 cursor-not-allowed">
+              <input type="checkbox" checked={false} disabled className="w-4 h-4 accent-slate-400" />
+              <span>Closed-Tab Background Web Push Notifications (Future Feature)</span>
+            </label>
+            <label className="flex items-center gap-3 min-h-[30px] text-xs text-slate-500 dark:text-slate-400 cursor-not-allowed">
+              <input type="checkbox" checked={false} disabled className="w-4 h-4 accent-slate-400" />
+              <span>{copy.emailChannelLabel}</span>
+            </label>
+          </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">{copy.emailChannelNote}</p>
         </div>
 

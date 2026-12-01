@@ -26,23 +26,19 @@ import type { SupportedLanguage } from '../i18n/translations';
 import { APP20_STRINGS } from '../i18n/app20Strings';
 import { V2_STRINGS } from '../i18n/v2Strings';
 import { AnimatedNumber } from './AnimatedNumber';
+import {
+  computeDaysRemainingInTimezone,
+  resolveReminderTimezone,
+} from '../../shared/expiryReminders';
 
 interface UserDashboardViewProps {
   language: SupportedLanguage;
   pantryItems: PantryItem[];
   notifications: NotificationRecord[];
   scanHistory: ScanHistoryEntry[];
+  timezone?: string;
   onNavigatePage: (page: AppPage) => void;
   onInspectItem: (item: PantryItem) => void;
-}
-
-function daysUntil(expiryDate?: string): number | null {
-  if (!expiryDate) return null;
-  const target = new Date(`${expiryDate}T00:00:00`).getTime();
-  if (Number.isNaN(target)) return null;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return Math.round((target - today.getTime()) / (24 * 60 * 60 * 1000));
 }
 
 export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
@@ -50,9 +46,11 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
   pantryItems,
   notifications,
   scanHistory,
+  timezone,
   onNavigatePage,
   onInspectItem,
 }) => {
+  const resolvedTz = resolveReminderTimezone(timezone);
   const copy = APP20_STRINGS[language].dashboard;
   const zonesStr = V2_STRINGS[language].pantry2.zones;
 
@@ -63,14 +61,17 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
 
   const expiringQueue = useMemo(() => {
     return activeItems
-      .map((item) => ({ item, days: daysUntil(item.expiryDate) }))
+      .map((item) => ({
+        item,
+        days: computeDaysRemainingInTimezone(item.expiryDate, resolvedTz),
+      }))
       .filter(
         ({ item, days }) =>
           (days !== null && days <= 3) || item.diagnostic.freshnessScore < 85
       )
       .sort((a, b) => (a.days ?? 99) - (b.days ?? 99))
       .slice(0, 6);
-  }, [activeItems]);
+  }, [activeItems, resolvedTz]);
 
   const unreadAlertsCount = useMemo(
     () => notifications.filter((n) => !n.read).length,

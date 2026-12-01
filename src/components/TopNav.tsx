@@ -141,14 +141,14 @@ export const TopNav: React.FC<TopNavProps> = ({
 
   return (
     <header className="sticky top-0 z-40 bv-sticky-header">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
         {/* Left: Clean Brand Mark + Wordmark */}
         <motion.button
           type="button"
           whileHover={{ scale: 1.015 }}
           whileTap={{ scale: 0.985 }}
           onClick={() => handlePageSelect('landing')}
-          className="inline-flex items-center gap-2.5 text-base sm:text-lg font-extrabold tracking-tight text-[#1F2937] dark:text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#087F5B]"
+          className="inline-flex items-center gap-2 sm:gap-2.5 text-sm sm:text-base xl:text-lg font-extrabold tracking-tight text-[#1F2937] dark:text-white min-w-0 shrink cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#087F5B]"
         >
           <span
             className="w-8 h-8 rounded-xl bg-[#087F5B] flex items-center justify-center text-white shadow-sm shrink-0"
@@ -156,12 +156,12 @@ export const TopNav: React.FC<TopNavProps> = ({
           >
             <Leaf className="w-4 h-4 text-[#BEF264]" />
           </span>
-          <span>{t.appName}</span>
+          <span className="truncate">{t.appName}</span>
         </motion.button>
 
         {/* Center: Primary Workspace & App Pages */}
         <nav
-          className="hidden lg:flex items-center gap-1 xl:gap-1.5"
+          className="hidden lg:flex items-center gap-0.5 xl:gap-1"
           aria-label="Primary Navigation"
         >
           {primaryPageLinks.map((item) => {
@@ -174,7 +174,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                 type="button"
                 onClick={() => handlePageSelect(item.page)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`group relative px-2.5 xl:px-3 py-1.5 rounded-lg text-xs xl:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`group relative px-2 xl:px-2.5 py-1.5 rounded-lg text-xs xl:text-[13px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   isActive
                     ? 'text-[#087F5B] dark:text-emerald-300 bg-[#087F5B]/8 dark:bg-emerald-500/12'
                     : 'text-[#4B5563] dark:text-slate-300 hover:text-[#087F5B] dark:hover:text-white hover:bg-[#087F5B]/5 dark:hover:bg-white/5'
@@ -193,7 +193,7 @@ export const TopNav: React.FC<TopNavProps> = ({
         </nav>
 
         {/* Right: Notifications, Settings, Install, Language, Theme, Account & Mobile Menu */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <div className="hidden xl:block">
             <PWAInstallButton language={language} compact />
           </div>
@@ -204,7 +204,7 @@ export const TopNav: React.FC<TopNavProps> = ({
             onClick={() => handlePageSelect('notifications')}
             aria-label={`${routes.notifications} (${unreadNotificationCount})`}
             title={routes.notifications}
-            className={`relative min-h-[42px] min-w-[42px] px-2.5 py-2 rounded-xl border inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B] ${
+            className={`relative min-h-[40px] min-w-[40px] px-2 py-2 rounded-xl border inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B] ${
               currentPage === 'notifications'
                 ? 'bg-[#087F5B] text-white border-[#087F5B]'
                 : 'bg-white dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 text-[#1F2937] dark:text-slate-100'
@@ -270,7 +270,7 @@ export const TopNav: React.FC<TopNavProps> = ({
             aria-pressed={theme === 'dark'}
             aria-label={theme === 'dark' ? themeStr.switchToLight : themeStr.switchToDark}
             title={theme === 'dark' ? themeStr.switchToLight : themeStr.switchToDark}
-            className="min-h-[42px] min-w-[42px] px-2.5 py-2 rounded-xl bg-white dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[#1F2937] dark:text-slate-100 inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
+            className="min-h-[40px] min-w-[40px] px-2 py-2 rounded-xl bg-white dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[#1F2937] dark:text-slate-100 inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
           >
             <AnimatePresence mode="wait" initial={false}>
               {theme === 'dark' ? (
@@ -398,7 +398,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                   whileTap={{ scale: 0.97 }}
                   onClick={() => setAuthMenuOpen((v) => !v)}
                   aria-expanded={authMenuOpen}
-                  className="bv-btn-sheen inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
+                  className="bv-btn-sheen inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 sm:px-3.5 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
                 >
                   <LogIn className="w-3.5 h-3.5" />
                   <span>{t.auth.signIn}</span>
@@ -466,7 +466,7 @@ export const TopNav: React.FC<TopNavProps> = ({
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-expanded={mobileMenuOpen}
             aria-label={landingNav.menuLabel}
-            className="lg:hidden min-h-[42px] min-w-[42px] rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[#1F2937] dark:text-slate-100 inline-flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
+            className="lg:hidden min-h-[40px] min-w-[40px] rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[#1F2937] dark:text-slate-100 inline-flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>

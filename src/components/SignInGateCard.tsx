@@ -1,7 +1,7 @@
 import React from 'react';
 import { Lock, LogIn, Sparkles } from 'lucide-react';
 import type { SupportedLanguage } from '../i18n/translations';
-import { ADMIN_STRINGS } from '../i18n/adminStrings';
+import { APP20_STRINGS } from '../i18n/app20Strings';
 import { UPGRADE_STRINGS } from '../i18n/upgradeStrings';
 
 interface SignInGateCardProps {
@@ -21,7 +21,7 @@ export const SignInGateCard: React.FC<SignInGateCardProps> = ({
   onGuestSignIn,
   compact = false,
 }) => {
-  const s = ADMIN_STRINGS[language];
+  const authBtnLabel = APP20_STRINGS[language].auth.signInBtn;
   const g = UPGRADE_STRINGS[language].guestAuth;
 
   return (
@@ -47,7 +47,7 @@ export const SignInGateCard: React.FC<SignInGateCardProps> = ({
           className="min-h-[40px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
         >
           <LogIn className="w-3.5 h-3.5" />
-          <span>{s.signInCta}</span>
+          <span>{authBtnLabel}</span>
         </button>
 
         {onGuestSignIn && (

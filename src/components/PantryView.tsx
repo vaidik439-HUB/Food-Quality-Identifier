@@ -36,17 +36,24 @@ import { APP20_STRINGS } from '../i18n/app20Strings';
 import { SignInGateCard } from './SignInGateCard';
 import { buildDegradationCurve } from '../services/edgeAiAnalyzer';
 import { estimateItemWeightAndValue } from '../data/samples';
+import {
+  computeDaysRemainingInTimezone,
+  getLocalDateYmd,
+  resolveReminderTimezone,
+} from '../../shared/expiryReminders';
 
 interface PantryViewProps {
   items: PantryItem[];
   onInspectItem: (item: PantryItem) => void;
   onUpdateStatus: (id: string, status: 'consumed' | 'composted' | 'discarded' | 'active') => void;
+  onDeleteItem?: (id: string) => void;
   onSaveCustomItem: (item: PantryItem) => void;
   onQuickPhotoSelected: (file: File) => void;
   isSignedIn: boolean;
   onRequireSignIn: () => void;
   onGuestSignIn?: () => void;
   language: SupportedLanguage;
+  timezone?: string;
   initialViewMode?: 'list' | 'calendar';
 }
 
@@ -60,15 +67,6 @@ function escapeCsvCell(value: string | number): string {
   return str;
 }
 
-function getDaysUntilExpiry(expiryDate?: string): number | null {
-  if (!expiryDate) return null;
-  const target = new Date(`${expiryDate}T00:00:00`).getTime();
-  if (Number.isNaN(target)) return null;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return Math.round((target - today.getTime()) / (24 * 60 * 60 * 1000));
-}
-
 function zoneToStorageCondition(zone: StorageZone): StorageCondition {
   if (zone === 'crisper') return 'Crisper Drawer (2°C)';
   if (zone === 'counter' || zone === 'pantry') return 'Countertop (21°C)';
@@ -79,14 +77,17 @@ export const PantryView: React.FC<PantryViewProps> = ({
   items,
   onInspectItem,
   onUpdateStatus,
+  onDeleteItem,
   onSaveCustomItem,
   onQuickPhotoSelected,
   isSignedIn,
   onRequireSignIn,
   onGuestSignIn,
   language,
+  timezone,
   initialViewMode = 'list',
 }) => {
+  const resolvedTz = resolveReminderTimezone(timezone);
   const t = TRANSLATIONS[language];
   const gateStr = ADMIN_STRINGS[language].gates;
   const p2 = V2_STRINGS[language].pantry2;
@@ -97,6 +98,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [filter, setFilter] = useState<PantryFilter>('all');
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>(initialViewMode);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     setViewMode(initialViewMode);
@@ -110,9 +112,9 @@ export const PantryView: React.FC<PantryViewProps> = ({
   const [formName, setFormName] = useState('');
   const [formCategory, setFormCategory] = useState('Produce');
   const [formBrand, setFormBrand] = useState('');
-  const [formPurchaseDate, setFormPurchaseDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [formPurchaseDate, setFormPurchaseDate] = useState(() => getLocalDateYmd(resolvedTz));
   const [formExpiryDate, setFormExpiryDate] = useState(() =>
-    new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    getLocalDateYmd(resolvedTz, Date.now() + 5 * 24 * 60 * 60 * 1000)
   );
   const [formDateType, setFormDateType] = useState<FoodDateType>('best_before');
   const [formDateConfirmed, setFormDateConfirmed] = useState<boolean>(true);
@@ -137,8 +139,8 @@ export const PantryView: React.FC<PantryViewProps> = ({
     setFormName('');
     setFormCategory('Produce');
     setFormBrand('');
-    setFormPurchaseDate(new Date().toISOString().slice(0, 10));
-    setFormExpiryDate(new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10));
+    setFormPurchaseDate(getLocalDateYmd(resolvedTz));
+    setFormExpiryDate(getLocalDateYmd(resolvedTz, Date.now() + 5 * 24 * 60 * 60 * 1000));
     setFormDateType('best_before');
     setFormDateConfirmed(true);
     setFormQuantity(1);
@@ -266,7 +268,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
     const active = items.filter((i) => i.status === 'active');
     const primeCount = active.filter((i) => i.diagnostic.freshnessScore >= 85).length;
     const consumeSoonCount = active.filter((i) => {
-      const days = getDaysUntilExpiry(i.expiryDate);
+      const days = computeDaysRemainingInTimezone(i.expiryDate, resolvedTz);
       return (
         (i.diagnostic.freshnessScore >= 50 && i.diagnostic.freshnessScore < 85) ||
         (days !== null && days <= 3)
@@ -279,7 +281,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
       consumeSoonCount,
       resolvedCount,
     };
-  }, [items]);
+  }, [items, resolvedTz]);
 
   const filteredItems = useMemo(() => {
     return items.filter((rawItem) => {
@@ -318,7 +320,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
         );
       }
       if (filter === 'expiring') {
-        const d = getDaysUntilExpiry(rawItem.expiryDate);
+        const d = computeDaysRemainingInTimezone(rawItem.expiryDate, resolvedTz);
         return rawItem.status === 'active' && d !== null && d <= 3;
       }
       if (filter === 'spoiled') {
@@ -326,7 +328,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
       }
       return true;
     });
-  }, [items, debouncedQuery, filter, language, p2.zones, t.pantry.statusPrime, t.pantry.statusSoon, t.pantry.statusSpoiled]);
+  }, [items, debouncedQuery, filter, language, resolvedTz, p2.zones, t.pantry.statusPrime, t.pantry.statusSoon, t.pantry.statusSpoiled]);
 
   const calendarGroups = useMemo(() => {
     const dated = filteredItems
@@ -392,7 +394,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `food-quality-smart-pantry-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `food-quality-smart-pantry-${getLocalDateYmd(resolvedTz)}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -400,7 +402,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
   };
 
   const renderExpiryBadge = (expiryDate?: string) => {
-    const days = getDaysUntilExpiry(expiryDate);
+    const days = computeDaysRemainingInTimezone(expiryDate, resolvedTz);
     if (days === null) return null;
     if (days < 0) {
       return (
@@ -705,7 +707,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
                             </p>
                           </div>
                         </button>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => openEditModal(rawItem)}
@@ -714,6 +716,41 @@ export const PantryView: React.FC<PantryViewProps> = ({
                             <Pencil className="w-3 h-3" />
                             <span>{p2.editBtn}</span>
                           </button>
+                          {onDeleteItem && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!isSignedIn) {
+                                  onRequireSignIn();
+                                  return;
+                                }
+                                if (confirmDeleteId === rawItem.id) {
+                                  setConfirmDeleteId(null);
+                                  onDeleteItem(rawItem.id);
+                                } else {
+                                  setConfirmDeleteId(rawItem.id);
+                                }
+                              }}
+                              onBlur={() => {
+                                if (confirmDeleteId === rawItem.id) {
+                                  setConfirmDeleteId(null);
+                                }
+                              }}
+                              aria-label={
+                                confirmDeleteId === rawItem.id
+                                  ? `${p2.deleteConfirmBtn}? ${item.diagnostic.itemName}`
+                                  : `${p2.deleteConfirmBtn} ${item.diagnostic.itemName}`
+                              }
+                              className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                                confirmDeleteId === rawItem.id
+                                  ? 'bg-[#DC2626] text-white'
+                                  : 'bg-rose-50 dark:bg-rose-950/50 text-[#BA1A1A] dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60'
+                              }`}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              {confirmDeleteId === rawItem.id && <span>{p2.deleteConfirmBtn}?</span>}
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
@@ -878,6 +915,45 @@ export const PantryView: React.FC<PantryViewProps> = ({
                           className="min-h-[40px] px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
                         >
                           {t.pantry.btnBringBack}
+                        </button>
+                      )}
+
+                      {onDeleteItem && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!isSignedIn) {
+                              onRequireSignIn();
+                              return;
+                            }
+                            if (confirmDeleteId === rawItem.id) {
+                              setConfirmDeleteId(null);
+                              onDeleteItem(rawItem.id);
+                            } else {
+                              setConfirmDeleteId(rawItem.id);
+                            }
+                          }}
+                          onBlur={() => {
+                            if (confirmDeleteId === rawItem.id) {
+                              setConfirmDeleteId(null);
+                            }
+                          }}
+                          title={p2.deleteConfirmBtn}
+                          aria-label={
+                            confirmDeleteId === rawItem.id
+                              ? `${p2.deleteConfirmBtn}? ${item.diagnostic.itemName}`
+                              : `${p2.deleteConfirmBtn} ${item.diagnostic.itemName}`
+                          }
+                          className={`min-h-[40px] px-2.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                            confirmDeleteId === rawItem.id
+                              ? 'bg-[#DC2626] text-white'
+                              : 'bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-[#BA1A1A] dark:text-rose-300'
+                          }`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span className={confirmDeleteId === rawItem.id ? 'inline' : 'hidden md:inline'}>
+                            {confirmDeleteId === rawItem.id ? `${p2.deleteConfirmBtn}?` : p2.deleteConfirmBtn}
+                          </span>
                         </button>
                       )}
 
@@ -1079,20 +1155,38 @@ export const PantryView: React.FC<PantryViewProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
-              >
-                {p2.cancelBtn}
-              </button>
-              <button
-                type="submit"
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold cursor-pointer"
-              >
-                {p2.saveItemBtn}
-              </button>
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              {editingItem && onDeleteItem ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetId = editingItem.id;
+                    setModalOpen(false);
+                    onDeleteItem(targetId);
+                  }}
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-[#BA1A1A] dark:text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{p2.deleteConfirmBtn}</span>
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                >
+                  {p2.cancelBtn}
+                </button>
+                <button
+                  type="submit"
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold cursor-pointer"
+                >
+                  {p2.saveItemBtn}
+                </button>
+              </div>
             </div>
           </motion.form>
         </motion.div>

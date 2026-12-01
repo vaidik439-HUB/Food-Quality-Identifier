@@ -39,10 +39,11 @@
     color: var(--bv-ink);
     background-color: var(--bv-canvas);
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   h1, h2, h3 {

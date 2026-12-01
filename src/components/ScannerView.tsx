@@ -29,7 +29,6 @@ import {
   Zap,
   Barcode,
   ScanLine,
-  Download,
   HelpCircle,
 } from 'lucide-react';
 import { EASE_OUT_EXPO, SPRING_SNAPPY } from '../utils/motionPresets';
@@ -75,14 +74,13 @@ import {
   setCachedScanResult,
 } from '../utils/scanCache';
 import {
-  EDGE_FRESHNESS_MODEL_AVAILABLE,
   EDGE_MODEL_UNAVAILABLE_REASON,
-  isOfflineEdgeModelCached,
   runClientOpenFdaFallback,
 } from '../services/edgeAiAnalyzer';
 import { apiFetch, isSafeHttpUrl, safeParseJsonResponse } from '../utils/security';
 import { trackEvent } from '../utils/analytics';
 import { decodeBarcodeFromFile } from '../utils/barcodeDecoder';
+import { computeVisualScreeningIndicators } from '../utils/qualityIndicators';
 
 interface ScannerViewProps {
   samples: PantryItem[];
@@ -102,6 +100,7 @@ interface ScannerViewProps {
   isSignedIn: boolean;
   isCloudSignedIn?: boolean;
   userUid?: string | null;
+  timezone?: string;
   onRequireSignIn: () => void;
   onGuestSignIn?: () => void;
   onSubmitFeedbackToCloud?: (
@@ -138,6 +137,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   isSignedIn,
   isCloudSignedIn = false,
   userUid = null,
+  timezone,
   onRequireSignIn,
   onGuestSignIn,
   onSubmitFeedbackToCloud,
@@ -160,9 +160,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   const [storageCondition, setStorageCondition] = useState<StorageCondition>(
     activeItem.storageCondition
   );
-  const [enginePreference, setEnginePreference] = useState<EnginePreference>('auto');
-  const [modelCached, setModelCached] = useState<boolean>(() => isOfflineEdgeModelCached());
-  const [cachingModel, setCachingModel] = useState(false);
+  const enginePreference: EnginePreference = 'auto';
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [loaderStep, setLoaderStep] = useState(0);
@@ -313,21 +311,6 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
     }
   };
 
-  const handleDownloadOfflineModel = async () => {
-    if (!EDGE_FRESHNESS_MODEL_AVAILABLE) {
-      setErrorMessage(EDGE_MODEL_UNAVAILABLE_REASON);
-      setModelCached(false);
-      return;
-    }
-    if (cachingModel || modelCached) return;
-    setCachingModel(true);
-    try {
-      setModelCached(isOfflineEdgeModelCached());
-    } finally {
-      setCachingModel(false);
-    }
-  };
-
   const runDualEngineInspection = async (
     base64: string,
     mimeType: string,
@@ -337,11 +320,6 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
     stop();
     setErrorMessage(null);
     setCacheHitNotice(false);
-
-    if (enginePreference === 'force-edge' && !EDGE_FRESHNESS_MODEL_AVAILABLE) {
-      setErrorMessage(EDGE_MODEL_UNAVAILABLE_REASON);
-      return;
-    }
 
     const userScope = userUid || (isCloudSignedIn ? 'cloud' : isSignedIn ? 'guest' : 'anon');
     const imageSha = await computeSha256Hex(base64);
@@ -408,7 +386,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
         } else if (response.status === 401 || response.status === 403) {
           analyzeErrorMsg =
             parsedResp.data?.error ||
-            'Please sign in with a verified Google account to run Cloud Gemini Vision analysis.';
+            'Please sign in with a verified account (Google or Email/Password) to run Cloud Gemini Vision analysis.';
         } else if (response.status === 429) {
           analyzeErrorMsg =
             parsedResp.data?.error ||
@@ -563,7 +541,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
           parsed.data?.error ||
             (response.status === 429
               ? 'AI rate limit or daily quota reached. Please wait a moment and try again.'
-              : 'Please sign in with a verified Google account to use AI recall synthesis.')
+              : 'Please sign in with a verified account (Google or Email/Password) to use AI recall synthesis.')
         );
         return;
       }
@@ -767,21 +745,9 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
-            <label htmlFor="ai-engine-mode" className="text-xs font-medium text-slate-600 dark:text-slate-300 inline-flex items-center gap-1">
-              <Cpu className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400" />
-              <span>{upg.engine.modeLabel}:</span>
-            </label>
-            <select
-              id="ai-engine-mode"
-              disabled={isAnalyzing}
-              value={enginePreference}
-              onChange={(e) => setEnginePreference(e.target.value as EnginePreference)}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B] disabled:opacity-60"
-            >
-              <option value="auto">{upg.engine.autoOption}</option>
-              <option value="force-edge">{upg.engine.forceEdgeOption}</option>
-            </select>
+          <div className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/50 text-xs font-semibold text-[#066346] dark:text-emerald-300">
+            <Cpu className="w-3.5 h-3.5 shrink-0" />
+            <span>{upg.engine.badgeGemini}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -821,6 +787,8 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               language={language}
               storageCondition={storageCondition}
               isSignedIn={isSignedIn}
+              isCloudSignedIn={isCloudSignedIn}
+              timezone={timezone}
               onRequireSignIn={onRequireSignIn}
               onRecordScanHistory={onRecordScanHistory}
               initialBarcode={handoffBarcode}
@@ -1160,37 +1128,6 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 <Lock className="w-3 h-3 text-[#087F5B] dark:text-emerald-400 shrink-0" />
                 <span>{extra.photoPrivacyNote}</span>
               </p>
-
-              <button
-                type="button"
-                disabled={cachingModel || modelCached || !EDGE_FRESHNESS_MODEL_AVAILABLE}
-                title={!EDGE_FRESHNESS_MODEL_AVAILABLE ? EDGE_MODEL_UNAVAILABLE_REASON : undefined}
-                onClick={() => void handleDownloadOfflineModel()}
-                className={`inline-flex items-center gap-1 font-semibold ${
-                  !EDGE_FRESHNESS_MODEL_AVAILABLE
-                    ? 'text-slate-400 dark:text-slate-500 cursor-not-allowed'
-                    : modelCached
-                      ? 'text-[#066346] dark:text-emerald-400 cursor-default'
-                      : 'text-[#2563EB] dark:text-sky-400 hover:underline cursor-pointer'
-                }`}
-              >
-                {cachingModel ? (
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                ) : modelCached ? (
-                  <Check className="w-3 h-3" />
-                ) : (
-                  <Download className="w-3 h-3" />
-                )}
-                <span>
-                  {!EDGE_FRESHNESS_MODEL_AVAILABLE
-                    ? 'Offline Freshness ML Unavailable'
-                    : cachingModel
-                      ? v2.scannerModes.cachingModelBtn
-                      : modelCached
-                        ? v2.scannerModes.modelCacheReady
-                        : v2.scannerModes.cacheModelBtn}
-                </span>
-              </button>
             </div>
 
             <div>
@@ -1510,6 +1447,40 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                       <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
                       <span>{diag.visualDisclaimer || v2.safety.visualDisclaimer}</span>
                     </div>
+
+                    {(() => {
+                      const visualReport = computeVisualScreeningIndicators(viewItem);
+                      return (
+                        <details className="rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs group">
+                          <summary className="cursor-pointer font-semibold text-[#1E293B] dark:text-slate-200 flex items-center justify-between gap-2 list-none">
+                            <span>{visualReport.heading} · How indicators are calculated</span>
+                            <span className="font-mono text-[10px] text-[#087F5B] dark:text-emerald-400">
+                              View formulas
+                            </span>
+                          </summary>
+                          <div className="pt-2.5 mt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
+                            {visualReport.indicators.map((ind) => (
+                              <div key={ind.id} className="space-y-0.5 text-[11px]">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-semibold text-[#1E293B] dark:text-slate-200">
+                                    {ind.label}
+                                  </span>
+                                  <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
+                                    {ind.valueLabel}
+                                  </span>
+                                </div>
+                                <p className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                                  {ind.formula}
+                                </p>
+                              </div>
+                            ))}
+                            <p className="text-[11px] text-amber-800 dark:text-amber-300 pt-1">
+                              {visualReport.screeningNotice}
+                            </p>
+                          </div>
+                        </details>
+                      );
+                    })()}
 
                     <div className="flex flex-wrap items-center gap-2">
                       {isWarning && diag.spoilageFlags.length > 0 && (

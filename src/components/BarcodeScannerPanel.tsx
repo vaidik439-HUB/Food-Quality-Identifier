@@ -18,6 +18,12 @@ import {
   ShieldCheck,
   Building2,
   Globe,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  FlaskConical,
+  Gauge,
+  Info,
 } from 'lucide-react';
 import type {
   FoodDateType,
@@ -41,19 +47,25 @@ import { estimateItemWeightAndValue } from '../data/samples';
 import { buildDegradationCurve } from '../services/edgeAiAnalyzer';
 import { ProduceImage } from './ProduceImage';
 import {
-  decodeBarcodeFromFile,
+  decodeBarcodeDetailsFromFile,
   extractBarcodeCandidate,
   startLiveBarcodeScan,
+  type DecodedBarcodeInspection,
   type LiveBarcodeSession,
 } from '../utils/barcodeDecoder';
 import { fileToCompressedBase64 } from '../utils/imageHelpers';
 import { parseFssaiLicense } from '../../shared/backendCore';
+import { getLocalDateYmd, resolveReminderTimezone } from '../../shared/expiryReminders';
 import { isSafeHttpUrl } from '../utils/security';
+import { analyzeIngredients } from '../data/ingredientKnowledge';
+import { computePackagedQualityIndicators } from '../utils/qualityIndicators';
 
 interface BarcodeScannerPanelProps {
   language: SupportedLanguage;
   storageCondition: StorageCondition;
   isSignedIn: boolean;
+  isCloudSignedIn?: boolean;
+  timezone?: string;
   onRequireSignIn: () => void;
   onSaveProductToPantry: (item: PantryItem) => void;
   onRecordScanHistory?: (entry: ScanHistoryEntry) => void;
@@ -65,12 +77,15 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
   language,
   storageCondition,
   isSignedIn,
+  isCloudSignedIn = false,
+  timezone,
   onRequireSignIn,
   onSaveProductToPantry,
   onRecordScanHistory,
   initialBarcode = null,
   onConsumeInitialBarcode,
 }) => {
+  const resolvedTz = resolveReminderTimezone(timezone);
   const s = V2_STRINGS[language].barcode;
   const safety = V2_STRINGS[language].safety;
   const dateConfirmCopy = APP20_STRINGS[language].barcodeConfirm;
@@ -84,11 +99,15 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
   const [lastFssaiInfo, setLastFssaiInfo] = useState<FssaiLicenseInfo | null>(null);
   const [fromCache, setFromCache] = useState(false);
   const [savedFlag, setSavedFlag] = useState(false);
+  const [detectedSymbology, setDetectedSymbology] = useState<string | null>(null);
+  const [expandedIngredientId, setExpandedIngredientId] = useState<string | null>(null);
+  const [showFormulaBreakdown, setShowFormulaBreakdown] = useState(false);
 
   // Packaging date confirmation state (for AI/OCR label reads)
   const [rawExpiryText, setRawExpiryText] = useState<string>('');
   const [confirmExpiryDate, setConfirmExpiryDate] = useState<string>('');
   const [confirmDateType, setConfirmDateType] = useState<FoodDateType>('best_before');
+  const [dateAmbiguousNotice, setDateAmbiguousNotice] = useState<boolean>(false);
   const [userDateConfirmed, setUserDateConfirmed] = useState<boolean>(false);
 
   // Quick-save form when a barcode IS scanned cleanly, even if public databases don't list that local item yet
@@ -96,7 +115,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
   const [quickName, setQuickName] = useState('');
   const [quickBrand, setQuickBrand] = useState('');
   const [quickExpiry, setQuickExpiry] = useState(() =>
-    new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    getLocalDateYmd(resolvedTz, Date.now() + 7 * 24 * 60 * 60 * 1000)
   );
   const [quickSavedFlag, setQuickSavedFlag] = useState(false);
 
@@ -150,9 +169,6 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
     const parsedFssai = vision.fssaiLicenseNumber
       ? parseFssaiLicense(vision.fssaiLicenseNumber)
       : null;
-    if (parsedFssai && (vision.manufacturer || vision.brand)) {
-      parsedFssai.companyName = (vision.manufacturer || vision.brand).trim();
-    }
 
     return {
       barcode: code,
@@ -179,14 +195,34 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
     };
   };
 
+  const formatRetrievalTime = (iso?: string): string | null => {
+    if (!iso) return null;
+    try {
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return null;
+      return new Intl.DateTimeFormat(undefined, {
+        timeZone: resolvedTz,
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(date);
+    } catch {
+      return null;
+    }
+  };
+
   const performLookup = async (
     code: string,
-    opts?: { forceFssai?: boolean; visionFallback?: VisionBarcodeExtraction | null }
+    opts?: { forceFssai?: boolean; visionFallback?: VisionBarcodeExtraction | null; keepSymbology?: boolean }
   ) => {
     setErrorMsg(null);
     setSavedFlag(false);
     setQuickSavedFlag(false);
     setUnlistedBarcode(null);
+    setExpandedIngredientId(null);
+    setShowFormulaBreakdown(false);
+    if (!opts?.keepSymbology) {
+      setDetectedSymbology(null);
+    }
     setLoading(true);
     try {
       const res = await lookupOpenFoodFactsBarcode(code, { forceFssai: opts?.forceFssai });
@@ -199,9 +235,6 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
         ? parseFssaiLicense(opts.visionFallback.fssaiLicenseNumber)
         : null;
       const mergedFssai = res.product?.fssaiInfo || res.fssaiInfo || visionFssai || null;
-      if (mergedFssai && !mergedFssai.companyName && opts?.visionFallback?.manufacturer) {
-        mergedFssai.companyName = opts.visionFallback.manufacturer.trim();
-      }
       setLastFssaiInfo(mergedFssai);
 
       if (res.product) {
@@ -265,6 +298,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
     setRawExpiryText(vision.expiryDateText || '');
     setConfirmExpiryDate(vision.extractedExpiryDateIso || '');
     setConfirmDateType(vision.detectedDateType || 'best_before');
+    setDateAmbiguousNotice(Boolean(vision.dateAmbiguous));
     setUserDateConfirmed(false);
     if (vision.extractedExpiryDateIso) {
       setQuickExpiry(vision.extractedExpiryDateIso);
@@ -321,9 +355,24 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
           setHasTorch(false);
           setTorchOn(false);
           setScanningCamera(false);
-          void performLookup(detectedCode);
+          void performLookup(detectedCode, { keepSymbology: true });
         },
-        { facingMode: requestedFacing }
+        {
+          facingMode: requestedFacing,
+          onInspection: (inspection: DecodedBarcodeInspection) => {
+            if (inspection.blockedExternalUrl && !inspection.code) {
+              stopCameraScan();
+              setDetectedSymbology(inspection.formatLabel);
+              setErrorMsg(
+                `Scanned ${inspection.formatLabel || '2D Code'} points to an external link without a food product or FSSAI number. External links are blocked for your safety.`
+              );
+              return;
+            }
+            if (inspection.code) {
+              setDetectedSymbology(inspection.formatLabel);
+            }
+          },
+        }
       );
       sessionRef.current = session;
       setHasTorch(session.hasTorch);
@@ -346,6 +395,10 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
     const frame = sessionRef.current?.captureFrameAsBase64();
     if (!frame) return;
     stopCameraScan();
+    if (!isCloudSignedIn) {
+      setErrorMsg('Please sign in with a verified account (Google or Email/Password) to run AI label reading.');
+      return;
+    }
     setErrorMsg(null);
     setAiReading(true);
     setLoading(true);
@@ -372,11 +425,24 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
     if (!file) return;
     stopCameraScan();
     setErrorMsg(null);
+    setDetectedSymbology(null);
     setLoading(true);
     try {
-      const code = await decodeBarcodeFromFile(file);
-      if (code) {
-        await performLookup(code);
+      const inspection = await decodeBarcodeDetailsFromFile(file);
+      if (inspection?.blockedExternalUrl && !inspection.code) {
+        setDetectedSymbology(inspection.formatLabel);
+        setErrorMsg(
+          `Uploaded ${inspection.formatLabel || '2D Code'} contains an external link without a food barcode or FSSAI license. External links are blocked for your safety.`
+        );
+        return;
+      }
+      if (inspection?.code) {
+        setDetectedSymbology(inspection.formatLabel);
+        await performLookup(inspection.code, { keepSymbology: true });
+        return;
+      }
+      if (!isCloudSignedIn) {
+        setErrorMsg(s.decodeError);
         return;
       }
       // Seamless AI package & FSSAI reader fallback when optical barcode bars are curved/glared or user photographed FSSAI label text
@@ -416,7 +482,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
       analysisEngine: 'edge-offline',
       estimatedWeightKg: weightKg,
       estimatedValueUsd: valueUsd,
-      purchaseDate: nowIso.slice(0, 10),
+      purchaseDate: getLocalDateYmd(resolvedTz),
       expiryDate: chosenExpiry,
       dateType: confirmDateType,
       dateConfirmed: Boolean(chosenExpiry && userDateConfirmed),
@@ -490,7 +556,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
       analysisEngine: 'edge-offline',
       estimatedWeightKg: weightKg,
       estimatedValueUsd: valueUsd,
-      purchaseDate: nowIso.slice(0, 10),
+      purchaseDate: getLocalDateYmd(resolvedTz),
       expiryDate: quickExpiry || undefined,
       quantity: 1,
       unit: 'pack',
@@ -536,6 +602,13 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
 
   const activeGs1 = product?.gs1Info || lastGs1Info;
   const activeFssai = product?.fssaiInfo || lastFssaiInfo;
+  const retrievedTimeLabel = product ? formatRetrievalTime(product.fetchedAt) : null;
+  const ingredientAnalysis = product
+    ? analyzeIngredients(product.ingredientsText, product.additives)
+    : null;
+  const packagedIndicators = product
+    ? computePackagedQualityIndicators(product, ingredientAnalysis || undefined)
+    : null;
 
   const renderRegistryCard = (gs1: Gs1Metadata | null, fssai: FssaiLicenseInfo | null) => {
     if (!gs1 && !fssai) return null;
@@ -572,24 +645,19 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
         {fssai && (
           <div className={gs1 ? 'pt-2.5 border-t border-emerald-200/70 dark:border-emerald-700/40 space-y-2' : 'space-y-2'}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-bold text-[#066346] dark:text-emerald-300 inline-flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4" />
+              <span className="font-bold text-amber-800 dark:text-amber-300 inline-flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 shrink-0" />
                 <span>{s.fssaiVerifiedLabel}</span>
               </span>
-              <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-600/50 text-[#1E293B] dark:text-emerald-200">
-                Lic. {fssai.licenseNumber}
+              <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-600/50 text-[#1E293B] dark:text-amber-200">
+                14-Digit No. {fssai.licenseNumber}
               </span>
             </div>
 
-            {fssai.companyName && (
-              <p className="text-xs font-bold text-[#1E293B] dark:text-slate-100 inline-flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400 shrink-0" />
-                <span>{fssai.companyName}</span>
-              </p>
-            )}
-            {fssai.companyAddress && (
-              <p className="text-[11px] text-slate-600 dark:text-slate-300">{fssai.companyAddress}</p>
-            )}
+            <div className="rounded-lg bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-500/35 px-2.5 py-2 text-[11px] text-amber-950 dark:text-amber-200 leading-relaxed">
+              Preliminary structural check only — decodes licence tier, state/UT code, and registration year locally. It does{' '}
+              <strong>not</strong> verify active licence status, suspension, or business ownership. Always verify official records on the FoSCoS Portal below.
+            </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-emerald-200/60 dark:border-emerald-800/40 p-2">
@@ -623,7 +691,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                 href={fssai.foscosVerifyUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#087F5B] dark:text-emerald-300 hover:underline"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#087F5B] hover:bg-[#066346] text-white text-[11px] font-semibold transition-colors"
               >
                 <span>{s.verifyFoscosBtn}</span>
                 <ExternalLink className="w-3 h-3" />
@@ -874,6 +942,11 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                   <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                     #{product.barcode}
                   </span>
+                  {detectedSymbology && (
+                    <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
+                      {detectedSymbology}
+                    </span>
+                  )}
                   {product.dataSource && (
                     <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                       {product.dataSource}
@@ -905,6 +978,14 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                 {product.manufacturer && (
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                     {s.manufacturerLabel}: {product.manufacturer}
+                  </p>
+                )}
+                {retrievedTimeLabel && (
+                  <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5 inline-flex items-center gap-1">
+                    <Clock className="w-3 h-3 shrink-0" />
+                    <span>
+                      Retrieved: {retrievedTimeLabel} ({resolvedTz})
+                    </span>
                   </p>
                 )}
               </div>
@@ -998,9 +1079,195 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
               )}
 
               {product.missingFields.length > 0 && (
-                <p className="text-[11px] text-amber-800 dark:text-amber-300">
-                  {s.missingDataNote} {product.missingFields.join(', ')}
-                </p>
+                <div className="rounded-xl bg-amber-50/70 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-500/35 p-3 space-y-1.5">
+                  <p className="text-[11px] font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                    <Info className="w-3.5 h-3.5 shrink-0" />
+                    <span>{s.missingDataNote}</span>
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {product.missingFields.map((field) => (
+                      <span
+                        key={field}
+                        className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded bg-white/85 dark:bg-slate-900/80 border border-amber-200 dark:border-amber-700/50 text-amber-900 dark:text-amber-200"
+                      >
+                        {field}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Ingredient & Additive Intelligence */}
+              {ingredientAnalysis && (ingredientAnalysis.matched.length > 0 || ingredientAnalysis.unmatchedCount > 0) && (
+                <div className="rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700 p-3.5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-[#1E293B] dark:text-slate-100 inline-flex items-center gap-1.5">
+                      <FlaskConical className="w-4 h-4 text-[#087F5B] dark:text-emerald-400" />
+                      <span>Ingredient &amp; Additive Intelligence</span>
+                    </span>
+                    <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">
+                      {ingredientAnalysis.matched.length} recognized · {ingredientAnalysis.coveragePercent}% matched
+                    </span>
+                  </div>
+
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {ingredientAnalysis.educationalNotice}
+                  </p>
+
+                  {ingredientAnalysis.matched.length > 0 && (
+                    <div className="space-y-1.5">
+                      {ingredientAnalysis.matched.map((entry) => {
+                        const isExpanded = expandedIngredientId === entry.id;
+                        return (
+                          <div
+                            key={entry.id}
+                            className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden"
+                          >
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedIngredientId(isExpanded ? null : entry.id)
+                              }
+                              className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                            >
+                              <div className="min-w-0 flex flex-wrap items-center gap-1.5">
+                                <span className="font-bold text-xs text-[#1E293B] dark:text-slate-100">
+                                  {entry.canonicalName}
+                                </span>
+                                {entry.insOrENumber && (
+                                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-[#066346] dark:text-emerald-300">
+                                    {entry.insOrENumber}
+                                  </span>
+                                )}
+                                <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                                  · {entry.category}
+                                </span>
+                              </div>
+                              {isExpanded ? (
+                                <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+                              ) : (
+                                <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                              )}
+                            </button>
+
+                            {isExpanded && (
+                              <div className="px-3 pb-3 pt-1.5 border-t border-slate-100 dark:border-slate-800 space-y-1.5 text-[11px] text-slate-600 dark:text-slate-300">
+                                <p>
+                                  <strong className="text-[#1E293B] dark:text-slate-100">Common names:</strong>{' '}
+                                  {entry.commonNames.join(', ')}
+                                </p>
+                                <p>
+                                  <strong className="text-[#1E293B] dark:text-slate-100">Functional purpose:</strong>{' '}
+                                  {entry.purpose}
+                                </p>
+                                <p>
+                                  <strong className="text-[#1E293B] dark:text-slate-100">Evidence summary:</strong>{' '}
+                                  {entry.evidenceSummary}
+                                </p>
+                                <p>
+                                  <strong className="text-[#1E293B] dark:text-slate-100">Hazard vs. ADI / Exposure:</strong>{' '}
+                                  {entry.hazardVsRiskNote}
+                                </p>
+                                <p>
+                                  <strong className="text-[#1E293B] dark:text-slate-100">Regulatory context:</strong>{' '}
+                                  {entry.regulatoryStatus}
+                                </p>
+                                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                  <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                    {entry.confidence}
+                                  </span>
+                                  {isSafeHttpUrl(entry.sourceUrl) && (
+                                    <a
+                                      href={entry.sourceUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2563EB] dark:text-sky-400 hover:underline"
+                                    >
+                                      <span>{entry.sourceTitle}</span>
+                                      <ExternalLink className="w-3 h-3 shrink-0" />
+                                    </a>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {ingredientAnalysis.unmatchedCount > 0 && (
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Unmatched whole-food / proprietary terms ({ingredientAnalysis.unmatchedCount} shown as-is without guessing):{' '}
+                      <span className="font-mono">
+                        {ingredientAnalysis.unmatchedTerms.slice(0, 8).join(', ')}
+                        {ingredientAnalysis.unmatchedTerms.length > 8 ? '…' : ''}
+                      </span>
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Transparent Multi-Factor Quality Indicators */}
+              {packagedIndicators && (
+                <div className="rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700 p-3.5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-[#1E293B] dark:text-slate-100 inline-flex items-center gap-1.5">
+                      <Gauge className="w-4 h-4 text-[#2563EB] dark:text-sky-400" />
+                      <span>{packagedIndicators.heading}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowFormulaBreakdown((v) => !v)}
+                      className="text-[11px] font-semibold text-[#087F5B] dark:text-emerald-400 hover:underline cursor-pointer"
+                    >
+                      {showFormulaBreakdown ? 'Hide formulas' : 'How calculated'}
+                    </button>
+                  </div>
+
+                  <div className="space-y-2">
+                    {packagedIndicators.indicators.map((ind) => (
+                      <div key={ind.id} className="space-y-1">
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="font-semibold text-[#1E293B] dark:text-slate-200">
+                            {ind.label}
+                          </span>
+                          <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
+                            {ind.valueLabel}
+                          </span>
+                        </div>
+                        {ind.score !== null && (
+                          <div className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${
+                                ind.tone === 'emerald'
+                                  ? 'bg-[#087F5B]'
+                                  : ind.tone === 'amber'
+                                    ? 'bg-[#EA7317]'
+                                    : ind.tone === 'rose'
+                                      ? 'bg-[#DC2626]'
+                                      : ind.tone === 'blue'
+                                        ? 'bg-[#2563EB]'
+                                        : 'bg-slate-400'
+                              }`}
+                              style={{ width: `${Math.max(4, Math.min(100, ind.score))}%` }}
+                            />
+                          </div>
+                        )}
+                        {showFormulaBreakdown && (
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400 space-y-0.5">
+                            <p className="font-mono">Formula: {ind.formula}</p>
+                            <p>{ind.explanation}</p>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                    {packagedIndicators.screeningNotice}
+                  </p>
+                </div>
               )}
 
               <p className="text-[11px] text-slate-500 dark:text-slate-400">{s.communitySourceNote}</p>
@@ -1026,6 +1293,11 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
               {rawExpiryText && (
                 <p className="font-mono text-[11px] text-slate-700 dark:text-slate-200">
                   {dateConfirmCopy.detectedTextLabel}: &ldquo;{rawExpiryText}&rdquo;
+                </p>
+              )}
+              {dateAmbiguousNotice && (
+                <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                  DD/MM vs MM/DD could be ambiguous for this printed date — please confirm the exact day and month below.
                 </p>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

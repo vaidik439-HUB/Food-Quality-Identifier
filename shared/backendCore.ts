@@ -1061,7 +1061,10 @@ function mapOffProductRecord(
     quantity: String(p.quantity || '').trim(),
     categories:
       String(p.categories || 'Packaged Food').split(',')[0]?.trim() || 'Packaged Food',
-    imageUrl: String(p.image_front_small_url || p.image_url || '').trim(),
+    imageUrl: (() => {
+      const candidate = String(p.image_front_small_url || p.image_url || '').trim();
+      return isSafeHttpUrl(candidate) ? candidate : '';
+    })(),
     ingredientsText,
     allergens: cleanOffTags(p.allergens_tags),
     additives: cleanOffTags(p.additives_tags).map((a) => a.toUpperCase()).slice(0, 12),
@@ -1089,19 +1092,15 @@ function mapOffProductRecord(
 
 export function buildBarcodeGroundingPrompt(code: string, isFssaiLicense: boolean): string {
   if (isFssaiLicense) {
-    return [
-      `Use live Google Search to look up Indian FSSAI Food Business Operator (FBO) License / Registration Number "${code}".`,
-      'Return strict JSON ONLY (no markdown fences) with keys:',
-      'found (boolean), companyName (string), productName (string), brand (string), stateName (string), address (string), licenseStatus (string), categories (string), fssaiLicenseNumber (string).',
-      'STRICT ACCURACY RULE: Only set found=true if real web search results explicitly verify this exact 14-digit FSSAI license number and company. Never guess or invent a company name.',
-    ].join(' ');
+    // 14-digit FSSAI numbers are decoded structurally offline only; never invent FBO company names or official active status.
+    return '';
   }
 
   return [
-    `Use live Google Search to look up packaged food barcode (EAN/UPC/GTIN) "${code}" (including Indian GS1 890 barcodes and FSSAI-registered company products).`,
+    `Use live Google Search to look up packaged food barcode (EAN/UPC/GTIN) "${code}".`,
     'Return strict JSON ONLY (no markdown fences) with keys:',
-    'found (boolean), productName (string), brand (string), manufacturer (string), quantity (string), categories (string), ingredientsText (string), allergens (string[]), fssaiLicenseNumber (string, 14 digits if found on label/listing else empty string), fssaiCompanyName (string).',
-    'STRICT ACCURACY RULE: Only set found=true if live web search results clearly match this exact barcode number. Never invent or guess a product name or FSSAI number.',
+    'found (boolean), productName (string), brand (string), manufacturer (string), quantity (string), categories (string), ingredientsText (string), allergens (string[]), fssaiLicenseNumber (string, 14 digits ONLY if explicitly printed on an identified product listing else empty string).',
+    'STRICT ACCURACY RULE: Only set found=true if public web search results clearly match this exact barcode number. Never guess a product name, company ownership, or FSSAI status.',
   ].join(' ');
 }
 
@@ -1159,6 +1158,7 @@ export function formatGroundedBarcodeProduct(
   groundingSources: GroundingSourceItem[]
 ): Record<string, unknown> | null {
   try {
+    if (isFssai) return null;
     const cleaned = rawJsonText
       .replace(/^```(?:json)?/i, '')
       .replace(/```$/i, '')
@@ -1168,46 +1168,25 @@ export function formatGroundedBarcodeProduct(
       productName?: string;
       brand?: string;
       manufacturer?: string;
-      companyName?: string;
-      stateName?: string;
-      address?: string;
-      licenseStatus?: string;
       quantity?: string;
       categories?: string;
       ingredientsText?: string;
       allergens?: string[];
       fssaiLicenseNumber?: string;
-      fssaiCompanyName?: string;
     };
 
     if (!parsed?.found) return null;
 
-    const fssaiCandidate =
-      (isFssai ? code : parsed.fssaiLicenseNumber || '').replace(/[^0-9]/g, '').trim();
+    const fssaiCandidate = (parsed.fssaiLicenseNumber || '').replace(/[^0-9]/g, '').trim();
     const parsedFssai = fssaiCandidate ? parseFssaiLicense(fssaiCandidate) : null;
-    if (parsedFssai) {
-      const resolvedCompany = sanitizePlainText(
-        parsed.companyName || parsed.fssaiCompanyName || parsed.manufacturer || '',
-        140
-      );
-      if (resolvedCompany) parsedFssai.companyName = resolvedCompany;
-      if (parsed.address?.trim()) parsedFssai.companyAddress = sanitizePlainText(parsed.address, 240);
-      if (parsed.licenseStatus?.trim()) parsedFssai.licenseStatus = sanitizePlainText(parsed.licenseStatus, 60);
-    }
 
-    const companyOrBrand = sanitizePlainText(
-      parsed.companyName || parsed.brand || parsed.fssaiCompanyName || parsed.manufacturer || '',
-      120
-    );
-
-    const productName =
-      sanitizePlainText(parsed.productName || '', 140) ||
-      (isFssai && companyOrBrand ? `${companyOrBrand} (FSSAI #${code})` : `Barcode ${code}`);
+    const brandText = sanitizePlainText(parsed.brand || parsed.manufacturer || '', 120);
+    const productName = sanitizePlainText(parsed.productName || '', 140) || `Barcode ${code}`;
 
     const safeSources = groundingSources.filter((s) => isSafeHttpUrl(s.uri));
     const candidateSourceUrl =
       safeSources[0]?.uri ||
-      (parsedFssai ? parsedFssai.foscosVerifyUrl : `https://world.openfoodfacts.org/product/${encodeURIComponent(code)}`);
+      `https://world.openfoodfacts.org/product/${encodeURIComponent(code)}`;
     const firstSourceUrl = isSafeHttpUrl(candidateSourceUrl)
       ? candidateSourceUrl
       : 'https://world.openfoodfacts.org/';
@@ -1215,14 +1194,10 @@ export function formatGroundedBarcodeProduct(
     return {
       barcode: code,
       productName,
-      brand: sanitizePlainText(parsed.brand || companyOrBrand, 100),
-      manufacturer:
-        sanitizePlainText(parsed.manufacturer || parsed.companyName || parsed.fssaiCompanyName || '', 140) ||
-        undefined,
+      brand: brandText,
+      manufacturer: sanitizePlainText(parsed.manufacturer || '', 140) || undefined,
       quantity: sanitizePlainText(parsed.quantity || '', 60),
-      categories:
-        sanitizePlainText(parsed.categories || '', 80) ||
-        (isFssai ? 'FSSAI Registered Food Business Operator' : 'Packaged Food'),
+      categories: sanitizePlainText(parsed.categories || '', 80) || 'Packaged Food',
       imageUrl: '',
       ingredientsText: sanitizePlainText(parsed.ingredientsText || '', 600),
       allergens: Array.isArray(parsed.allergens)
@@ -1233,12 +1208,10 @@ export function formatGroundedBarcodeProduct(
       nutriScore: '',
       novaGroup: null,
       nutriments: {},
-      missingFields: isFssai
-        ? ['Product nutrition depends on individual SKU']
-        : ['Nutrition per 100g'],
+      missingFields: ['Nutrition per 100g'],
       sourceUrl: firstSourceUrl,
-      dataSource: isFssai ? 'FSSAI Registry & Live Web Grounding' : 'Live Web & GS1/FSSAI Grounding',
-      ...(!isFssai ? { gs1Info: analyzeGs1Barcode(code) } : {}),
+      dataSource: 'Public Web Catalog (Verify Package Label)',
+      gs1Info: analyzeGs1Barcode(code),
       ...(parsedFssai ? { fssaiInfo: parsedFssai } : {}),
       groundingSources: safeSources,
       fetchedAt: new Date().toISOString(),
@@ -1249,11 +1222,12 @@ export function formatGroundedBarcodeProduct(
 }
 
 /**
- * Multi-source barcode & FSSAI registry lookup waterfall shared by Node.js and Cloudflare Workers:
- * 1) Open Food Facts Global (`world.openfoodfacts.org`) & India (`in.openfoodfacts.org`)
- * 2) Open Products Facts (`world.openproductsfacts.org`)
- * 3) UPCitemdb public trial API (`api.upcitemdb.com`)
- * 4) Optional Live Web / FSSAI Registry Grounding fallback (`groundedLookupFn`)
+ * Multi-source barcode lookup waterfall shared by Node.js and Cloudflare Workers:
+ * 1) Local 14-digit FSSAI preliminary structural check (no invented ownership or status)
+ * 2) Open Food Facts Global (`world.openfoodfacts.org`) & India (`in.openfoodfacts.org`)
+ * 3) Open Products Facts (`world.openproductsfacts.org`)
+ * 4) UPCitemdb public trial API (`api.upcitemdb.com`)
+ * 5) Optional public Web Grounding fallback (`groundedLookupFn`) for retail barcodes only
  */
 export async function lookupMultiSourceBarcode(
   rawCode: string,
@@ -1271,19 +1245,13 @@ export async function lookupMultiSourceBarcode(
     (forceFssaiMode || (clean.length === 14 && (gs1Check === false || !clean.slice(1).startsWith('890'))));
 
   if (looksLikeDirectFssai && parsedFssai) {
-    if (groundedLookupFn) {
-      const groundedFssai = await groundedLookupFn(clean, true).catch(() => null);
-      if (groundedFssai) {
-        return groundedFssai;
-      }
-    }
     return {
       barcode: clean,
-      productName: `FSSAI Registered Entity #${clean}`,
-      brand: parsedFssai.licenseType,
-      manufacturer: parsedFssai.stateName,
-      quantity: `Year ${parsedFssai.registrationYear}`,
-      categories: 'FSSAI Registered Food Business Operator',
+      productName: `FSSAI Format Check #${clean}`,
+      brand: '',
+      manufacturer: undefined,
+      quantity: `Reg. Year ${parsedFssai.registrationYear}`,
+      categories: 'Preliminary FSSAI 14-Digit Format Check (Not Official Verification)',
       imageUrl: '',
       ingredientsText: '',
       allergens: [],
@@ -1292,9 +1260,11 @@ export async function lookupMultiSourceBarcode(
       nutriScore: '',
       novaGroup: null,
       nutriments: {},
-      missingFields: ['Product catalog linked via FoSCoS Portal'],
+      missingFields: [
+        'Official licence status, validity, and business ownership are NOT verified here — check the official FSSAI FoSCoS Portal',
+      ],
       sourceUrl: parsedFssai.foscosVerifyUrl,
-      dataSource: 'FSSAI 14-Digit FoSCoS Registry Validator',
+      dataSource: 'Preliminary FSSAI 14-Digit Format Check (Offline Structure Only)',
       fssaiInfo: parsedFssai,
       fetchedAt: new Date().toISOString(),
     };
@@ -1358,7 +1328,10 @@ export async function lookupMultiSourceBarcode(
         quantity: String(hit.size || hit.weight || '').trim(),
         categories:
           String(hit.category || 'Packaged Food').split('>').pop()?.trim() || 'Packaged Food',
-        imageUrl: String(images[0] || '').trim(),
+        imageUrl: (() => {
+          const candidate = String(images[0] || '').trim();
+          return isSafeHttpUrl(candidate) ? candidate : '';
+        })(),
         ingredientsText: desc,
         allergens: [],
         additives: [],
@@ -1786,42 +1759,154 @@ export function validateAndNormalizeRecipes(raw: unknown): Array<Record<string, 
   return normalized.length > 0 ? normalized : null;
 }
 
+const MONTH_TOKEN_MAP: Record<string, number> = {
+  jan: 1,
+  january: 1,
+  feb: 2,
+  february: 2,
+  mar: 3,
+  march: 3,
+  apr: 4,
+  april: 4,
+  may: 5,
+  jun: 6,
+  june: 6,
+  jul: 7,
+  july: 7,
+  aug: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  oct: 10,
+  october: 10,
+  nov: 11,
+  november: 11,
+  dec: 12,
+  december: 12,
+};
+
+function isValidCalendarYmd(y: number, m: number, d: number): boolean {
+  if (y < 2000 || y > 2099 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const check = new Date(Date.UTC(y, m - 1, d));
+  return (
+    check.getUTCFullYear() === y &&
+    check.getUTCMonth() === m - 1 &&
+    check.getUTCDate() === d
+  );
+}
+
 export function parsePackagingDateCandidate(rawText: string): {
   isoDate: string;
   dateType: 'expiry' | 'best_before' | 'use_by';
+  dateAmbiguous?: boolean;
 } | null {
   const clean = sanitizePlainText(rawText, 80);
   if (!clean) return null;
   const lower = clean.toLowerCase();
-  const dateType: 'expiry' | 'best_before' | 'use_by' = lower.includes('use by') || lower.includes('use-by')
-    ? 'use_by'
-    : lower.includes('best before') || lower.includes('best-before') || lower.includes('bb')
-      ? 'best_before'
-      : 'expiry';
+  const dateType: 'expiry' | 'best_before' | 'use_by' =
+    lower.includes('use by') || lower.includes('use-by')
+      ? 'use_by'
+      : lower.includes('best before') || lower.includes('best-before') || /\bbb\b/.test(lower)
+        ? 'best_before'
+        : 'expiry';
 
   const isoMatch = /\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/.exec(clean);
   if (isoMatch) {
     const y = Number(isoMatch[1]);
-    const m = String(Number(isoMatch[2])).padStart(2, '0');
-    const d = String(Number(isoMatch[3])).padStart(2, '0');
-    if (Number(m) >= 1 && Number(m) <= 12 && Number(d) >= 1 && Number(d) <= 31) {
-      return { isoDate: `${y}-${m}-${d}`, dateType };
+    const m = Number(isoMatch[2]);
+    const d = Number(isoMatch[3]);
+    if (isValidCalendarYmd(y, m, d)) {
+      return {
+        isoDate: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+        dateType,
+        dateAmbiguous: false,
+      };
     }
   }
 
   const dmyMatch = /\b(\d{1,2})[-/.](\d{1,2})[-/.](20\d{2}|\d{2})\b/.exec(clean);
   if (dmyMatch) {
-    const d = Number(dmyMatch[1]);
-    const m = Number(dmyMatch[2]);
+    const p1 = Number(dmyMatch[1]);
+    const p2 = Number(dmyMatch[2]);
     const yRaw = Number(dmyMatch[3]);
     const y = yRaw < 100 ? 2000 + yRaw : yRaw;
-    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+
+    if (p1 <= 12 && p2 <= 12 && p1 !== p2 && isValidCalendarYmd(y, p2, p1)) {
+      return {
+        isoDate: `${y}-${String(p2).padStart(2, '0')}-${String(p1).padStart(2, '0')}`,
+        dateType,
+        dateAmbiguous: true,
+      };
+    }
+    if (isValidCalendarYmd(y, p2, p1)) {
+      return {
+        isoDate: `${y}-${String(p2).padStart(2, '0')}-${String(p1).padStart(2, '0')}`,
+        dateType,
+        dateAmbiguous: false,
+      };
+    }
+    if (isValidCalendarYmd(y, p1, p2)) {
+      return {
+        isoDate: `${y}-${String(p1).padStart(2, '0')}-${String(p2).padStart(2, '0')}`,
+        dateType,
+        dateAmbiguous: false,
+      };
+    }
+    return null;
+  }
+
+  const namedDayMatch =
+    /\b(\d{1,2})[-/\s]+(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[-/\s,]+(20\d{2}|\d{2})\b/i.exec(
+      clean
+    );
+  if (namedDayMatch) {
+    const d = Number(namedDayMatch[1]);
+    const m = MONTH_TOKEN_MAP[namedDayMatch[2].toLowerCase()];
+    const yRaw = Number(namedDayMatch[3]);
+    const y = yRaw < 100 ? 2000 + yRaw : yRaw;
+    if (m && isValidCalendarYmd(y, m, d)) {
       return {
         isoDate: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
         dateType,
+        dateAmbiguous: false,
+      };
+    }
+    return null;
+  }
+
+  const namedMonthYearMatch =
+    /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[-/\s,]+(20\d{2}|\d{2})\b/i.exec(
+      clean
+    );
+  if (namedMonthYearMatch) {
+    const m = MONTH_TOKEN_MAP[namedMonthYearMatch[1].toLowerCase()];
+    const yRaw = Number(namedMonthYearMatch[2]);
+    const y = yRaw < 100 ? 2000 + yRaw : yRaw;
+    if (m && y >= 2000 && y <= 2099) {
+      const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      return {
+        isoDate: `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`,
+        dateType,
+        dateAmbiguous: false,
       };
     }
   }
+
+  const monthYearMatch = /\b(\d{1,2})[-/.](20\d{2})\b/.exec(clean);
+  if (monthYearMatch) {
+    const m = Number(monthYearMatch[1]);
+    const y = Number(monthYearMatch[2]);
+    if (m >= 1 && m <= 12 && y >= 2000 && y <= 2099) {
+      const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      return {
+        isoDate: `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`,
+        dateType,
+        dateAmbiguous: false,
+      };
+    }
+  }
+
   return null;
 }
 
@@ -1847,6 +1932,7 @@ export function validateAndNormalizeBarcodeVision(raw: unknown): Record<string, 
     expiryDateText,
     extractedExpiryDateIso: parsedDate?.isoDate || '',
     detectedDateType: parsedDate?.dateType || 'best_before',
+    dateAmbiguous: Boolean(parsedDate?.dateAmbiguous),
     requiresUserConfirmation: Boolean(expiryDateText || parsedDate),
   };
 }

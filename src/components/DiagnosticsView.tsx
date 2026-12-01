@@ -26,6 +26,7 @@ import { useSpeechPlayer } from '../utils/voice';
 import { FreshnessRing } from './FreshnessRing';
 import { ProduceImage } from './ProduceImage';
 import { formatRelativeTime } from '../utils/imageHelpers';
+import { computeVisualScreeningIndicators } from '../utils/qualityIndicators';
 
 interface DiagnosticsViewProps {
   items: PantryItem[];
@@ -484,6 +485,37 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                 {diag.storageRecommendation}
               </p>
             </div>
+
+            {(() => {
+              const visualReport = computeVisualScreeningIndicators(viewActiveItem);
+              return (
+                <details className="mt-4 rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs">
+                  <summary className="cursor-pointer font-semibold text-[#1E293B] dark:text-slate-200 flex items-center justify-between gap-2 list-none">
+                    <span>How reliability indicators are calculated</span>
+                    <span className="font-mono text-[10px] text-[#087F5B] dark:text-emerald-400">
+                      Formulas
+                    </span>
+                  </summary>
+                  <div className="pt-2 mt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
+                    {visualReport.indicators.map((ind) => (
+                      <div key={ind.id} className="text-[11px] space-y-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-[#1E293B] dark:text-slate-200">
+                            {ind.label}
+                          </span>
+                          <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
+                            {ind.valueLabel}
+                          </span>
+                        </div>
+                        <p className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                          {ind.formula}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              );
+            })()}
           </div>
 
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">

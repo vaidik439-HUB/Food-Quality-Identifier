@@ -4,7 +4,7 @@ import type {
   OpenFoodFactsProduct,
 } from '../types/bioveritas';
 import { getCachedBarcodeProduct, setCachedBarcodeProduct } from './localDb';
-import { apiFetch, safeParseJsonResponse } from '../utils/security';
+import { apiFetch, isSafeHttpUrl, safeParseJsonResponse } from '../utils/security';
 import { buildBarcodeVariants, extractBarcodeCandidate } from '../utils/barcodeDecoder';
 import {
   analyzeGs1Barcode,
@@ -32,6 +32,7 @@ export interface VisionBarcodeExtraction {
   expiryDateText: string;
   extractedExpiryDateIso?: string;
   detectedDateType?: 'expiry' | 'best_before' | 'use_by';
+  dateAmbiguous?: boolean;
   requiresUserConfirmation?: boolean;
 }
 
@@ -114,7 +115,10 @@ function mapOffJsonToProduct(
     ...(manufacturer ? { manufacturer } : {}),
     quantity: (p.quantity || '').trim(),
     categories: (p.categories || 'Packaged Food').split(',')[0]?.trim() || 'Packaged Food',
-    imageUrl: (p.image_front_small_url || p.image_url || '').trim(),
+    imageUrl: (() => {
+      const candidate = (p.image_front_small_url || p.image_url || '').trim();
+      return isSafeHttpUrl(candidate) ? candidate : '';
+    })(),
     ingredientsText,
     allergens,
     additives: additives.slice(0, 12),
@@ -234,11 +238,11 @@ export async function lookupOpenFoodFactsBarcode(
     return {
       product: {
         barcode: extracted,
-        productName: `FSSAI Registered Entity #${extracted}`,
-        brand: fssaiInfo.licenseType,
-        manufacturer: fssaiInfo.stateName,
-        quantity: `Year ${fssaiInfo.registrationYear}`,
-        categories: 'FSSAI Registered Food Business Operator',
+        productName: `FSSAI Format Check #${extracted}`,
+        brand: '',
+        manufacturer: undefined,
+        quantity: `Reg. Year ${fssaiInfo.registrationYear}`,
+        categories: 'Preliminary FSSAI 14-Digit Format Check (Not Official Verification)',
         imageUrl: '',
         ingredientsText: '',
         allergens: [],
@@ -247,9 +251,11 @@ export async function lookupOpenFoodFactsBarcode(
         nutriScore: '',
         novaGroup: null,
         nutriments: {},
-        missingFields: ['Verify company details on FoSCoS portal'],
+        missingFields: [
+          'Official licence status, validity, and business ownership are NOT verified here — check the official FSSAI FoSCoS Portal',
+        ],
         sourceUrl: fssaiInfo.foscosVerifyUrl,
-        dataSource: 'FSSAI 14-Digit FoSCoS Validator',
+        dataSource: 'Preliminary FSSAI 14-Digit Format Check (Offline Structure Only)',
         fssaiInfo,
         fetchedAt: new Date().toISOString(),
       },
@@ -344,7 +350,7 @@ export async function readPackageWithVisionApi(
     throw new Error(
       parsed.data?.error ||
         (resp.status === 401
-          ? 'Please sign in with a verified Google account to scan package labels with AI.'
+          ? 'Please sign in with a verified account (Google or Email/Password) to scan package labels with AI.'
           : 'Request rejected by server.')
     );
   }

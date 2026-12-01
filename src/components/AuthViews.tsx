@@ -5,6 +5,7 @@ import {
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   updateProfile,
   type User,
 } from 'firebase/auth';
@@ -38,6 +39,7 @@ interface AuthViewsProps {
 function friendlyAuthError(err: unknown): string {
   const code = (err as { code?: string })?.code || '';
   if (code === 'auth/email-already-in-use') return 'An account already exists with this email address.';
+  if (code === 'auth/invalid-email') return 'Please enter a valid email address.';
   if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
     return 'Incorrect email address or password.';
   }
@@ -47,8 +49,20 @@ function friendlyAuthError(err: unknown): string {
   if (code === 'auth/weak-password') {
     return 'Password is too weak. Use at least 8 characters with letters and numbers.';
   }
+  if (code === 'auth/popup-closed-by-user') {
+    return 'Google sign-in window was closed before completing login.';
+  }
+  if (code === 'auth/popup-blocked') {
+    return 'Browser blocked the sign-in popup. Please allow popups or try again.';
+  }
+  if (code === 'auth/unauthorized-domain') {
+    return 'This app domain is not yet listed under Firebase Console -> Authentication -> Settings -> Authorized domains.';
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'Network error while contacting Firebase Authentication. Check your connection and try again.';
+  }
   if (code === 'auth/operation-not-allowed') {
-    return 'Email/Password sign-in is not yet enabled in Firebase Console. Use Google Sign-In or see AUTH_SETUP.md.';
+    return 'Email/Password sign-in is not yet enabled in Firebase Console -> Authentication -> Sign-in method. Use Google Sign-In or enable Email/Password there.';
   }
   return err instanceof Error ? err.message : 'Authentication request failed.';
 }
@@ -174,6 +188,16 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
       await signInWithPopup(auth, googleProvider);
       onVerifiedSuccess();
     } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr) {
+          setErrorMsg(friendlyAuthError(redirectErr));
+          return;
+        }
+      }
       setErrorMsg(friendlyAuthError(err));
     } finally {
       setBusy(false);

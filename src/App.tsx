@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -22,6 +24,7 @@ import { auth, googleProvider } from './firebase';
 import {
   clearChatMessagesInFirestore,
   deleteNotificationFromFirestore,
+  deletePantryItemFromFirestore,
   ensureUserProfile,
   isAdminEmail,
   markDirectMessagesRead,
@@ -92,6 +95,7 @@ import { NotFoundView } from './components/NotFoundView';
 import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { LegalModal } from './components/LegalModal';
 import { GuidesModal } from './components/GuidesModal';
+import { MethodologyModal } from './components/MethodologyModal';
 import { SiteFooter } from './components/SiteFooter';
 import { ensureCsrfToken, apiFetch, safeParseJsonResponse } from './utils/security';
 import { clearSessionScanCache } from './utils/scanCache';
@@ -260,8 +264,10 @@ export default function App() {
     getLocalGuestProfile()
   );
   const [authReady, setAuthReady] = useState(false);
+  const [cloudProfileReadyUid, setCloudProfileReadyUid] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const seededInitialSamplesRef = useRef<Set<string>>(new Set());
 
   const [pantryItems, setPantryItems] = useState<PantryItem[]>(loadLocalPantry);
   const [activeItem, setActiveItem] = useState<PantryItem>(() => loadLocalPantry()[0]);
@@ -302,6 +308,7 @@ export default function App() {
   );
   const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | null>(null);
   const [guidesOpen, setGuidesOpen] = useState(false);
+  const [methodologyOpen, setMethodologyOpen] = useState(false);
   const [requestedScannerMode, setRequestedScannerMode] = useState<{
     mode: 'photo' | 'barcode';
     nonce: number;
@@ -411,41 +418,73 @@ export default function App() {
     };
   }, []);
 
+  // Complete any pending signInWithRedirect flow on load
+  useEffect(() => {
+    void getRedirectResult(auth)
+      .then((result) => {
+        if (result?.user && result.user.emailVerified) {
+          setCurrentPage((prev) =>
+            prev === 'login' || prev === 'register' ? 'dashboard' : prev
+          );
+        }
+      })
+      .catch((err) => {
+        const msg = err instanceof Error ? err.message : errStr.syncFailed;
+        if (msg) setAuthError(msg);
+      });
+  }, [errStr.syncFailed]);
+
   // Firebase Auth listener
   const prevAuthUidRef = useRef<string | null>(null);
   useEffect(() => {
+    let active = true;
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
       const nextUid = nextUser?.uid ?? null;
       if (prevAuthUidRef.current !== nextUid) {
         clearSessionScanCache();
         prevAuthUidRef.current = nextUid;
       }
+      if (!active) return;
       setUser(nextUser);
-      setAuthReady(true);
       setSyncError(null);
 
       // Only touch Firestore when emailVerified is true (enforced by firestore.rules)
       if (nextUser && nextUser.emailVerified) {
         clearLocalGuestProfile();
         setGuestProfile(null);
+        setCloudProfileReadyUid(null);
         try {
           await ensureUserProfile(nextUser);
+          if (active) {
+            setCloudProfileReadyUid(nextUser.uid);
+          }
         } catch (err) {
-          setSyncError(err instanceof Error ? err.message : errStr.syncFailed);
+          if (active) {
+            setSyncError(err instanceof Error ? err.message : errStr.syncFailed);
+          }
         }
-      } else if (nextUser && !nextUser.emailVerified) {
-        // Unverified email/password user: guide cleanly to verification screen
-        setCurrentPage((prev) =>
-          prev === 'login' || prev === 'register' ? 'verify-email' : prev
-        );
+      } else {
+        setCloudProfileReadyUid(null);
+        if (nextUser && !nextUser.emailVerified) {
+          // Unverified email/password user: guide cleanly to verification screen
+          setCurrentPage((prev) =>
+            prev === 'login' || prev === 'register' ? 'verify-email' : prev
+          );
+        }
+      }
+      if (active) {
+        setAuthReady(true);
       }
     });
-    return () => unsub();
+    return () => {
+      active = false;
+      unsub();
+    };
   }, [errStr.syncFailed]);
 
-  // Firestore real-time subscriptions ONLY when authenticated, verified & authReady
+  // Firestore real-time subscriptions ONLY when authenticated, verified & profile exists
   useEffect(() => {
-    if (!authReady || !user || !user.emailVerified) {
+    if (!authReady || !user || !user.emailVerified || cloudProfileReadyUid !== user.uid) {
       return;
     }
 
@@ -453,19 +492,24 @@ export default function App() {
       user.uid,
       (cloudItems) => {
         if (cloudItems.length > 0) {
+          seededInitialSamplesRef.current.add(user.uid);
           const localById = new Map(pantryRef.current.map((item) => [item.id, item]));
           const merged = cloudItems.map((ci) =>
             mergeItemLocalFields(ci, localById.get(ci.id), thumbMapRef.current.get(ci.id))
           );
           setPantryItems(merged);
-          setActiveItem((prev) => merged.find((it) => it.id === prev.id) || prev);
+          setActiveItem((prev) => merged.find((it) => it.id === prev.id) || merged[0] || prev);
           void saveLocalPantryToDb(merged);
-        } else {
+        } else if (!seededInitialSamplesRef.current.has(user.uid)) {
+          seededInitialSamplesRef.current.add(user.uid);
           Promise.all(
             SAMPLE_SPECIMENS.map((s) => savePantryItemToFirestore(user.uid, s))
           ).catch((err) => {
             setSyncError(err instanceof Error ? err.message : errStr.syncFailed);
           });
+        } else {
+          setPantryItems([]);
+          void saveLocalPantryToDb([]);
         }
       },
       (err) => {
@@ -533,7 +577,7 @@ export default function App() {
       unsubChat();
       unsubDirect();
     };
-  }, [authReady, user, errStr.syncFailed]);
+  }, [authReady, user, cloudProfileReadyUid, errStr.syncFailed]);
 
   // Keep IndexedDB + localStorage mirrors updated
   useEffect(() => {
@@ -560,10 +604,11 @@ export default function App() {
         overdueNotice: userSettings.overdueNotice,
         inAppEnabled: userSettings.inAppEnabled,
         pushEnabled: userSettings.pushEnabled,
-        emailEnabled: userSettings.emailEnabled,
+        emailEnabled: false,
       };
 
       let generated: NotificationRecord[] = [];
+      let backendEvaluated = false;
       if (preferBackend && isCloudVerified && navigator.onLine) {
         try {
           const resp = await apiFetch('/api/reminders/evaluate', {
@@ -589,13 +634,14 @@ export default function App() {
           }>(resp);
           if (parsed.ok && !parsed.isHtml && Array.isArray(parsed.data?.notifications)) {
             generated = parsed.data.notifications;
+            backendEvaluated = true;
           }
         } catch {
           generated = [];
         }
       }
 
-      if (generated.length === 0) {
+      if (!backendEvaluated) {
         generated = evaluateExpiryReminders({
           items: itemsWithDates.map((i) => ({
             id: i.id,
@@ -617,6 +663,25 @@ export default function App() {
       setNotifications(nextList);
       void saveLocalNotifications(nextList);
 
+      // Dispatch active-session browser alerts while website tab is open (if permitted)
+      if (
+        userSettings.pushEnabled &&
+        typeof window !== 'undefined' &&
+        typeof Notification !== 'undefined' &&
+        Notification.permission === 'granted'
+      ) {
+        for (const notif of generated.slice(0, 3)) {
+          try {
+            new Notification(notif.title, {
+              body: notif.body,
+              tag: notif.dedupeKey,
+            });
+          } catch {
+            // Browser notifications may be suppressed in headless or restricted contexts
+          }
+        }
+      }
+
       if (isCloudVerified && user) {
         for (const notif of generated) {
           void saveNotificationToFirestore(user.uid, notif).catch(() => {});
@@ -626,9 +691,22 @@ export default function App() {
     [pantryItems, userSettings, isCloudVerified, user, language]
   );
 
-  // Evaluate reminders automatically when pantry or reminder settings change
+  // Evaluate reminders automatically on mount/changes, on tab refocus, and every 15 min while website stays open
   useEffect(() => {
     void runReminderEvaluation(false);
+    const intervalId = window.setInterval(() => {
+      void runReminderEvaluation(false);
+    }, 15 * 60 * 1000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void runReminderEvaluation(false);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [runReminderEvaluation]);
 
   const handleSignIn = async () => {
@@ -639,6 +717,26 @@ export default function App() {
         navigatePage('dashboard');
       }
     } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr) {
+          setAuthError(redirectErr instanceof Error ? redirectErr.message : errStr.syncFailed);
+          return;
+        }
+      }
+      if (code === 'auth/unauthorized-domain') {
+        setAuthError(
+          'This domain is not authorized in Firebase Console -> Authentication -> Settings -> Authorized domains.'
+        );
+        return;
+      }
+      if (code === 'auth/popup-closed-by-user') {
+        setAuthError('Google sign-in popup was closed before finishing.');
+        return;
+      }
       setAuthError(err instanceof Error ? err.message : errStr.syncFailed);
     }
   };
@@ -798,6 +896,19 @@ export default function App() {
   const handleResolveSpoilage = (id: string, resolution: 'composted' | 'discarded') => {
     handleUpdateStatus(id, resolution);
     setActiveTab('pantry');
+  };
+
+  const handleDeletePantryItem = (id: string) => {
+    const remaining = pantryRef.current.filter((item) => item.id !== id);
+    setPantryItems(remaining);
+    if (activeItem.id === id) {
+      setActiveItem(remaining[0] || SAMPLE_SPECIMENS[0]);
+    }
+    if (isCloudVerified && user && pantryIds.has(id)) {
+      void deletePantryItemFromFirestore(user.uid, id).catch((err) => {
+        setSyncError(err instanceof Error ? err.message : errStr.syncFailed);
+      });
+    }
   };
 
   const handleRecalibrateStorage = async (
@@ -1211,6 +1322,7 @@ export default function App() {
     const normalized: UserSettingsRecord = {
       ...DEFAULT_USER_SETTINGS,
       ...next,
+      emailEnabled: false,
       updatedAt: new Date().toISOString(),
     };
     setUserSettings(normalized);
@@ -1284,7 +1396,7 @@ export default function App() {
           body: JSON.stringify({ endpoint, timezone: nextSettings.timezone }),
         }).catch(() => {});
       }
-      return 'Browser alerts enabled for this device.';
+      return 'Active-session browser alerts enabled for this device.';
     } catch {
       return 'Unable to enable browser notifications right now.';
     }
@@ -1361,7 +1473,7 @@ export default function App() {
             </span>
 
             <div
-              className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0"
+              className="max-w-full flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0"
               role="tablist"
               aria-label="Workspace Views"
             >
@@ -1436,7 +1548,8 @@ export default function App() {
                 isSignedIn={isSignedIn}
                 isCloudSignedIn={isCloudVerified}
                 userUid={isCloudVerified && user ? user.uid : null}
-                onRequireSignIn={() => void handleSignIn()}
+                timezone={userSettings.timezone}
+                onRequireSignIn={() => navigatePage('login')}
                 onGuestSignIn={() => void handleGuestSignIn()}
                 onSubmitFeedbackToCloud={handleSubmitFeedbackToCloud}
                 onRecordScanHistory={handleRecordScanHistory}
@@ -1466,12 +1579,14 @@ export default function App() {
                 items={pantryItems}
                 onInspectItem={handleInspectFromList}
                 onUpdateStatus={handleUpdateStatus}
+                onDeleteItem={handleDeletePantryItem}
                 onSaveCustomItem={handleSaveCustomItem}
                 onQuickPhotoSelected={handleQuickPhotoSelected}
                 isSignedIn={isSignedIn}
-                onRequireSignIn={() => void handleSignIn()}
+                onRequireSignIn={() => navigatePage('login')}
                 onGuestSignIn={() => void handleGuestSignIn()}
                 language={language}
+                timezone={userSettings.timezone}
                 initialViewMode={currentPage === 'calendar' ? 'calendar' : 'list'}
               />
             )}
@@ -1495,7 +1610,7 @@ export default function App() {
                 }}
                 onGenerateRecipes={(filterOverride) => {
                   if (!isSignedIn) {
-                    void handleSignIn();
+                    navigatePage('login');
                     return;
                   }
                   void handleGenerateRecipes(filterOverride);
@@ -1506,7 +1621,7 @@ export default function App() {
                   setGuidesOpen(true);
                 }}
                 isSignedIn={isSignedIn}
-                onRequireSignIn={() => void handleSignIn()}
+                onRequireSignIn={() => navigatePage('login')}
                 onGuestSignIn={() => void handleGuestSignIn()}
                 language={language}
               />
@@ -1522,7 +1637,7 @@ export default function App() {
                 error={chatError}
                 isSignedIn={isSignedIn}
                 isCloudSignedIn={isCloudVerified}
-                onRequireSignIn={() => void handleSignIn()}
+                onRequireSignIn={() => navigatePage('login')}
                 directMessages={directMessages}
                 onSendDirectMessage={handleSendDirectMessage}
                 onMarkDirectMessagesRead={handleMarkDirectMessagesRead}
@@ -1603,6 +1718,7 @@ export default function App() {
           pantryItems={pantryItems}
           notifications={notifications}
           scanHistory={scanHistory}
+          timezone={userSettings.timezone}
           onNavigatePage={navigatePage}
           onInspectItem={handleInspectFromList}
         />
@@ -1650,7 +1766,12 @@ export default function App() {
     }
 
     if (currentPage === 'storage-guide') {
-      return <StorageGuideView language={language} />;
+      return (
+        <StorageGuideView
+          language={language}
+          onOpenMethodology={() => setMethodologyOpen(true)}
+        />
+      );
     }
 
     if (currentPage === 'settings') {
@@ -1810,7 +1931,7 @@ export default function App() {
           language={language}
           user={isCloudVerified ? user : null}
           guestProfile={guestProfile}
-          onRequireSignIn={() => void handleSignIn()}
+          onRequireSignIn={() => navigatePage('login')}
           onGuestSignIn={() => void handleGuestSignIn()}
           onOpenGuides={() => {
             trackEvent('guides_opened', { language, source: 'footer' });
@@ -1819,6 +1940,7 @@ export default function App() {
           onOpenPrivacy={() => setLegalDoc('privacy')}
           onOpenTerms={() => setLegalDoc('terms')}
           onOpenCookieSettings={() => setCookieBannerVisible(true)}
+          onOpenMethodology={() => setMethodologyOpen(true)}
           onNavigateSection={scrollToSection}
           onNavigatePage={navigatePage}
         />
@@ -1857,6 +1979,12 @@ export default function App() {
           open={guidesOpen}
           language={language}
           onClose={() => setGuidesOpen(false)}
+        />
+
+        <MethodologyModal
+          open={methodologyOpen}
+          language={language}
+          onClose={() => setMethodologyOpen(false)}
         />
       </div>
     </MotionConfig>

@@ -72,10 +72,10 @@ export const UPGRADE_STRINGS: Record<SupportedLanguage, UpgradeStrings> = {
   en: {
     engine: {
       modeLabel: 'AI Engine',
-      autoOption: 'Auto: Gemini + Edge Fallback',
-      forceEdgeOption: 'Force Offline Edge Mode',
+      autoOption: 'Cloud Gemini Vision AI',
+      forceEdgeOption: 'Cloud Gemini Vision AI',
       badgeGemini: 'Gemini Vision AI',
-      badgeEdge: 'Offline Edge AI — No API Key Required',
+      badgeEdge: 'Offline Kitchen Helper (Non-AI)',
       badgeSample: 'Sample Food',
       cachedInstant: 'Instant cached check (0ms)',
     },
@@ -141,10 +141,10 @@ export const UPGRADE_STRINGS: Record<SupportedLanguage, UpgradeStrings> = {
   hi: {
     engine: {
       modeLabel: 'AI इंजन',
-      autoOption: 'ऑटो: Gemini + ऑफ़लाइन बैकअप',
-      forceEdgeOption: 'सिर्फ़ ऑफ़लाइन Edge मोड',
+      autoOption: 'Cloud Gemini विज़न AI',
+      forceEdgeOption: 'Cloud Gemini विज़न AI',
       badgeGemini: 'Gemini विज़न AI',
-      badgeEdge: 'ऑफ़लाइन Edge AI — बिना API कुंजी के',
+      badgeEdge: 'ऑफ़लाइन किचन हेल्पर (नियम-आधारित)',
       badgeSample: 'उदाहरण',
       cachedInstant: 'तुरंत कैश नतीजा (0ms)',
     },
@@ -210,10 +210,10 @@ export const UPGRADE_STRINGS: Record<SupportedLanguage, UpgradeStrings> = {
   gu: {
     engine: {
       modeLabel: 'AI એન્જિન',
-      autoOption: 'ઓટો: Gemini + ઓફલાઇન બેકઅપ',
-      forceEdgeOption: 'ફક્ત ઓફલાઇન Edge મોડ',
+      autoOption: 'Cloud Gemini વિઝન AI',
+      forceEdgeOption: 'Cloud Gemini વિઝન AI',
       badgeGemini: 'Gemini વિઝન AI',
-      badgeEdge: 'ઓફલાઇન Edge AI — API કી વગર',
+      badgeEdge: 'ઓફલાઇન રસોડું હેલ્પર (નિયમ-આધારિત)',
       badgeSample: 'ઉદાહરણ',
       cachedInstant: 'તરત કેશ પરિણામ (0ms)',
     },
@@ -279,10 +279,10 @@ export const UPGRADE_STRINGS: Record<SupportedLanguage, UpgradeStrings> = {
   es: {
     engine: {
       modeLabel: 'Motor IA',
-      autoOption: 'Auto: Gemini + Modo Local',
-      forceEdgeOption: 'Forzar Modo Local sin Conexión',
+      autoOption: 'Gemini Vision IA en la Nube',
+      forceEdgeOption: 'Gemini Vision IA en la Nube',
       badgeGemini: 'Gemini Vision IA',
-      badgeEdge: 'IA Local sin Conexión — Sin Clave API',
+      badgeEdge: 'Guía Local de Cocina (Sin IA)',
       badgeSample: 'Ejemplo',
       cachedInstant: 'Resultado instantáneo (0ms)',
     },
@@ -348,10 +348,10 @@ export const UPGRADE_STRINGS: Record<SupportedLanguage, UpgradeStrings> = {
   fr: {
     engine: {
       modeLabel: 'Moteur IA',
-      autoOption: 'Auto : Gemini + Mode Hors Ligne',
-      forceEdgeOption: 'Forcer Mode Hors Ligne',
+      autoOption: 'Gemini Vision IA (Cloud)',
+      forceEdgeOption: 'Gemini Vision IA (Cloud)',
       badgeGemini: 'Gemini Vision IA',
-      badgeEdge: 'IA Locale Hors Ligne — Sans Clé API',
+      badgeEdge: 'Assistant Cuisine Hors Ligne (Sans IA)',
       badgeSample: 'Exemple',
       cachedInstant: 'Résultat instantané (0ms)',
     },
@@ -417,10 +417,10 @@ export const UPGRADE_STRINGS: Record<SupportedLanguage, UpgradeStrings> = {
   ar: {
     engine: {
       modeLabel: 'محرك الذكاء',
-      autoOption: 'تلقائي: Gemini + وضع بدون إنترنت',
-      forceEdgeOption: 'الوضع المحلي بدون إنترنت',
+      autoOption: 'Gemini Vision السحابي',
+      forceEdgeOption: 'Gemini Vision السحابي',
       badgeGemini: 'Gemini Vision الذكي',
-      badgeEdge: 'ذكاء محلي — بدون مفتاح API',
+      badgeEdge: 'مساعد المطبخ المحلي (بدون ذكاء اصطناعي)',
       badgeSample: 'مثال',
       cachedInstant: 'نتيجة فورية محفوظة (0ms)',
     },

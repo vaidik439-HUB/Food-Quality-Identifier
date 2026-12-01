@@ -126,7 +126,7 @@ const EN_LANDING: LandingCopy = {
     subtitle: 'AI-powered food quality analysis that helps you make smarter and safer food choices.',
     primaryCta: 'Analyze Food',
     secondaryCta: 'Explore Features',
-    capabilityLine: 'Visual Quality Screening · On-Device Edge AI · Open Food Facts Barcodes · 6 Languages',
+    capabilityLine: 'Cloud Visual Screening · Open Food Facts Barcodes · Smart Expiry Pantry · 6 Languages',
     visualCaption: 'Live optical surface inspection & calibrated freshness assessment',
     activePreviewLabel: 'Active Specimen Preview',
   },
@@ -145,7 +145,7 @@ const EN_LANDING: LandingCopy = {
         number: '02',
         title: 'AI analyzes the image.',
         description:
-          'Your photo is inspected by Gemini Vision AI or automatically switches to our 100% browser-based TensorFlow.js Edge engine when offline.',
+          'Your photo is inspected by Cloud Gemini Vision AI for surface texture, bruising, browning, and visible mold cues (requires verified sign-in).',
       },
       {
         number: '03',
@@ -199,7 +199,7 @@ const EN_LANDING: LandingCopy = {
         id: 'assistant',
         title: 'Fast Analysis',
         description:
-          '640px offscreen canvas compression, SHA-256 instant repeat caching, and pre-warmed browser TensorFlow.js inference deliver rapid screenings.',
+          '640px offscreen canvas compression, SHA-256 repeat scan caching, and built-in offline storage guides deliver fast kitchen checks.',
         actionLabel: 'Open Food Helper',
       },
     ],
@@ -211,9 +211,9 @@ const EN_LANDING: LandingCopy = {
       'Designed with scientific honesty: clear visual quality screening, open public nutrition data, and zero hidden costs.',
     pillars: [
       {
-        title: 'Dual-Engine Reliability',
+        title: 'Cloud Vision + Offline Pantry',
         description:
-          'Combines cloud vision reasoning with a browser-local TensorFlow.js MobileNet + pixel-cluster analyzer so your scanner keeps working offline.',
+          'Combines Cloud Gemini Vision surface screening (for signed-in accounts) with offline Open Food Facts caching, preliminary FSSAI format checks, and smart expiry tracking.',
       },
       {
         title: 'Open Public Barcode Data',
@@ -231,7 +231,7 @@ const EN_LANDING: LandingCopy = {
       'Camera images and AI models identify visible surface clues such as bruising, wilting, and surface mold. When confidence is low, we explicitly mark results Inconclusive—visual analysis never replaces microbiological or chemical food safety testing.',
     sessionItemsLabel: 'Tracked Pantry Items',
     enginesLabel: 'Analysis Engines',
-    enginesValue: 'Cloud + Local Edge AI',
+    enginesValue: 'Cloud Gemini Vision + Open Catalogs',
     languagesLabel: 'Supported Languages',
     languagesValue: '6 Languages + Voice',
   },
@@ -281,8 +281,8 @@ const EN_LANDING: LandingCopy = {
         a: 'No. Visual AI screens surface appearance—such as discoloration, softness cues, bruising, and visible mold—to help you spot warning signs. Invisible pathogens or toxins cannot be detected from a photograph; when in doubt, always discard questionable food.',
       },
       {
-        q: 'What happens if the cloud AI service is unavailable or offline?',
-        a: 'The scanner automatically switches to our browser-side Edge AI engine powered by TensorFlow.js MobileNet and pixel-cluster heuristics, so visual screening stays available without interruption.',
+        q: 'Can I still use the pantry, barcode tools, and food safety guides offline?',
+        a: 'Yes. Your Smart Pantry, storage guides, offline sample specimens, cached barcode lookups, and 14-digit FSSAI structure check work offline. Live Cloud AI photo scanning requires an internet connection and verified sign-in.',
       },
       {
         q: 'How does the barcode scanner identify packaged food?',
@@ -320,7 +320,7 @@ const EN_LANDING: LandingCopy = {
   },
   footer: {
     brandDescription:
-      'AI-powered food quality analysis platform combining optical surface screening, offline Edge TensorFlow.js inference, Open Food Facts barcodes, and smart pantry management.',
+      'AI-powered food quality screening platform combining Cloud Gemini Vision, Open Food Facts barcode lookups, transparent ingredient/additive notes, and smart expiry tracking.',
     navTitle: 'Platform',
     resourcesTitle: 'Transparency & Legal',
     copyright: 'Food Quality Identifier. Built for transparent, zero-cost food quality awareness.',
@@ -354,7 +354,7 @@ export const LANDING_STRINGS: Record<SupportedLanguage, LandingCopy> = {
       subtitle: 'AI-आधारित भोजन गुणवत्ता विश्लेषण जो आपको अधिक समझदार और सुरक्षित विकल्प चुनने में मदद करता है।',
       primaryCta: 'Analyze Food',
       secondaryCta: 'Explore Features',
-      capabilityLine: 'दृश्य गुणवत्ता जांच · ऑफ़लाइन Edge AI · Open Food Facts बारकोड · 6 भाषाएँ',
+      capabilityLine: 'क्लाउड दृश्य गुणवत्ता जांच · Open Food Facts बारकोड · स्मार्ट पेंट्री · 6 भाषाएँ',
       visualCaption: 'लाइव ऑप्टिकल सतह निरीक्षण और ताज़गी मूल्यांकन',
       activePreviewLabel: 'सक्रिय नमूना पूर्वावलोकन',
     },
@@ -363,7 +363,7 @@ export const LANDING_STRINGS: Record<SupportedLanguage, LandingCopy> = {
       title: 'यह कैसे काम करता है',
       steps: [
         { number: '01', title: 'भोजन की फ़ोटो अपलोड करें', description: 'फ़ोटो खींचें या अपलोड करें; EXIF मेटाडेटा डिवाइस पर ही हटा दिया जाता है।' },
-        { number: '02', title: 'AI फ़ोटो का विश्लेषण करता है', description: 'क्लाउड Gemini Vision या ऑफ़लाइन TensorFlow.js इंजन सतह और रंग की जांच करता है।' },
+        { number: '02', title: 'AI फ़ोटो का विश्लेषण करता है', description: 'क्लाउड Gemini Vision सतह, रंग और दिखने वाली फफूंदी या चोट की जांच करता है।' },
         { number: '03', title: 'परिणाम देखें', description: 'ताज़गी स्कोर, दृश्य दोष, आत्मविश्वास स्तर और भंडारण सलाह तुरंत देखें।' },
       ],
     },
@@ -391,7 +391,7 @@ export const LANDING_STRINGS: Record<SupportedLanguage, LandingCopy> = {
       subtitle: 'AI-આધારિત ખાદ્ય ગુણવત્તા વિશ્લેષણ જે તમને વધુ સુરક્ષિત અને સમજદાર ખોરાક પસંદ કરવામાં મદદ કરે છે.',
       primaryCta: 'Analyze Food',
       secondaryCta: 'Explore Features',
-      capabilityLine: 'દૃશ્ય ગુણવત્તા તપાસ · ઑફલાઇન Edge AI · Open Food Facts બારકોડ · 6 ભાષાઓ',
+      capabilityLine: 'ક્લાઉડ દૃશ્ય તપાસ · Open Food Facts બારકોડ · સ્માર્ટ પેન્ટ્રી · 6 ભાષાઓ',
       visualCaption: 'લાઇવ ઓપ્ટિકલ સપાટી તપાસ અને તાજગી મૂલ્યાંકન',
       activePreviewLabel: 'સક્રિય નમૂના પૂર્વાવલોકન',
     },
@@ -419,7 +419,7 @@ export const LANDING_STRINGS: Record<SupportedLanguage, LandingCopy> = {
       subtitle: 'Análisis de calidad alimentaria con IA para tomar decisiones más inteligentes y seguras.',
       primaryCta: 'Analyze Food',
       secondaryCta: 'Explore Features',
-      capabilityLine: 'Inspección Visual · Edge AI Local · Códigos Open Food Facts · 6 Idiomas',
+      capabilityLine: 'Inspección Visual Cloud · Códigos Open Food Facts · Despensa · 6 Idiomas',
       visualCaption: 'Inspección óptica en tiempo real y evaluación de frescura calibrada',
       activePreviewLabel: 'Vista Previa Activa',
     },
@@ -447,7 +447,7 @@ export const LANDING_STRINGS: Record<SupportedLanguage, LandingCopy> = {
       subtitle: 'Analyse de qualité alimentaire par IA pour des choix plus éclairés et plus sûrs.',
       primaryCta: 'Analyze Food',
       secondaryCta: 'Explore Features',
-      capabilityLine: 'Inspection Visuelle · Edge AI Locale · Codes-barres Open Food Facts · 6 Langues',
+      capabilityLine: 'Inspection Visuelle Cloud · Codes-barres Open Food Facts · Garde-manger · 6 Langues',
       visualCaption: 'Inspection optique en direct et évaluation calibrée de la fraîcheur',
       activePreviewLabel: 'Aperçu Actif',
     },

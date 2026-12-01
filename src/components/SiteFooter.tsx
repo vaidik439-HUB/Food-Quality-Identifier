@@ -21,6 +21,7 @@ interface SiteFooterProps {
   onOpenPrivacy: () => void;
   onOpenTerms: () => void;
   onOpenCookieSettings: () => void;
+  onOpenMethodology?: () => void;
   onNavigateSection: (sectionId: string) => void;
   onNavigatePage?: (page: import('../types/bioveritas').AppPage) => void;
 }
@@ -35,6 +36,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
   onOpenPrivacy,
   onOpenTerms,
   onOpenCookieSettings,
+  onOpenMethodology,
   onNavigateSection,
   onNavigatePage,
 }) => {
@@ -296,6 +298,17 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({
                     className="min-h-[32px] inline-flex items-center hover:text-[#087F5B] dark:hover:text-white cursor-pointer"
                   >
                     Storage Guide
+                  </button>
+                </li>
+              )}
+              {onOpenMethodology && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={onOpenMethodology}
+                    className="min-h-[32px] inline-flex items-center hover:text-[#087F5B] dark:hover:text-white cursor-pointer"
+                  >
+                    Methodology &amp; Sources
                   </button>
                 </li>
               )}

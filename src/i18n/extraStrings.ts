@@ -100,35 +100,35 @@ export const EXTRA_STRINGS: Record<SupportedLanguage, ExtraStrings> = {
     legal: {
       closeBtn: 'Close',
       privacyTitle: 'Privacy Policy (Plain Language)',
-      privacyUpdated: 'Updated November 2026',
+      privacyUpdated: 'Updated December 2026',
       privacyPoints: [
         {
-          heading: '1. Your Photos Are Anonymized',
-          body: 'Before a photo is checked, your browser re-saves it to remove hidden GPS location, phone model, and camera details. We never sell your photos or use them for ads.',
+          heading: '1. Photo EXIF Removal & In-Flight AI Screening',
+          body: 'Before a food photo is uploaded for Cloud Gemini Vision analysis (verified sign-in required), your browser re-encodes it to strip GPS location and camera EXIF metadata. Images are processed in-flight to return your screening result and are not sold or used for advertising.',
         },
         {
-          heading: '2. Local Storage & Optional Sign-In',
-          body: 'Without signing in, your saved food list and language stay only on your own device. If you choose Google Sign-In, your saved foods sync privately to your account.',
+          heading: '2. Guest Mode vs. Verified Cloud Account Sync',
+          body: 'In Local Guest Mode, your pantry, scan history, and reminder preferences stay strictly in your own browser storage (IndexedDB / localStorage). When you sign in with a verified Google or Email/Password account, your pantry items, preferences, and notification records sync privately to your own Firebase Firestore user workspace.',
         },
         {
-          heading: '3. Cookies & Analytics',
-          body: 'Analytics cookies stay off unless you click Accept All in the cookie banner. You can change your choice anytime using Cookie Settings in the footer.',
+          heading: '3. Public Catalogs, Rate-Limit Telemetry & Analytics',
+          body: 'Barcode and safety checks query public food catalogs (Open Food Facts, Open Products Facts, UPCitemdb, openFDA). Security and abuse-prevention counters use privacy-masked identifiers and short-lived rate-limit windows; optional analytics remain off unless you select Accept All.',
         },
       ],
       termsTitle: 'Terms of Use (Plain Language)',
-      termsUpdated: 'Updated November 2026',
+      termsUpdated: 'Updated December 2026',
       termsPoints: [
         {
-          heading: '1. Helpful Kitchen Guidance',
-          body: 'Food Quality Identifier helps spot visual freshness, browning, and mold signs. It is a helpful guide and does not replace your own smell, taste, or official health advice.',
+          heading: '1. Educational Visual Screening — Not Laboratory Testing',
+          body: 'Food Quality Identifier provides visible surface screening, open-catalog nutrition facts, preliminary 14-digit FSSAI structure checks (official status must be checked on foscos.fssai.gov.in), and open-tab expiry reminders. It cannot detect invisible bacteria, toxins, or chemical adulteration.',
         },
         {
-          heading: '2. When in Doubt, Throw It Out',
-          body: 'Always throw away food with visible mold, bad smell, or active recalls—especially for children, pregnant people, older adults, or anyone with weak immunity.',
+          heading: '2. When in Doubt, Discard Food',
+          body: 'Always discard food showing mold, sour odor, slime, damaged seals, or active food recalls—especially for children, pregnant people, older adults, or immunocompromised individuals.',
         },
         {
-          heading: '3. Fair Use',
-          body: 'Please use the camera, voice helper, and recall checks responsibly. Automated scraping or abusive traffic is rate-limited to keep the service fast for everyone.',
+          heading: '3. Fair Use & Service Limits',
+          body: 'AI vision, chat, and public lookup endpoints enforce per-user and per-IP rate limits and daily quotas so free-tier resources stay fair and protected.',
         },
       ],
     },
@@ -225,35 +225,35 @@ export const EXTRA_STRINGS: Record<SupportedLanguage, ExtraStrings> = {
     legal: {
       closeBtn: 'बंद करें',
       privacyTitle: 'प्राइवेसी नीति (सरल भाषा में)',
-      privacyUpdated: 'नवंबर 2026 अपडेट',
+      privacyUpdated: 'दिसंबर 2026 अपडेट',
       privacyPoints: [
         {
-          heading: '1. आपकी फोटो सुरक्षित रहती है',
-          body: 'जांच से पहले आपका ब्राउज़र फोटो से लोकेशन और कैमरे की छुपी जानकारी हटा देता है। हम फोटो बेचते नहीं हैं।',
+          heading: '1. फोटो EXIF हटना और सुरक्षित AI जांच',
+          body: 'क्लाउड Gemini Vision जांच से पहले आपका ब्राउज़र फोटो से GPS लोकेशन और कैमरे की छुपी जानकारी हटा देता है। फोटो बेची नहीं जाती और न ही विज्ञापनों के लिए उपयोग होती है।',
         },
         {
-          heading: '2. बिना साइन-इन या साइन-इन के साथ',
-          body: 'बिना लॉगिन के आपका डेटा आपके ही फोन/कंप्यूटर में रहता है। गूगल साइन-इन करने पर आपका डेटा आपके खाते में सेव होता है।',
+          heading: '2. गेस्ट मोड बनाम सत्यापित क्लाउड खाता',
+          body: 'गेस्ट मोड में आपकी पेंट्री और सेटिंग्स केवल आपके डिवाइस पर रहती हैं। सत्यापित Google या ईमेल लॉगिन से आपका डेटा निजी रूप से आपके Firebase Firestore खाते में सिंक होता है।',
         },
         {
-          heading: '3. कुकीज़ आपकी मर्ज़ी से',
-          body: 'एनालिटिक्स कुकीज़ तब तक बंद रहती हैं जब तक आप "सभी स्वीकार करें" न दबाएं।',
+          heading: '3. पब्लिक डेटाबेस और सुरक्षा सीमाएं',
+          body: 'बारकोड और रिकॉल जांच Open Food Facts व openFDA जैसे पब्लिक स्रोतों से होती है। सेवा सुरक्षा के लिए दर-सीमा (rate limiting) लागू है; एनालिटिक्स आपकी अनुमति के बिना बंद रहता है।',
         },
       ],
       termsTitle: 'उपयोग की शर्तें (सरल भाषा में)',
-      termsUpdated: 'नवंबर 2026 अपडेट',
+      termsUpdated: 'दिसंबर 2026 अपडेट',
       termsPoints: [
         {
-          heading: '1. रसोई में मदद के लिए',
-          body: 'यह ऐप देखकर ताज़गी और फफूंदी पहचानने में मदद करता है। खाने से पहले अपनी सूझबूझ और गंध का भी ध्यान रखें।',
+          heading: '1. केवल सहायक जांच — लैब परीक्षण नहीं',
+          body: 'यह ऐप दृश्य जांच, बारकोड जानकारी, प्रारंभिक FSSAI 14-अंक फॉर्मेट जांच (आधिकारिक स्थिति FoSCoS पर देखें) और खुले टैब में एक्सपायरी रिमाइंडर देता है। यह अदृश्य बैक्टीरिया या मिलावट नहीं जांच सकता।',
         },
         {
           heading: '2. शक हो तो न खाएं',
-          body: 'फफूंदी, बदबू या रिकॉल वाले खाने को हमेशा फेंक दें — खासकर बच्चों और बुजुर्गों के लिए।',
+          body: 'फफूंदी, बदबू या रिकॉल वाले खाने को हमेशा फेंक दें — खासकर बच्चों, गर्भवती महिलाओं और बुजुर्गों के लिए।',
         },
         {
-          heading: '3. सही इस्तेमाल',
-          body: 'कैमरा और आवाज़ फीचर का सामान्य उपयोग करें ताकि ऐप सभी के लिए तेज़ चले।',
+          heading: '3. सही व सीमित उपयोग',
+          body: 'सभी उपयोगकर्ताओं के लिए सेवा सुचारू रखने हेतु प्रति-यूज़र और प्रति-IP कोटा व दर सीमाएं लागू हैं।',
         },
       ],
     },
@@ -350,35 +350,35 @@ export const EXTRA_STRINGS: Record<SupportedLanguage, ExtraStrings> = {
     legal: {
       closeBtn: 'બંધ કરો',
       privacyTitle: 'પ્રાઇવસી નીતિ (સરળ ભાષામાં)',
-      privacyUpdated: 'નવેમ્બર 2026 અપડેટ',
+      privacyUpdated: 'ડિસેમ્બર 2026 અપડેટ',
       privacyPoints: [
         {
-          heading: '1. તમારા ફોટો સુરક્ષિત રહે છે',
-          body: 'તપાસ પહેલાં તમારું બ્રાઉઝર ફોટોમાંથી લોકેશન અને કેમેરાની છુપી વિગત દૂર કરે છે.',
+          heading: '1. ફોટોમાંથી EXIF દૂર અને સુરક્ષિત AI તપાસ',
+          body: 'Cloud Gemini Vision તપાસ પહેલાં તમારું બ્રાઉઝર ફોટોમાંથી GPS લોકેશન અને કેમેરાની છુપી વિગત દૂર કરે છે. ફોટો વેચવામાં કે જાહેરાતોમાં વપરાતા નથી.',
         },
         {
-          heading: '2. તમારી પસંદગીનું સ્ટોરેજ',
-          body: 'સાઇન ઇન વગર ડેટા તમારા ફોનમાં રહે છે. ગૂગલ સાઇન ઇન કરવાથી તમારા ખાતામાં સેવ થાય છે.',
+          heading: '2. ગેસ્ટ મોડ અને ચકાસાયેલ ક્લાઉડ ખાતું',
+          body: 'ગેસ્ટ મોડમાં તમારો ડેટા ફક્ત તમારા ડિવાઇસમાં રહે છે. ચકાસાયેલ Google કે ઇમેઇલ લોગિનથી તમારી પેન્ટ્રી તમારા ખાનગી Firebase Firestore ખાતામાં સિંક થાય છે.',
         },
         {
-          heading: '3. કુકીઝ નિયંત્રણ',
-          body: 'તમે "બધું સ્વીકારો" દબાવો ત્યારે જ એનાલિટિક્સ ચાલુ થાય છે.',
+          heading: '3. પબ્લિક ડેટા અને સુરક્ષા મર્યાદાઓ',
+          body: 'બારકોડ અને રિકોલ તપાસ Open Food Facts અને openFDA જેવા જાહેર સ્ત્રોતોમાંથી થાય છે. સુરક્ષા માટે દર-મર્યાદા (rate limit) લાગુ છે.',
         },
       ],
       termsTitle: 'ઉપયોગની શરતો (સરળ ભાષામાં)',
-      termsUpdated: 'નવેમ્બર 2026 અપડેટ',
+      termsUpdated: 'ડિસેમ્બર 2026 અપડેટ',
       termsPoints: [
         {
-          heading: '1. રસોડામાં મદદ માટે',
-          body: 'આ એપ ફોટો જોઈને તાજગી અને ફૂગ ઓળખવામાં મદદ કરે છે. ખાતા પહેલાં ગંધ અને સ્વાદ પણ તપાસો.',
+          heading: '1. માત્ર સહાયક તપાસ — લેબ પરીક્ષણ નહીં',
+          body: 'આ એપ દ્રશ્ય તપાસ, બારકોડ માહિતી, પ્રાથમિક FSSAI 14-અંક ફોર્મેટ તપાસ (સત્તાવાર ચકાસણી FoSCoS પર જુઓ) અને ખુલ્લા ટેબમાં રિમાઇન્ડર આપે છે. તે અદ્રશ્ય જીવાણુ કે ભેળસેળ પકડી શકતી નથી.',
         },
         {
           heading: '2. શંકા હોય તો ફેંકી દો',
           body: 'ફૂગ કે ખરાબ વાસ આવતો ખોરાક ક્યારેય ખાશો નહીં.',
         },
         {
-          heading: '3. યોગ્ય ઉપયોગ',
-          body: 'બધા લોકો સરળતાથી વાપરી શકે તે માટે સેવાનો યોગ્ય ઉપયોગ કરો.',
+          heading: '3. યોગ્ય અને મર્યાદિત ઉપયોગ',
+          body: 'સેવા બધા માટે સુરક્ષિત રહે તે માટે પ્રતિ-યુઝર અને પ્રતિ-IP ક્વોટા લાગુ રહેશે.',
         },
       ],
     },
