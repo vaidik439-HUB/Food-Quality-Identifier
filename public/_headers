@@ -4,4 +4,3 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(self), microphone=(self), geolocation=()
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://apis.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://api.fda.gov https://world.openfoodfacts.org https://in.openfoodfacts.org https://world.openproductsfacts.org https://www.themealdb.com ws: wss:; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; frame-ancestors 'self' https://aistudio.google.com https://*.google.com
-*/
