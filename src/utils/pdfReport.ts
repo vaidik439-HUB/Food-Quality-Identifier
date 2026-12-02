@@ -105,3 +105,64 @@ export function exportBusinessQcPdf(records: BusinessQcRecord[]): void {
 
   doc.save(`food-quality-business-qc-${dateStr}.pdf`);
 }
+
+export function exportSingleDiagnosticPdf(item: PantryItem): void {
+  const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+  const dateStr = new Date().toISOString().slice(0, 10);
+  const d = item.diagnostic;
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(16);
+  doc.text('Food Quality Identifier - Individual Inspection Report', 40, 48);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(90);
+  doc.text(`Generated: ${dateStr} | Scanned: ${item.scannedAt.slice(0, 10)} | Engine: ${item.analysisEngine || 'gemini-vision'}`, 40, 66);
+
+  doc.setTextColor(20);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13);
+  doc.text(safeAscii(d.itemName) || 'Food Sample', 40, 96);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.text(`Category: ${safeAscii(d.category)} | Verdict: ${safeAscii(d.verdict)} | Freshness Score: ${d.freshnessScore}/100`, 40, 114);
+  doc.text(`Confidence: ${Math.round(d.confidence)}% | Microbial Risk (Visual Screening): ${safeAscii(d.microbialRisk)}`, 40, 130);
+  doc.text(`Storage Condition: ${safeAscii(item.storageCondition)} | Shelf Life Estimate: ${safeAscii(d.shelfLifeEstimate)}`, 40, 146);
+
+  doc.line(40, 160, 555, 160);
+
+  let y = 182;
+  const writeWrapped = (heading: string, body: string) => {
+    if (!body) return;
+    if (y > 720) {
+      doc.addPage();
+      y = 50;
+    }
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text(heading, 40, y);
+    y += 14;
+    doc.setFont('helvetica', 'normal');
+    const lines = doc.splitTextToSize(safeAscii(body), 515) as string[];
+    doc.text(lines, 40, y);
+    y += lines.length * 13 + 10;
+  };
+
+  writeWrapped('Recommended Action', d.verdictAction);
+  writeWrapped('Surface Texture', `${d.surfaceTextureScore}/100 - ${d.surfaceTextureNote}`);
+  writeWrapped('Color / Browning', `${d.browningIndexScore}/100 - ${d.browningIndexNote}`);
+  writeWrapped('Moisture / Firmness', `${d.moistureLevelScore}/100 - ${d.moistureLevelNote}`);
+  writeWrapped('Observable Spoilage Indicators', (d.spoilageFlags || []).join(', ') || 'No visible severe defects reported.');
+  writeWrapped('Visual Screening Summary', d.microbialSummary);
+  writeWrapped('Storage Guidance', d.storageRecommendation);
+  writeWrapped(
+    'Scientific Limitation & Disclaimer',
+    d.visualDisclaimer ||
+      'Visual AI screening inspects external appearance only. Invisible bacteria (Salmonella, Listeria), chemical residues, and toxins require laboratory testing.'
+  );
+
+  const slug = safeAscii(d.itemName).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32) || 'scan';
+  doc.save(`food-inspection-${slug}-${dateStr}.pdf`);
+}

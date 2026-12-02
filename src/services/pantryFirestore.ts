@@ -12,7 +12,7 @@ import {
   where,
   type Unsubscribe,
 } from 'firebase/firestore';
-import type { User } from 'firebase/auth';
+import { updateProfile, type User } from 'firebase/auth';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import type {
   ChatMessageRecord,
@@ -78,6 +78,34 @@ export async function ensureUserProfile(user: User): Promise<void> {
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function updateUserDisplayName(user: User, displayName: string): Promise<string> {
+  const cleanName = clampStr(displayName.trim(), 120);
+  if (!cleanName) {
+    throw new Error('Display name cannot be empty.');
+  }
+  await updateProfile(user, { displayName: cleanName });
+  const path = `users/${user.uid}`;
+  const ref = doc(db, 'users', user.uid);
+  try {
+    const snap = await getDoc(ref);
+    const basePayload = {
+      uid: user.uid,
+      displayName: cleanName,
+      email: clampStr(user.email || 'user@foodquality.app', 200),
+      ...(user.photoURL ? { photoURL: clampStr(user.photoURL, 500) } : {}),
+      updatedAt: serverTimestamp(),
+    };
+    if (!snap.exists()) {
+      await setDoc(ref, { ...basePayload, createdAt: serverTimestamp() });
+    } else {
+      await updateDoc(ref, basePayload);
+    }
+    return cleanName;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
 
@@ -598,6 +626,16 @@ export async function saveScanHistoryToFirestore(
     await setDoc(doc(db, 'users', uid, 'scanHistory', safeId), payload);
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function deleteScanHistoryFromFirestore(uid: string, entryId: string): Promise<void> {
+  const safeId = sanitizeId(entryId);
+  const path = `users/${uid}/scanHistory/${safeId}`;
+  try {
+    await deleteDoc(doc(db, 'users', uid, 'scanHistory', safeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 

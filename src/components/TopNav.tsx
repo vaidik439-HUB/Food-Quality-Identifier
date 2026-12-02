@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Archive,
+  BarChart3,
   Bell,
   BookOpen,
   Calendar,
+  FlaskConical,
   Globe,
   History,
   LayoutDashboard,
@@ -11,7 +13,10 @@ import {
   LogIn,
   LogOut,
   Menu,
+  MessageSquare,
+  Microscope,
   Moon,
+  ScanLine,
   Settings,
   ShieldAlert,
   ShieldCheck,
@@ -35,7 +40,6 @@ import { APP20_STRINGS } from '../i18n/app20Strings';
 import type { AppPage } from '../types/bioveritas';
 import type { LocalGuestProfile } from '../utils/localAuth';
 import { EASE_OUT_EXPO } from '../utils/motionPresets';
-import { TextRoll } from './MotionPrimitives';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface TopNavProps {
@@ -126,11 +130,10 @@ export const TopNav: React.FC<TopNavProps> = ({
   }> = [
     { page: 'landing', label: routes.home },
     { page: 'scanner', label: routes.scanner, activeMatch: ['scanner', 'results'] },
+    { page: 'ingredients', label: routes.ingredients },
+    { page: 'research', label: routes.research },
     { page: 'dashboard', label: routes.dashboard },
-    { page: 'inventory', label: routes.inventory },
-    { page: 'calendar', label: routes.calendar },
-    { page: 'storage-guide', label: routes.storageGuide },
-    ...(isAdmin ? [{ page: 'admin' as AppPage, label: routes.admin }] : []),
+    { page: 'inventory', label: routes.inventory, activeMatch: ['inventory', 'calendar'] },
   ];
 
   const handlePageSelect = (page: AppPage) => {
@@ -141,27 +144,25 @@ export const TopNav: React.FC<TopNavProps> = ({
 
   return (
     <header className="sticky top-0 z-40 bv-sticky-header">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
-        {/* Left: Clean Brand Mark + Wordmark */}
-        <motion.button
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4 lg:gap-8">
+        {/* Zone 1: Single-line Brand wordmark */}
+        <button
           type="button"
-          whileHover={{ scale: 1.015 }}
-          whileTap={{ scale: 0.985 }}
           onClick={() => handlePageSelect('landing')}
-          className="inline-flex items-center gap-2 sm:gap-2.5 text-sm sm:text-base xl:text-lg font-extrabold tracking-tight text-[#1F2937] dark:text-white min-w-0 shrink cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#087F5B]"
+          className="inline-flex items-center gap-2 text-sm sm:text-base font-bold tracking-tight text-[#0F172A] dark:text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#087F5B]"
         >
           <span
-            className="w-8 h-8 rounded-xl bg-[#087F5B] flex items-center justify-center text-white shadow-sm shrink-0"
+            className="w-7 h-7 rounded-lg bg-[#087F5B] flex items-center justify-center text-white shrink-0"
             aria-hidden="true"
           >
-            <Leaf className="w-4 h-4 text-[#BEF264]" />
+            <Leaf className="w-3.5 h-3.5 text-[#BEF264]" />
           </span>
-          <span className="truncate">{t.appName}</span>
-        </motion.button>
+          <span className="whitespace-nowrap">{t.appName}</span>
+        </button>
 
-        {/* Center: Primary Workspace & App Pages */}
+        {/* Zone 2: Clean typographic navigation links */}
         <nav
-          className="hidden lg:flex items-center gap-0.5 xl:gap-1"
+          className="hidden lg:flex items-center gap-5 xl:gap-6"
           aria-label="Primary Navigation"
         >
           {primaryPageLinks.map((item) => {
@@ -174,16 +175,16 @@ export const TopNav: React.FC<TopNavProps> = ({
                 type="button"
                 onClick={() => handlePageSelect(item.page)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`group relative px-2 xl:px-2.5 py-1.5 rounded-lg text-xs xl:text-[13px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`group relative py-1.5 text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   isActive
-                    ? 'text-[#087F5B] dark:text-emerald-300 bg-[#087F5B]/8 dark:bg-emerald-500/12'
-                    : 'text-[#4B5563] dark:text-slate-300 hover:text-[#087F5B] dark:hover:text-white hover:bg-[#087F5B]/5 dark:hover:bg-white/5'
+                    ? 'text-[#087F5B] dark:text-emerald-400 font-semibold'
+                    : 'text-[#475569] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
-                <TextRoll>{item.label}</TextRoll>
+                <span>{item.label}</span>
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-x-2.5 bottom-0.5 h-[2px] rounded-full bg-[#087F5B] dark:bg-[#22C55E] transition-transform duration-200 origin-left ${
+                  className={`pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-[#087F5B] dark:bg-emerald-400 transition-transform duration-150 origin-left ${
                     isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
                   }`}
                 />
@@ -192,53 +193,51 @@ export const TopNav: React.FC<TopNavProps> = ({
           })}
         </nav>
 
-        {/* Right: Notifications, Settings, Install, Language, Theme, Account & Mobile Menu */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        {/* Zone 3: Notifications, Language, Theme, Account & Mobile Menu */}
+        <div className="flex items-center gap-1.5 shrink-0">
           <div className="hidden xl:block">
             <PWAInstallButton language={language} compact />
           </div>
 
-          {/* Notifications Bell */}
           <button
             type="button"
             onClick={() => handlePageSelect('notifications')}
             aria-label={`${routes.notifications} (${unreadNotificationCount})`}
             title={routes.notifications}
-            className={`relative min-h-[40px] min-w-[40px] px-2 py-2 rounded-xl border inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B] ${
+            className={`relative min-h-[38px] min-w-[38px] px-2 rounded-lg border inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B] ${
               currentPage === 'notifications'
                 ? 'bg-[#087F5B] text-white border-[#087F5B]'
-                : 'bg-white dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 text-[#1F2937] dark:text-slate-100'
+                : 'bg-white dark:bg-[#0F172A] hover:bg-slate-50 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-800 text-[#0F172A] dark:text-slate-100'
             }`}
           >
             <Bell className="w-4 h-4" />
             {unreadNotificationCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#BA1A1A] text-white font-mono text-[10px] font-bold inline-flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-md bg-[#DC2626] text-white font-mono text-[10px] font-bold tabular-nums inline-flex items-center justify-center">
                 {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
               </span>
             )}
           </button>
 
-          {/* Compact Language Dropdown */}
           <div className="relative hidden sm:block" ref={langMenuRef}>
             <button
               type="button"
               onClick={() => setLangMenuOpen((v) => !v)}
               aria-expanded={langMenuOpen}
               aria-label={t.languageLabel}
-              className="min-h-[42px] px-2.5 py-2 rounded-xl bg-white dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#1F2937] dark:text-slate-100 inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
+              className="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0F172A] hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs font-medium text-[#0F172A] dark:text-slate-100 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
             >
-              <Globe className="w-3.5 h-3.5 text-[#087F5B] dark:text-[#22C55E]" />
+              <Globe className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400" />
               <span className="hidden md:inline">{currentLangMeta.nativeLabel}</span>
             </button>
 
             <AnimatePresence>
               {langMenuOpen && (
                 <motion.div
-                  initial={{ opacity: 0, y: -6, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -6, scale: 0.96 }}
-                  transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
-                  className="absolute right-0 top-12 w-44 rounded-2xl bg-white dark:bg-[#101828] border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 z-50 origin-top-right"
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
+                  className="absolute right-0 top-11 w-44 rounded-xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-lg p-1 z-50"
                 >
                   {LANGUAGE_OPTIONS.map((opt) => (
                     <button
@@ -248,10 +247,10 @@ export const TopNav: React.FC<TopNavProps> = ({
                         onChangeLanguage(opt.code);
                         setLangMenuOpen(false);
                       }}
-                      className={`w-full min-h-[40px] px-3 py-2 rounded-xl text-left text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B] ${
+                      className={`w-full min-h-[36px] px-3 py-1.5 rounded-lg text-left text-xs font-medium transition-colors cursor-pointer ${
                         language === opt.code
                           ? 'bg-[#087F5B] text-white'
-                          : 'text-[#1F2937] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          : 'text-[#0F172A] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                       }`}
                     >
                       {opt.nativeLabel}
@@ -262,44 +261,21 @@ export const TopNav: React.FC<TopNavProps> = ({
             </AnimatePresence>
           </div>
 
-          {/* Dark / Light Mode Toggle */}
-          <motion.button
+          <button
             type="button"
-            whileTap={{ scale: 0.94 }}
             onClick={onToggleTheme}
             aria-pressed={theme === 'dark'}
             aria-label={theme === 'dark' ? themeStr.switchToLight : themeStr.switchToDark}
             title={theme === 'dark' ? themeStr.switchToLight : themeStr.switchToDark}
-            className="min-h-[40px] min-w-[40px] px-2 py-2 rounded-xl bg-white dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[#1F2937] dark:text-slate-100 inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
+            className="min-h-[38px] min-w-[38px] px-2 rounded-lg bg-white dark:bg-[#0F172A] hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-[#0F172A] dark:text-slate-100 inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
           >
-            <AnimatePresence mode="wait" initial={false}>
-              {theme === 'dark' ? (
-                <motion.span
-                  key="sun"
-                  initial={{ rotate: -45, scale: 0.7, opacity: 0 }}
-                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
-                  exit={{ rotate: 45, scale: 0.7, opacity: 0 }}
-                  transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
-                  className="inline-flex"
-                >
-                  <Sun className="w-4 h-4 text-[#BEF264]" />
-                </motion.span>
-              ) : (
-                <motion.span
-                  key="moon"
-                  initial={{ rotate: 45, scale: 0.7, opacity: 0 }}
-                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
-                  exit={{ rotate: -45, scale: 0.7, opacity: 0 }}
-                  transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
-                  className="inline-flex"
-                >
-                  <Moon className="w-4 h-4 text-[#087F5B]" />
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </motion.button>
+            {theme === 'dark' ? (
+              <Sun className="w-4 h-4 text-[#BEF264]" />
+            ) : (
+              <Moon className="w-4 h-4 text-[#087F5B]" />
+            )}
+          </button>
 
-          {/* Account Menu */}
           <div className="relative" ref={authMenuRef}>
             {!authReady ? (
               <span className="text-xs text-slate-600 dark:text-slate-400 px-2 whitespace-nowrap">
@@ -307,35 +283,34 @@ export const TopNav: React.FC<TopNavProps> = ({
               </span>
             ) : isSignedIn ? (
               <>
-                <motion.button
+                <button
                   type="button"
-                  whileTap={{ scale: 0.97 }}
                   onClick={() => setAuthMenuOpen((v) => !v)}
                   aria-expanded={authMenuOpen}
-                  className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3 py-2 rounded-xl bg-white dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[#1F2937] dark:text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-white dark:bg-[#0F172A] hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-[#0F172A] dark:text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
                 >
                   {isUnverifiedEmailUser ? (
-                    <ShieldAlert className="w-3.5 h-3.5 text-[#EA7317] shrink-0" />
+                    <ShieldAlert className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
                   ) : (
-                    <UserCheck className="w-3.5 h-3.5 text-[#087F5B] dark:text-[#22C55E] shrink-0" />
+                    <UserCheck className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400 shrink-0" />
                   )}
                   <span className="max-w-[76px] truncate hidden sm:inline">{firstName}</span>
-                </motion.button>
+                </button>
 
                 <AnimatePresence>
                   {authMenuOpen && (
                     <motion.div
-                      initial={{ opacity: 0, y: -6, scale: 0.96 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -6, scale: 0.96 }}
-                      transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
-                      className="absolute right-0 top-12 w-60 rounded-2xl bg-white dark:bg-[#101828] border border-slate-200 dark:border-slate-700 shadow-xl p-2 space-y-1 z-50 origin-top-right"
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
+                      className="absolute right-0 top-11 w-60 rounded-xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-lg p-1.5 space-y-0.5 z-50"
                     >
                       {isUnverifiedEmailUser && (
                         <button
                           type="button"
                           onClick={() => handlePageSelect('verify-email')}
-                          className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-[#9A4600] dark:text-amber-200 text-xs font-semibold flex items-center gap-2 text-left cursor-pointer"
+                          className="w-full min-h-[36px] px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 text-xs font-semibold flex items-center gap-2 text-left cursor-pointer"
                         >
                           <ShieldAlert className="w-4 h-4 shrink-0" />
                           <span>{routes.verifyEmail}</span>
@@ -344,23 +319,55 @@ export const TopNav: React.FC<TopNavProps> = ({
                       <button
                         type="button"
                         onClick={() => handlePageSelect('dashboard')}
-                        className="w-full min-h-[40px] px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-[#1F2937] dark:text-slate-100 text-xs font-semibold flex items-center gap-2 text-left cursor-pointer"
+                        className="w-full min-h-[36px] px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-[#0F172A] dark:text-slate-100 text-xs font-medium flex items-center gap-2 text-left cursor-pointer"
                       >
-                        <LayoutDashboard className="w-4 h-4 text-[#087F5B] shrink-0" />
+                        <LayoutDashboard className="w-4 h-4 text-[#087F5B] dark:text-emerald-400 shrink-0" />
                         <span>{routes.dashboard}</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => handlePageSelect('history')}
-                        className="w-full min-h-[40px] px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-[#1F2937] dark:text-slate-100 text-xs font-semibold flex items-center gap-2 text-left cursor-pointer"
+                        onClick={() => handlePageSelect('calendar')}
+                        className="w-full min-h-[36px] px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-[#0F172A] dark:text-slate-100 text-xs font-medium flex items-center gap-2 text-left cursor-pointer"
                       >
-                        <History className="w-4 h-4 text-[#2563EB] shrink-0" />
+                        <Calendar className="w-4 h-4 text-[#2563EB] dark:text-sky-400 shrink-0" />
+                        <span>{routes.calendar}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handlePageSelect('insights')}
+                        className="w-full min-h-[36px] px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-[#0F172A] dark:text-slate-100 text-xs font-medium flex items-center gap-2 text-left cursor-pointer"
+                      >
+                        <BarChart3 className="w-4 h-4 text-[#087F5B] dark:text-emerald-400 shrink-0" />
+                        <span>{routes.insights}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handlePageSelect('assistant')}
+                        className="w-full min-h-[36px] px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-[#0F172A] dark:text-slate-100 text-xs font-medium flex items-center gap-2 text-left cursor-pointer"
+                      >
+                        <MessageSquare className="w-4 h-4 text-[#2563EB] dark:text-sky-400 shrink-0" />
+                        <span>{routes.assistant}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handlePageSelect('history')}
+                        className="w-full min-h-[36px] px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-[#0F172A] dark:text-slate-100 text-xs font-medium flex items-center gap-2 text-left cursor-pointer"
+                      >
+                        <History className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
                         <span>{routes.history}</span>
                       </button>
                       <button
                         type="button"
+                        onClick={() => handlePageSelect('storage-guide')}
+                        className="w-full min-h-[36px] px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-[#0F172A] dark:text-slate-100 text-xs font-medium flex items-center gap-2 text-left cursor-pointer"
+                      >
+                        <BookOpen className="w-4 h-4 text-[#087F5B] dark:text-emerald-400 shrink-0" />
+                        <span>{routes.storageGuide}</span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => handlePageSelect('settings')}
-                        className="w-full min-h-[40px] px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-[#1F2937] dark:text-slate-100 text-xs font-semibold flex items-center gap-2 text-left cursor-pointer"
+                        className="w-full min-h-[36px] px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-[#0F172A] dark:text-slate-100 text-xs font-medium flex items-center gap-2 text-left cursor-pointer"
                       >
                         <Settings className="w-4 h-4 text-slate-500 shrink-0" />
                         <span>{routes.settings}</span>
@@ -369,20 +376,20 @@ export const TopNav: React.FC<TopNavProps> = ({
                         <button
                           type="button"
                           onClick={() => handlePageSelect('admin')}
-                          className="w-full min-h-[40px] px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-[#1F2937] dark:text-slate-100 text-xs font-semibold flex items-center gap-2 text-left cursor-pointer"
+                          className="w-full min-h-[36px] px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-[#0F172A] dark:text-slate-100 text-xs font-semibold flex items-center gap-2 text-left cursor-pointer"
                         >
                           <ShieldCheck className="w-4 h-4 text-[#087F5B] shrink-0" />
                           <span>{routes.admin}</span>
                         </button>
                       )}
-                      <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                      <div className="my-1 border-t border-slate-200 dark:border-slate-800" />
                       <button
                         type="button"
                         onClick={() => {
                           setAuthMenuOpen(false);
                           onSignOut();
                         }}
-                        className="w-full min-h-[40px] px-3 py-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-[#BA1A1A] dark:text-rose-300 text-xs font-semibold flex items-center gap-2 text-left cursor-pointer"
+                        className="w-full min-h-[36px] px-3 py-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 text-[#DC2626] dark:text-rose-300 text-xs font-semibold flex items-center gap-2 text-left cursor-pointer"
                       >
                         <LogOut className="w-4 h-4 shrink-0" />
                         <span>{user ? t.auth.signOutTitle : guestStrings.guestSignOut}</span>
@@ -393,25 +400,24 @@ export const TopNav: React.FC<TopNavProps> = ({
               </>
             ) : (
               <>
-                <motion.button
+                <button
                   type="button"
-                  whileTap={{ scale: 0.97 }}
                   onClick={() => setAuthMenuOpen((v) => !v)}
                   aria-expanded={authMenuOpen}
-                  className="bv-btn-sheen inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 sm:px-3.5 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
                 >
                   <LogIn className="w-3.5 h-3.5" />
                   <span>{t.auth.signIn}</span>
-                </motion.button>
+                </button>
 
                 <AnimatePresence>
                   {authMenuOpen && (
                     <motion.div
-                      initial={{ opacity: 0, y: -6, scale: 0.96 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -6, scale: 0.96 }}
-                      transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
-                      className="absolute right-0 top-12 w-64 rounded-2xl bg-white dark:bg-[#101828] border border-slate-200 dark:border-slate-700 shadow-xl p-2 space-y-1.5 z-50 origin-top-right"
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
+                      className="absolute right-0 top-11 w-64 rounded-xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-lg p-2 space-y-1 z-50"
                     >
                       <button
                         type="button"
@@ -419,7 +425,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                           setAuthMenuOpen(false);
                           onSignIn();
                         }}
-                        className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer text-left"
+                        className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer text-left"
                       >
                         <LogIn className="w-4 h-4 shrink-0" />
                         <span>{adminStr.signInCta}</span>
@@ -427,7 +433,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                       <button
                         type="button"
                         onClick={() => handlePageSelect('login')}
-                        className="w-full min-h-[40px] px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-[#1F2937] dark:text-slate-100 text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer text-left"
+                        className="w-full min-h-[38px] px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-[#0F172A] dark:text-slate-100 text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer text-left"
                       >
                         <LogIn className="w-4 h-4 text-[#087F5B] shrink-0" />
                         <span>{routes.login}</span>
@@ -435,7 +441,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                       <button
                         type="button"
                         onClick={() => handlePageSelect('register')}
-                        className="w-full min-h-[40px] px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-[#1F2937] dark:text-slate-100 text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer text-left"
+                        className="w-full min-h-[38px] px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-[#0F172A] dark:text-slate-100 text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer text-left"
                       >
                         <UserPlus className="w-4 h-4 text-[#2563EB] shrink-0" />
                         <span>{routes.register}</span>
@@ -447,7 +453,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                             setAuthMenuOpen(false);
                             onGuestSignIn();
                           }}
-                          className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[#1F2937] dark:text-slate-100 text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer text-left"
+                          className="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[#0F172A] dark:text-slate-100 text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer text-left"
                         >
                           <Sparkles className="w-4 h-4 text-[#087F5B] dark:text-[#BEF264] shrink-0" />
                           <span>{guestStrings.continueAsGuest}</span>
@@ -460,121 +466,78 @@ export const TopNav: React.FC<TopNavProps> = ({
             )}
           </div>
 
-          {/* Mobile Menu Toggle */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-expanded={mobileMenuOpen}
             aria-label={landingNav.menuLabel}
-            className="lg:hidden min-h-[40px] min-w-[40px] rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[#1F2937] dark:text-slate-100 inline-flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
+            className="lg:hidden min-h-[38px] min-w-[38px] rounded-lg bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 text-[#0F172A] dark:text-slate-100 inline-flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
         </div>
       </div>
 
-      {/* Scroll Progress Hairline */}
       <motion.div
         aria-hidden="true"
         style={{ scaleX: smoothProgress }}
-        className="h-[2px] w-full origin-left bg-gradient-to-r from-[#087F5B] via-[#22C55E] to-[#BEF264]"
+        className="h-[2px] w-full origin-left bg-[#087F5B] dark:bg-emerald-400"
       />
 
-      {/* Responsive Mobile Navigation Drawer */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -8 }}
+            initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-            className="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#101828] px-4 py-4 space-y-3 shadow-lg max-h-[80vh] overflow-y-auto"
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+            className="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#07090E] px-4 py-4 space-y-3 shadow-lg max-h-[80vh] overflow-y-auto"
           >
             <nav className="grid grid-cols-2 gap-2" aria-label="Mobile App Navigation">
-              <button
-                type="button"
-                onClick={() => handlePageSelect('landing')}
-                className="min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-left text-xs font-semibold text-[#1F2937] dark:text-slate-100 flex items-center gap-2 cursor-pointer"
-              >
-                <Leaf className="w-4 h-4 text-[#087F5B]" />
-                <span>{routes.home}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handlePageSelect('dashboard')}
-                className="min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-left text-xs font-semibold text-[#1F2937] dark:text-slate-100 flex items-center gap-2 cursor-pointer"
-              >
-                <LayoutDashboard className="w-4 h-4 text-[#087F5B]" />
-                <span>{routes.dashboard}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handlePageSelect('inventory')}
-                className="min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-left text-xs font-semibold text-[#1F2937] dark:text-slate-100 flex items-center gap-2 cursor-pointer"
-              >
-                <Archive className="w-4 h-4 text-[#087F5B]" />
-                <span>{routes.inventory}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handlePageSelect('calendar')}
-                className="min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-left text-xs font-semibold text-[#1F2937] dark:text-slate-100 flex items-center gap-2 cursor-pointer"
-              >
-                <Calendar className="w-4 h-4 text-[#2563EB]" />
-                <span>{routes.calendar}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handlePageSelect('notifications')}
-                className="min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-left text-xs font-semibold text-[#1F2937] dark:text-slate-100 flex items-center gap-2 cursor-pointer"
-              >
-                <Bell className="w-4 h-4 text-[#EA7317]" />
-                <span>{routes.notifications}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handlePageSelect('history')}
-                className="min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-left text-xs font-semibold text-[#1F2937] dark:text-slate-100 flex items-center gap-2 cursor-pointer"
-              >
-                <History className="w-4 h-4 text-[#2563EB]" />
-                <span>{routes.history}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handlePageSelect('storage-guide')}
-                className="min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-left text-xs font-semibold text-[#1F2937] dark:text-slate-100 flex items-center gap-2 cursor-pointer"
-              >
-                <BookOpen className="w-4 h-4 text-[#087F5B]" />
-                <span>{routes.storageGuide}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handlePageSelect('settings')}
-                className="min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-left text-xs font-semibold text-[#1F2937] dark:text-slate-100 flex items-center gap-2 cursor-pointer"
-              >
-                <Settings className="w-4 h-4 text-slate-500" />
-                <span>{routes.settings}</span>
-              </button>
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => handlePageSelect('admin')}
-                  className="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-left text-xs font-semibold text-[#066346] dark:text-emerald-300 flex items-center gap-2 col-span-2 cursor-pointer"
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>{routes.admin}</span>
-                </button>
-              )}
+              {[
+                { page: 'landing' as AppPage, label: routes.home, icon: Leaf },
+                { page: 'scanner' as AppPage, label: routes.scanner, icon: ScanLine },
+                { page: 'ingredients' as AppPage, label: routes.ingredients, icon: FlaskConical },
+                { page: 'research' as AppPage, label: routes.research, icon: Microscope },
+                { page: 'dashboard' as AppPage, label: routes.dashboard, icon: LayoutDashboard },
+                { page: 'inventory' as AppPage, label: routes.inventory, icon: Archive },
+                { page: 'calendar' as AppPage, label: routes.calendar, icon: Calendar },
+                { page: 'insights' as AppPage, label: routes.insights, icon: BarChart3 },
+                { page: 'assistant' as AppPage, label: routes.assistant, icon: MessageSquare },
+                { page: 'notifications' as AppPage, label: routes.notifications, icon: Bell },
+                { page: 'history' as AppPage, label: routes.history, icon: History },
+                { page: 'storage-guide' as AppPage, label: routes.storageGuide, icon: BookOpen },
+                { page: 'settings' as AppPage, label: routes.settings, icon: Settings },
+                ...(isAdmin ? [{ page: 'admin' as AppPage, label: routes.admin, icon: ShieldCheck }] : []),
+              ].map((item) => {
+                const Icon = item.icon;
+                const active = currentPage === item.page;
+                return (
+                  <button
+                    key={item.page}
+                    type="button"
+                    onClick={() => handlePageSelect(item.page)}
+                    className={`min-h-[42px] px-3 py-2 rounded-lg border text-left text-xs font-medium flex items-center gap-2 cursor-pointer ${
+                      active
+                        ? 'bg-[#087F5B]/10 dark:bg-emerald-500/15 border-[#087F5B] dark:border-emerald-400/50 text-[#066346] dark:text-emerald-300 font-semibold'
+                        : 'bg-slate-50 dark:bg-[#0F172A] border-slate-200 dark:border-slate-800 text-[#0F172A] dark:text-slate-100'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 text-[#087F5B] dark:text-emerald-400 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
             </nav>
 
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
+            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   onNavigateSection('how-it-works');
                 }}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                className="min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
               >
                 {landingNav.howItWorks}
               </button>
@@ -582,26 +545,16 @@ export const TopNav: React.FC<TopNavProps> = ({
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  onNavigateSection('features');
-                }}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
-              >
-                {landingNav.features}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
                   onNavigateSection('contact');
                 }}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                className="min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
               >
                 {landingNav.contact}
               </button>
               <PWAInstallButton language={language} compact />
             </div>
 
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
+            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2">
               {LANGUAGE_OPTIONS.map((opt) => (
                 <button
                   key={opt.code}
@@ -610,10 +563,10 @@ export const TopNav: React.FC<TopNavProps> = ({
                     onChangeLanguage(opt.code);
                     setMobileMenuOpen(false);
                   }}
-                  className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                  className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
                     language === opt.code
                       ? 'bg-[#087F5B] text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-[#1F2937] dark:text-slate-200'
+                      : 'bg-slate-100 dark:bg-slate-800 text-[#0F172A] dark:text-slate-200'
                   }`}
                 >
                   {opt.nativeLabel}

@@ -51,7 +51,7 @@ export interface IngredientAnalysisResult {
 export const INGREDIENT_EDUCATIONAL_NOTICE =
   'Chemical or INS/E-number names (such as INS 300 for Vitamin C or INS 322 for lecithin) do not indicate danger by themselves. Safety depends on dose, Acceptable Daily Intake (ADI), and overall diet rather than presence alone. Educational reference only — not medical advice.';
 
-const KNOWLEDGE_ENTRIES: IngredientKnowledgeEntry[] = [
+export const KNOWLEDGE_ENTRIES: IngredientKnowledgeEntry[] = [
   {
     id: 'citric-acid',
     canonicalName: 'Citric Acid',
@@ -540,6 +540,8 @@ const KNOWLEDGE_ENTRIES: IngredientKnowledgeEntry[] = [
     aliases: ['milk solids', 'skimmed milk powder', 'milk powder', 'whey', 'whey powder', 'butterfat', 'milk fat'],
   },
 ];
+
+export const INGREDIENT_CATALOG: IngredientKnowledgeEntry[] = KNOWLEDGE_ENTRIES;
 
 function splitRawIngredientTokens(ingredientsText: string, additives: string[]): string[] {
   const tokens: string[] = [];

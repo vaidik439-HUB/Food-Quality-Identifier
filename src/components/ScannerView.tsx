@@ -30,6 +30,8 @@ import {
   Barcode,
   ScanLine,
   HelpCircle,
+  Download,
+  Microscope,
 } from 'lucide-react';
 import { EASE_OUT_EXPO, SPRING_SNAPPY } from '../utils/motionPresets';
 import type {
@@ -57,9 +59,9 @@ import { FreshnessRing } from './FreshnessRing';
 import { SegmentedMeter } from './SegmentedMeter';
 import { ProduceImage } from './ProduceImage';
 import { SignInGateCard } from './SignInGateCard';
-import { MagneticTiltCard } from './MagneticTiltCard';
 import { ImageCropModal } from './ImageCropModal';
 import { BarcodeScannerPanel } from './BarcodeScannerPanel';
+import { exportSingleDiagnosticPdf } from '../utils/pdfReport';
 import {
   canvasToFastScanPayloads,
   computeSha256Hex,
@@ -119,6 +121,18 @@ const STORAGE_OPTIONS: StorageCondition[] = [
   'Countertop (21°C)',
 ];
 
+const FOOD_CATEGORY_OPTIONS = [
+  'Auto-Detect',
+  'Fruits',
+  'Vegetables',
+  'Grains & Pulses',
+  'Dairy',
+  'Meat & Poultry',
+  'Fish & Seafood',
+  'Packaged Foods',
+  'Cooked Leftovers',
+] as const;
+
 export const ScannerView: React.FC<ScannerViewProps> = ({
   samples,
   activeItem,
@@ -160,6 +174,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   const [storageCondition, setStorageCondition] = useState<StorageCondition>(
     activeItem.storageCondition
   );
+  const [selectedCategory, setSelectedCategory] = useState<string>('Auto-Detect');
   const enginePreference: EnginePreference = 'auto';
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -363,6 +378,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
             mimeType,
             storageCondition,
             itemHint,
+            categoryHint: selectedCategory !== 'Auto-Detect' ? selectedCategory : undefined,
             language,
           }),
         });
@@ -750,26 +766,46 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
             <span>{upg.engine.badgeGemini}</span>
           </div>
 
-          <div className="flex items-center gap-2">
-            <label htmlFor="storage-condition" className="text-xs font-medium text-slate-600 dark:text-slate-300">
-              {t.scanner.storageLabel}
-            </label>
-            <select
-              id="storage-condition"
-              disabled={isRecalibrating}
-              value={storageCondition}
-              onChange={(e) => handleStorageChange(e.target.value as StorageCondition)}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B] disabled:opacity-60"
-            >
-              {STORAGE_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {translateStorageLabel(opt, language)}
-                </option>
-              ))}
-            </select>
-            {isRecalibrating && (
-              <Loader2 className="w-4 h-4 text-[#087F5B] dark:text-emerald-400 animate-spin" aria-label={t.scanner.updating} />
-            )}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              <label htmlFor="food-category-hint" className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                Category
+              </label>
+              <select
+                id="food-category-hint"
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#0F172A] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
+              >
+                {FOOD_CATEGORY_OPTIONS.map((catOpt) => (
+                  <option key={catOpt} value={catOpt}>
+                    {catOpt}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label htmlFor="storage-condition" className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                {t.scanner.storageLabel}
+              </label>
+              <select
+                id="storage-condition"
+                disabled={isRecalibrating}
+                value={storageCondition}
+                onChange={(e) => handleStorageChange(e.target.value as StorageCondition)}
+                className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#0F172A] dark:text-slate-100 focus:outline-none focus:border-[#087F5B] disabled:opacity-60"
+              >
+                {STORAGE_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {translateStorageLabel(opt, language)}
+                  </option>
+                ))}
+              </select>
+              {isRecalibrating && (
+                <Loader2 className="w-4 h-4 text-[#087F5B] dark:text-emerald-400 animate-spin" aria-label={t.scanner.updating} />
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -904,7 +940,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               )}
 
               <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 z-10">
-                <div className="bv-glass-panel bv-float-slow rounded-full px-3 py-1.5 flex items-center gap-2 text-xs font-medium text-[#1E293B] dark:text-slate-100">
+                <div className="bv-glass-panel rounded-lg px-3 py-1.5 flex items-center gap-2 text-xs font-medium text-[#0F172A] dark:text-slate-100">
                   <span className="font-mono font-semibold text-[#066346] dark:text-emerald-300 tabular-nums">
                     {isCameraActive
                       ? t.scanner.liveFeed
@@ -923,10 +959,10 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                     type="button"
                     onClick={() => setSpectralMode((v) => !v)}
                     aria-pressed={spectralMode}
-                    className={`min-h-[36px] px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                       spectralMode
                         ? 'bg-[#2563EB] text-white'
-                        : 'bg-white/90 dark:bg-slate-900/90 text-[#1E293B] dark:text-slate-100 dark:border dark:border-white/15 hover:bg-white dark:hover:bg-slate-800'
+                        : 'bg-white/95 dark:bg-[#0F172A]/95 text-[#0F172A] dark:text-slate-100 border border-slate-200 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800'
                     }`}
                   >
                     <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -937,10 +973,10 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                     onClick={() => setShowGrid((v) => !v)}
                     aria-pressed={showGrid}
                     aria-label={t.scanner.toggleGrid}
-                    className={`min-h-[36px] min-w-[36px] px-2.5 rounded-full text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
+                    className={`min-h-[36px] min-w-[36px] px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
                       showGrid
-                        ? 'bg-[#1E293B]/85 dark:bg-emerald-500/20 dark:border dark:border-emerald-400/40 text-white dark:text-emerald-200'
-                        : 'bg-white/90 dark:bg-slate-900/90 text-[#1E293B] dark:text-slate-100 dark:border dark:border-white/15 hover:bg-white dark:hover:bg-slate-800'
+                        ? 'bg-[#0F172A]/90 dark:bg-emerald-500/20 border border-slate-700 dark:border-emerald-400/40 text-white dark:text-emerald-200'
+                        : 'bg-white/95 dark:bg-[#0F172A]/95 text-[#0F172A] dark:text-slate-100 border border-slate-200 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800'
                     }`}
                   >
                     <Grid3X3 className="w-3.5 h-3.5" />
@@ -951,16 +987,16 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               <AnimatePresence>
                 {showGrid && (
                   <motion.div
-                    initial={{ opacity: 0, scale: 0.96 }}
+                    initial={{ opacity: 0, scale: 0.98 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.96 }}
-                    transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                    className="pointer-events-none absolute inset-5 sm:inset-8 rounded-[20px] bv-reticle-breathe"
+                    exit={{ opacity: 0, scale: 0.98 }}
+                    transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+                    className="pointer-events-none absolute inset-5 sm:inset-8"
                   >
-                    <div className="absolute top-0 left-0 w-7 h-7 border-t-[3px] border-l-[3px] border-[#087F5B] rounded-tl-2xl" />
-                    <div className="absolute top-0 right-0 w-7 h-7 border-t-[3px] border-r-[3px] border-[#087F5B] rounded-tr-2xl" />
-                    <div className="absolute bottom-0 left-0 w-7 h-7 border-b-[3px] border-l-[3px] border-[#087F5B] rounded-bl-2xl" />
-                    <div className="absolute bottom-0 right-0 w-7 h-7 border-b-[3px] border-r-[3px] border-[#087F5B] rounded-br-2xl" />
+                    <div className="absolute top-0 left-0 w-7 h-7 border-t-[3px] border-l-[3px] border-[#087F5B] rounded-tl-xl" />
+                    <div className="absolute top-0 right-0 w-7 h-7 border-t-[3px] border-r-[3px] border-[#087F5B] rounded-tr-xl" />
+                    <div className="absolute bottom-0 left-0 w-7 h-7 border-b-[3px] border-l-[3px] border-[#087F5B] rounded-bl-xl" />
+                    <div className="absolute bottom-0 right-0 w-7 h-7 border-b-[3px] border-r-[3px] border-[#087F5B] rounded-br-xl" />
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -1148,39 +1184,35 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                         ? t.scanner.verdictSoon
                         : t.scanner.verdictFresh;
                   return (
-                    <MagneticTiltCard
+                    <button
                       key={rawSample.id}
-                      glowTone={sample.diagnostic.freshnessScore < 50 ? 'rose' : 'emerald'}
+                      type="button"
+                      onClick={() => {
+                        stopCamera();
+                        setErrorMessage(null);
+                        setCacheHitNotice(false);
+                        onSelectSample(rawSample);
+                      }}
+                      className={`w-full group text-left rounded-xl p-2 border transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'bg-white dark:bg-[#0F172A] border-[#087F5B] dark:border-emerald-400 ring-1 ring-[#087F5B]/25 dark:ring-emerald-400/25'
+                          : 'bg-white dark:bg-[#0F172A] border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                      }`}
                     >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          stopCamera();
-                          setErrorMessage(null);
-                          setCacheHitNotice(false);
-                          onSelectSample(rawSample);
-                        }}
-                        className={`w-full group text-left rounded-xl p-2 border transition-all cursor-pointer ${
-                          isSelected
-                            ? 'bg-white dark:bg-slate-900/95 border-[#087F5B] dark:border-emerald-400 ring-2 ring-[#087F5B]/15 dark:ring-emerald-500/25'
-                            : 'bg-white dark:bg-slate-900/75 border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600'
-                        }`}
-                      >
-                        <div className="aspect-[4/3] rounded-lg overflow-hidden mb-2 bg-slate-100 dark:bg-slate-800">
-                          <ProduceImage
-                            src={sample.imageUrl}
-                            alt={sample.diagnostic.itemName}
-                            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
-                          />
-                        </div>
-                        <p className="text-xs font-semibold text-[#1E293B] dark:text-slate-100 truncate">
-                          {sample.diagnostic.itemName}
-                        </p>
-                        <p className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                          {sample.diagnostic.freshnessScore}% · {sampleVerdict}
-                        </p>
-                      </button>
-                    </MagneticTiltCard>
+                      <div className="aspect-[4/3] rounded-lg overflow-hidden mb-2 bg-slate-100 dark:bg-slate-800">
+                        <ProduceImage
+                          src={sample.imageUrl}
+                          alt={sample.diagnostic.itemName}
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+                        />
+                      </div>
+                      <p className="text-xs font-semibold text-[#0F172A] dark:text-slate-100 truncate">
+                        {sample.diagnostic.itemName}
+                      </p>
+                      <p className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                        {sample.diagnostic.freshnessScore}% · {sampleVerdict}
+                      </p>
+                    </button>
                   );
                 })}
               </div>
@@ -1258,12 +1290,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               </div>
             )}
 
-            <MagneticTiltCard
-              maxTilt={2}
-              glowTone={isInconclusive ? 'amber' : isSpoiled ? 'rose' : isWarning ? 'amber' : 'emerald'}
-              className="flex-1 flex flex-col"
-            >
-              <div className="bv-card rounded-2xl p-5 sm:p-6 flex-1 flex flex-col justify-between">
+            <div className="bv-card rounded-2xl p-5 sm:p-6 flex-1 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 mb-3">
                     <div className="flex items-center gap-2 truncate">
@@ -1451,8 +1478,8 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                     {(() => {
                       const visualReport = computeVisualScreeningIndicators(viewItem);
                       return (
-                        <details className="rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs group">
-                          <summary className="cursor-pointer font-semibold text-[#1E293B] dark:text-slate-200 flex items-center justify-between gap-2 list-none">
+                        <details className="rounded-xl bg-slate-50 dark:bg-[#07090E] border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs group">
+                          <summary className="cursor-pointer font-semibold text-[#0F172A] dark:text-slate-200 flex items-center justify-between gap-2 list-none">
                             <span>{visualReport.heading} · How indicators are calculated</span>
                             <span className="font-mono text-[10px] text-[#087F5B] dark:text-emerald-400">
                               View formulas
@@ -1462,10 +1489,10 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                             {visualReport.indicators.map((ind) => (
                               <div key={ind.id} className="space-y-0.5 text-[11px]">
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="font-semibold text-[#1E293B] dark:text-slate-200">
+                                  <span className="font-semibold text-[#0F172A] dark:text-slate-200">
                                     {ind.label}
                                   </span>
-                                  <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
+                                  <span className="font-mono font-bold tabular-nums text-slate-700 dark:text-slate-300">
                                     {ind.valueLabel}
                                   </span>
                                 </div>
@@ -1481,6 +1508,26 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                         </details>
                       );
                     })()}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
+                      <div className="rounded-xl bg-slate-50 dark:bg-[#07090E] border border-slate-200 dark:border-slate-800 p-3 space-y-1">
+                        <p className="font-mono font-semibold uppercase tracking-wider text-[#066346] dark:text-emerald-400">
+                          Observable Surface Cues
+                        </p>
+                        <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                          Pigment maturity, surface bruising, wilt hydration, visible fungal spores, and printed label OCR.
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-slate-50 dark:bg-[#07090E] border border-slate-200 dark:border-slate-800 p-3 space-y-1">
+                        <p className="font-mono font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-1">
+                          <Microscope className="w-3 h-3 shrink-0" />
+                          <span>Requires Lab Testing</span>
+                        </p>
+                        <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                          Bacteria (Salmonella/Listeria), pesticides, aflatoxins, heavy metals, and chemical adulterants cannot be measured by photo.
+                        </p>
+                      </div>
+                    </div>
 
                     <div className="flex flex-wrap items-center gap-2">
                       {isWarning && diag.spoilageFlags.length > 0 && (
@@ -1666,18 +1713,29 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
 
                   <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => void handleShareResult()}
-                        className="min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/85 hover:bg-slate-200/80 dark:hover:bg-slate-700/85 text-[#1E293B] dark:text-slate-100 font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                      >
-                        {shareCopied ? (
-                          <Check className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400" />
-                        ) : (
-                          <Share2 className="w-3.5 h-3.5 text-[#2563EB] dark:text-sky-400" />
-                        )}
-                        <span>{shareCopied ? extra.shareCopied : extra.shareBtn}</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void handleShareResult()}
+                          className="min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-[#0F172A] dark:text-slate-100 font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          {shareCopied ? (
+                            <Check className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400" />
+                          ) : (
+                            <Share2 className="w-3.5 h-3.5 text-[#2563EB] dark:text-sky-400" />
+                          )}
+                          <span>{shareCopied ? extra.shareCopied : extra.shareBtn}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => exportSingleDiagnosticPdf(viewItem)}
+                          className="min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-[#0F172A] dark:text-slate-100 font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400" />
+                          <span>Export PDF</span>
+                        </button>
+                      </div>
 
                       {feedbackSent ? (
                         <span className="text-[#066346] dark:text-emerald-400 font-semibold inline-flex items-center gap-1">
@@ -1723,11 +1781,11 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                           onChange={(e) => setFeedbackComment(e.target.value)}
                           placeholder={adminStr.feedbackCommentPlaceholder}
                           aria-label={adminStr.feedbackCommentPlaceholder}
-                          className="flex-1 min-h-[36px] px-3 py-1 rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-xs text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#087F5B]"
+                          className="flex-1 min-h-[36px] px-3 py-1 rounded-lg bg-slate-50 dark:bg-[#07090E] border border-slate-200 dark:border-slate-700 text-xs text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#087F5B]"
                         />
                         <button
                           type="submit"
-                          className="min-h-[36px] px-3.5 py-1 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold shrink-0 cursor-pointer"
+                          className="min-h-[36px] px-3.5 py-1 rounded-lg bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold shrink-0 cursor-pointer"
                         >
                           {adminStr.feedbackSendBtn}
                         </button>
@@ -1736,7 +1794,6 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                   </div>
                 </div>
               </div>
-            </MagneticTiltCard>
           </div>
         </motion.div>
         )}

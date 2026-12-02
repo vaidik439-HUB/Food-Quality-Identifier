@@ -1,22 +1,22 @@
 # Food Quality Identifier 2.0 (BioVeritas Food Intelligence)
 
-A zero-cost-first, multilingual SaaS web platform and installable Progressive Web App (PWA) for visual food screening, barcode & FSSAI lookup, smart pantry shelf-life tracking, timezone-aware expiry reminders, waste rescue, and small-business receiving quality control.
+A multi-page web application, installable Progressive Web App (PWA), and native Android/iOS companion platform for visual food quality screening, barcode & FSSAI preliminary format lookup, INS/E-number ingredient analysis, smart pantry shelf-life tracking, and timezone-aware expiry reminders.
 
-## Key Capabilities
-- **Dual-Mode Scanner (`/scanner`)**:
-  - **Photo AI Screening**: Crop/rotate/compress photos in-browser, inspect via Gemini Vision (`gemini-4-hydrogen` primary, `gemini-3.1-flash-lite` fallback), view freshness scores, defect indicators, expandable formula breakdowns, and strict visual microbiological safety disclaimers.
-  - **Barcode, FSSAI & Ingredient Intelligence**: Multi-symbology scanning (`@zxing/browser` + native `BarcodeDetector`) displaying detected symbology tags and blocking unsafe external QR links; GS1 prefix & Mod-10 check-digit verification; 14-digit Indian FSSAI FoSCoS format decoding; retrieval timestamps; explicit missing-data tags; non-alarmist **Ingredient & Additive Intelligence** with ADI/exposure notes and agency citations; and **Transparent Quality & Reliability Indicators** with `"How calculated"` formulas.
-- **Smart Pantry 2.0 (`/inventory`, `/calendar`)**: List & expiry calendar views, storage zone organization (`fridge`, `crisper`, `freezer`, `pantry`, `counter`), explicit `best_before` / `expiry` / `use_by` date types, CSV export.
-- **Timezone-Aware Expiry Alerts (`/notifications`)**: Default `Asia/Kolkata` timezone engine with `3_days`, `1_day`, `today`, and `overdue` reminder windows, deterministic deduplication (`rem_{itemId}_{window}_{localDate}`), explicit 4-channel delivery status (`In-App`, `Session Browser Alerts`, and inactive closed-tab push/email indicators).
-- **Dashboard, History, 9-Category Storage Guide & Methodology (`/dashboard`, `/history`, `/storage-guide`, `/settings`)**: Saved scan log, waste/CO2e analytics, dietary rescue recipes, 9 science-backed storage cards separating household cues from laboratory testing, and a **Methodology & Verified Sources** modal linking directly to FSSAI, ICMR-NIN, Codex Alimentarius, USDA, FDA openFDA, EFSA, and Open Food Facts.
-- **Full Authentication (`/login`, `/register`, `/forgot-password`, `/verify-email`)**: Google Sign-In, Email/Password registration + email verification + password reset, and explicit Local Guest mode.
-- **Admin Monitoring (`/admin`)**: Bootstrap admin portal (`thakorharesh62613@gmail.com`) with User Directory, Support Inbox, Feedback Moderation, Newsletter Export, AI Telemetry & Quotas, Security Event Log, and System Health.
-- **Installable PWA**: `vite-plugin-pwa` Workbox `injectManifest` service worker (`/sw.js`), strict `NetworkOnly` exclusion on `/api/*` and Firebase Auth/Firestore hosts, offline shell + `/offline.html` fallback, Android/Desktop install button, and iOS Safari installation guide.
+## Key Web Modules
+- **Editorial Landing & Quick-Scan Launcher (`/`)**: Modular entry point routing cleanly to Photo AI Inspection, Barcode/Label Lookup, Ingredient Lab, Food Safety Research Centre, and Workspace dashboards.
+- **Dual-Mode Scanner (`/scanner`, `/results`)**:
+  - **Photo AI Screening**: Category hint (`Auto-Detect`, `Produce`, `Dairy & Eggs`, `Bakery`, `Packaged Food`) and storage condition controls, Gemini Vision inspection, transparent scoring metrics, and explicit **Observable Surface Cues vs. Requires Lab Testing** boundaries.
+  - **Barcode, FSSAI & Nutrition Lookup**: Optical scanning (`@zxing/browser` + `BarcodeDetector`), external non-food QR URL blocking, GS1 Mod-10 verification, 14-digit FSSAI preliminary format validation with official `foscos.fssai.gov.in` verification link.
+- **Ingredient & Additive Intelligence Lab (`/ingredients`)**: Live ingredient statement tokenizer, package label OCR extraction, and searchable INS/E-number library explaining dose, ADI, and hazard-vs-risk concepts without alarmism.
+- **Food Safety Research Centre (`/research`)**: Evidence-based dossiers covering artificial ripening (ethylene vs. calcium carbide), 4°C cold-chain microbiology, adulteration lab test boundaries, and direct official agency links (`FSSAI`, `ICMR-NIN`, `Codex`, `USDA`, `FDA`).
+- **Smart Pantry, Calendar, Insights, Assistant & History (`/inventory`, `/calendar`, `/insights`, `/assistant`, `/history`, `/notifications`)**: Timezone-aware local/Firestore expiry tracking (`Asia/Kolkata` default), in-app Notification Centre, waste/CO2e analytics, and PDF export.
+- **Authentication & Admin (`/login`, `/register`, `/forgot-password`, `/verify-email`, `/admin`)**: Google Sign-In, Email/Password with mandatory verification, Local Guest mode, and role-gated Admin monitoring.
 
-## Supported Languages
-English (`en`), Hindi (`hi`), Gujarati (`gu`), Spanish (`es`), French (`fr`), and Arabic (`ar` with RTL layout).
+## Companion Native Mobile Projects
+- **Android (`/android`)**: Kotlin + Jetpack Compose + Material 3 app (`com.foodquality.identifier`) integrating Firebase Auth, Firestore live sync, and Retrofit `/api/*` calls. See `/android/README.md`.
+- **iOS (`/ios`)**: SwiftUI (`FoodQualityIdentifier.xcodeproj`, iOS 17+) integrating conditional Firebase Auth/Firestore SDK bindings, `URLSession` `/api/*` client, and local `UserDefaults` pantry persistence. See `/ios/README.md`.
 
-## Local Development
+## Local Development (Web)
 ```bash
 npm install
 npm run dev      # Starts Express + Vite dev server on http://localhost:3000
@@ -24,4 +24,4 @@ npm run lint     # TypeScript check (tsc --noEmit)
 npm run build    # Production Vite + PWA Workbox bundle -> dist/
 ```
 
-See `OWNER_ACTIONS_REQUIRED.md` for live Firebase Console, Cloudflare Workers KV/Secrets, and device verification steps.
+See `OWNER_ACTIONS_REQUIRED.md`, `android/README.md`, and `ios/README.md` for Firebase Console, Cloudflare Workers KV/Secrets, and native IDE setup steps.

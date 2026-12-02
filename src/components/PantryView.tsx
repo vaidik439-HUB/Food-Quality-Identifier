@@ -1011,74 +1011,80 @@ export const PantryView: React.FC<PantryViewProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-name" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   {p2.foodNameLabel} *
                 </label>
                 <input
+                  id="pantry-modal-name"
                   type="text"
                   required
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
-                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-category" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   {p2.categoryLabel}
                 </label>
                 <input
+                  id="pantry-modal-category"
                   type="text"
                   value={formCategory}
                   onChange={(e) => setFormCategory(e.target.value)}
-                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-brand" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   {p2.brandLabel}
                 </label>
                 <input
+                  id="pantry-modal-brand"
                   type="text"
                   value={formBrand}
                   onChange={(e) => setFormBrand(e.target.value)}
-                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-purchase-date" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   {p2.purchaseDateLabel}
                 </label>
                 <input
+                  id="pantry-modal-purchase-date"
                   type="date"
                   value={formPurchaseDate}
                   onChange={(e) => setFormPurchaseDate(e.target.value)}
-                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-expiry-date" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   {p2.expiryDateLabel}
                 </label>
                 <input
+                  id="pantry-modal-expiry-date"
                   type="date"
                   value={formExpiryDate}
                   onChange={(e) => setFormExpiryDate(e.target.value)}
-                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-date-type" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   {app20.barcodeConfirm.dateTypeLabel}
                 </label>
                 <select
+                  id="pantry-modal-date-type"
                   value={formDateType}
                   onChange={(e) => setFormDateType(e.target.value as FoodDateType)}
-                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
                 >
                   <option value="best_before">{app20.dateTypes.best_before}</option>
                   <option value="expiry">{app20.dateTypes.expiry}</option>
@@ -1087,8 +1093,9 @@ export const PantryView: React.FC<PantryViewProps> = ({
               </div>
 
               <div className="flex items-end pb-1">
-                <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
+                <label htmlFor="pantry-modal-date-confirmed" className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
                   <input
+                    id="pantry-modal-date-confirmed"
                     type="checkbox"
                     checked={formDateConfirmed}
                     onChange={(e) => setFormDateConfirmed(e.target.checked)}
@@ -1099,40 +1106,43 @@ export const PantryView: React.FC<PantryViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-quantity" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   {p2.quantityLabel}
                 </label>
                 <input
+                  id="pantry-modal-quantity"
                   type="number"
                   step="0.1"
                   min="0.1"
                   value={formQuantity}
                   onChange={(e) => setFormQuantity(Number(e.target.value) || 1)}
-                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-unit" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   {p2.unitLabel}
                 </label>
                 <input
+                  id="pantry-modal-unit"
                   type="text"
                   value={formUnit}
                   onChange={(e) => setFormUnit(e.target.value)}
                   placeholder="kg, pack, pcs"
-                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-zone" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   {p2.zoneLabel}
                 </label>
                 <select
+                  id="pantry-modal-zone"
                   value={formZone}
                   onChange={(e) => setFormZone(e.target.value as StorageZone)}
-                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
                 >
                   {(Object.keys(p2.zones) as StorageZone[]).map((z) => (
                     <option key={z} value={z}>
@@ -1143,14 +1153,15 @@ export const PantryView: React.FC<PantryViewProps> = ({
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-notes" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   {p2.notesLabel}
                 </label>
                 <input
+                  id="pantry-modal-notes"
                   type="text"
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
-                  className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
                 />
               </div>
             </div>

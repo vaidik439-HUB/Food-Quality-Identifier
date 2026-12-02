@@ -19,6 +19,10 @@ export interface App20LanguageStrings {
     home: string;
     scanner: string;
     results: string;
+    ingredients: string;
+    research: string;
+    insights: string;
+    assistant: string;
     dashboard: string;
     inventory: string;
     calendar: string;
@@ -114,6 +118,9 @@ export interface App20LanguageStrings {
     emptyHint: string;
     photoBadge: string;
     barcodeBadge: string;
+    reopenBtn: string;
+    exportPdfBtn: string;
+    deleteBtn: string;
   };
   storageGuide: {
     title: string;
@@ -159,6 +166,10 @@ export interface App20LanguageStrings {
     verifiedBadge: string;
     unverifiedBadge: string;
     guestBadge: string;
+    profileSectionTitle: string;
+    displayNameLabel: string;
+    updateNameBtn: string;
+    nameUpdatedMsg: string;
   };
   dateTypes: Record<FoodDateType, string>;
   barcodeConfirm: {
@@ -219,8 +230,12 @@ const EN: App20LanguageStrings = {
     home: 'Home',
     scanner: 'Scanner',
     results: 'Analysis Results',
+    ingredients: 'Ingredient Lab',
+    research: 'Research & Safety',
+    insights: 'Analytics',
+    assistant: 'Kitchen Helper',
     dashboard: 'Dashboard',
-    inventory: 'Inventory',
+    inventory: 'Pantry',
     calendar: 'Expiry Calendar',
     notifications: 'Notifications',
     history: 'Scan History',
@@ -316,6 +331,9 @@ const EN: App20LanguageStrings = {
     emptyHint: 'Completed photo inspections and barcode scans appear here automatically.',
     photoBadge: 'Photo Check',
     barcodeBadge: 'Barcode Check',
+    reopenBtn: 'Inspect',
+    exportPdfBtn: 'PDF Report',
+    deleteBtn: 'Delete',
   },
   storageGuide: {
     title: 'Food Storage, Safety & Scientific Limits Guide',
@@ -452,6 +470,10 @@ const EN: App20LanguageStrings = {
     verifiedBadge: 'Verified Account',
     unverifiedBadge: 'Email Not Verified',
     guestBadge: 'Offline Guest Mode',
+    profileSectionTitle: 'Profile Display Name',
+    displayNameLabel: 'Display Name',
+    updateNameBtn: 'Update Name',
+    nameUpdatedMsg: 'Profile name updated.',
   },
   dateTypes: {
     expiry: 'Expiry Date',
@@ -515,6 +537,10 @@ const HI: App20LanguageStrings = {
     home: 'होम',
     scanner: 'स्कैनर',
     results: 'जांच परिणाम',
+    ingredients: 'सामग्री लैब',
+    research: 'शोध व सुरक्षा',
+    insights: 'विश्लेषण',
+    assistant: 'किचन सहायक',
     dashboard: 'डैशबोर्ड',
     inventory: 'पेंट्री सूची',
     calendar: 'एक्सपायरी कैलेंडर',
@@ -645,6 +671,10 @@ const GU: App20LanguageStrings = {
     home: 'હોમ',
     scanner: 'સ્કેનર',
     results: 'પરિણામો',
+    ingredients: 'ઘટક લેબ',
+    research: 'સંશોધન અને સલામતી',
+    insights: 'વિશ્લેષણ',
+    assistant: 'રસોડું મદદનીશ',
     dashboard: 'ડેશબોર્ડ',
     inventory: 'પેન્ટ્રી યાદી',
     calendar: 'એક્સપાયરી કેલેન્ડર',

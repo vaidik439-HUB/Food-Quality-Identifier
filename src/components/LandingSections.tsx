@@ -1,40 +1,37 @@
 import React, { useState } from 'react';
 import {
+  Archive,
   ArrowRight,
-  Barcode,
-  Camera,
+  BarChart3,
   Check,
   ChevronDown,
   Cpu,
-  LineChart,
+  FlaskConical,
   Loader2,
   Mail,
   MessageSquare,
+  Microscope,
+  ScanLine,
   Send,
   ShieldCheck,
-  Sparkles,
   Upload,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { User } from 'firebase/auth';
-import type { AppTab, PantryItem } from '../types/bioveritas';
+import type { AppPage, AppTab, PantryItem } from '../types/bioveritas';
 import type { SupportedLanguage } from '../i18n/translations';
 import { LANDING_STRINGS } from '../i18n/landingStrings';
+import { APP20_STRINGS } from '../i18n/app20Strings';
 import { apiFetch } from '../utils/security';
-import {
-  EASE_OUT_EXPO,
-  STAGGER_CONTAINER,
-  STAGGER_ITEM,
-  VIEWPORT_REVEAL,
-} from '../utils/motionPresets';
+import { EASE_OUT_EXPO } from '../utils/motionPresets';
 import { AnimatedNumber } from './AnimatedNumber';
-import { SpotlightCard, TextRoll } from './MotionPrimitives';
 
 interface LandingSectionsProps {
   language: SupportedLanguage;
   pantryItems: PantryItem[];
   user: User | null;
   onJumpToWorkspaceTab: (tab: AppTab, scannerSubMode?: 'photo' | 'barcode') => void;
+  onNavigatePage?: (page: AppPage) => void;
   onSubmitFeedbackToCloud?: (
     rating: 'helpful' | 'needs_work',
     itemName: string,
@@ -42,23 +39,39 @@ interface LandingSectionsProps {
   ) => Promise<void>;
 }
 
-const FEATURE_ICONS = {
-  scanner: Camera,
-  offline: ShieldCheck,
-  insights: LineChart,
-  pantry: Sparkles,
-  barcode: Barcode,
-  assistant: Cpu,
-};
+const REFERENCE_AUTHORITIES = [
+  {
+    name: 'FSSAI / FoSCoS',
+    scope: '14-digit food business licence format verification, ethylene ripening rules & official portal linking',
+  },
+  {
+    name: 'ICMR-NIN',
+    scope: 'Indian dietary composition benchmarks, micronutrient retention & household food storage guidance',
+  },
+  {
+    name: 'FAO / WHO Codex',
+    scope: 'INS additive classification, Acceptable Daily Intake (ADI) thresholds & mycotoxin risk notes',
+  },
+  {
+    name: 'USDA FSIS',
+    scope: 'Cold-chain refrigeration temperatures (4°C), Time/Temperature Control for Safety & storage windows',
+  },
+  {
+    name: 'US FDA / openFDA',
+    scope: 'Public food enforcement recalls, allergen undeclared alerts & Open Food Facts barcode taxonomy',
+  },
+];
 
 export const LandingSections: React.FC<LandingSectionsProps> = ({
   language,
   pantryItems,
   user,
   onJumpToWorkspaceTab,
+  onNavigatePage,
   onSubmitFeedbackToCloud,
 }) => {
   const copy = LANDING_STRINGS[language];
+  const routes = APP20_STRINGS[language].routes;
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [expandedCatIdx, setExpandedCatIdx] = useState<number>(0);
   const [contactName, setContactName] = useState(user?.displayName || '');
@@ -68,19 +81,77 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
   const [contactError, setContactError] = useState<string | null>(null);
   const [contactSuccess, setContactSuccess] = useState(false);
 
-  const handleFeatureAction = (
-    id: 'scanner' | 'pantry' | 'insights' | 'assistant' | 'barcode' | 'offline'
-  ) => {
-    if (id === 'barcode') {
-      onJumpToWorkspaceTab('scanner', 'barcode');
+  const goToPage = (page: AppPage, scannerSubMode?: 'photo' | 'barcode') => {
+    if (page === 'scanner' && scannerSubMode) {
+      onJumpToWorkspaceTab('scanner', scannerSubMode);
       return;
     }
-    if (id === 'offline') {
-      onJumpToWorkspaceTab('scanner', 'photo');
+    if (onNavigatePage) {
+      onNavigatePage(page);
       return;
     }
-    onJumpToWorkspaceTab(id);
+    if (page === 'scanner') onJumpToWorkspaceTab('scanner');
+    else if (page === 'inventory') onJumpToWorkspaceTab('pantry');
+    else if (page === 'insights') onJumpToWorkspaceTab('insights');
+    else if (page === 'assistant') onJumpToWorkspaceTab('assistant');
   };
+
+  const platformModules: Array<{
+    page: AppPage;
+    title: string;
+    description: string;
+    actionLabel: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    {
+      page: 'scanner',
+      title: routes.scanner,
+      description:
+        'Screen fresh produce visually with surface cue breakdown and look up packaged goods via barcode or nutrition label OCR.',
+      actionLabel: 'Open Scanner',
+      icon: ScanLine,
+    },
+    {
+      page: 'ingredients',
+      title: routes.ingredients,
+      description:
+        'Search INS and E-number food additives, scan ingredient labels, and review evidence-backed allergen and ADI exposure context.',
+      actionLabel: 'Open Ingredient Lab',
+      icon: FlaskConical,
+    },
+    {
+      page: 'research',
+      title: routes.research,
+      description:
+        'Explore food safety dossiers on calcium carbide vs. permitted ethylene ripening, adulteration lab limits, and visual CV boundaries.',
+      actionLabel: 'Read Safety Dossiers',
+      icon: Microscope,
+    },
+    {
+      page: 'inventory',
+      title: routes.inventory,
+      description:
+        'Track household food items, log expiry or best-before dates in your local timezone, and monitor open-tab shelf-life reminders.',
+      actionLabel: 'Manage Pantry',
+      icon: Archive,
+    },
+    {
+      page: 'insights',
+      title: routes.insights,
+      description:
+        'Inspect waste-reduction analytics, export individual food inspection A4 PDFs, and generate zero-waste rescue recipes.',
+      actionLabel: 'View Analytics & PDFs',
+      icon: BarChart3,
+    },
+    {
+      page: 'assistant',
+      title: routes.assistant,
+      description:
+        'Ask multilingual food handling questions, listen with voice playback, and consult curated cold-chain reference guides.',
+      actionLabel: 'Open Food Helper',
+      icon: MessageSquare,
+    },
+  ];
 
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,156 +195,114 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
   const trackedCount = pantryItems.filter((item) => item.status === 'active').length;
 
   return (
-    <div className="space-y-16 sm:space-y-24 py-10 sm:py-16">
+    <div className="space-y-16 sm:space-y-24 py-12 sm:py-16">
       {/* A. How It Works */}
       <section id="how-it-works" className="max-w-7xl mx-auto px-4 sm:px-6 scroll-mt-24">
         <div className="max-w-2xl mb-10">
-          <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#087F5B] dark:text-[#22C55E]">
+          <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#087F5B] dark:text-emerald-400">
             {copy.howItWorks.eyebrow}
           </p>
-          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2937] dark:text-white mt-2">
+          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A] dark:text-white mt-2">
             {copy.howItWorks.title}
           </h2>
-          <p className="text-sm sm:text-base text-[#4B5563] dark:text-slate-300 mt-2">
+          <p className="text-sm sm:text-base text-[#475569] dark:text-slate-300 mt-2">
             {copy.howItWorks.subtitle}
           </p>
         </div>
 
-        <motion.div
-          variants={STAGGER_CONTAINER}
-          initial="hidden"
-          whileInView="visible"
-          viewport={VIEWPORT_REVEAL}
-          className="grid grid-cols-1 md:grid-cols-3 gap-6"
-        >
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {copy.howItWorks.steps.map((step, idx) => {
             const StepIcon = idx === 0 ? Upload : idx === 1 ? Cpu : ShieldCheck;
             return (
-              <motion.div key={step.number} variants={STAGGER_ITEM}>
-                <SpotlightCard className="bv-card rounded-2xl p-6 h-full transition-shadow duration-200 hover:shadow-[0_18px_38px_-14px_rgba(8,127,91,0.20)]">
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-sm font-bold text-[#087F5B] dark:text-[#BEF264] tabular-nums">
-                        {step.number}
-                      </span>
-                      <div className="w-10 h-10 rounded-xl bg-[#087F5B]/10 dark:bg-[#22C55E]/15 flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
-                        <StepIcon className="w-5 h-5 text-[#087F5B] dark:text-[#22C55E]" />
-                      </div>
+              <div
+                key={step.number}
+                className="bv-card rounded-2xl p-6 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-sm font-bold text-[#087F5B] dark:text-[#BEF264] tabular-nums">
+                      {step.number}
+                    </span>
+                    <div className="w-9 h-9 rounded-lg bg-[#087F5B]/10 dark:bg-emerald-500/15 flex items-center justify-center">
+                      <StepIcon className="w-4 h-4 text-[#087F5B] dark:text-emerald-400" />
                     </div>
-                    <h3 className="text-lg font-bold text-[#1F2937] dark:text-white">
-                      {step.title}
-                    </h3>
-                    <p className="text-sm text-[#4B5563] dark:text-slate-300 leading-relaxed">
-                      {step.description}
-                    </p>
                   </div>
-                </SpotlightCard>
-              </motion.div>
+                  <h3 className="text-lg font-bold text-[#0F172A] dark:text-white">
+                    {step.title}
+                  </h3>
+                  <p className="text-sm text-[#475569] dark:text-slate-300 leading-relaxed">
+                    {step.description}
+                  </p>
+                </div>
+              </div>
             );
           })}
-        </motion.div>
+        </div>
       </section>
 
-      {/* B. Key Features */}
+      {/* B. Platform Architecture: Dedicated Multi-Page Modules */}
       <section id="features" className="max-w-7xl mx-auto px-4 sm:px-6 scroll-mt-24">
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={VIEWPORT_REVEAL}
-          transition={{ duration: 0.42, ease: EASE_OUT_EXPO }}
-          className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10"
-        >
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
           <div className="max-w-2xl">
-            <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#087F5B] dark:text-[#22C55E]">
+            <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#087F5B] dark:text-emerald-400">
               {copy.features.eyebrow}
             </p>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2937] dark:text-white mt-2">
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A] dark:text-white mt-2">
               {copy.features.title}
             </h2>
-            <p className="text-sm sm:text-base text-[#4B5563] dark:text-slate-300 mt-2">
+            <p className="text-sm sm:text-base text-[#475569] dark:text-slate-300 mt-2">
               {copy.features.subtitle}
             </p>
           </div>
-          <motion.button
+          <button
             type="button"
-            whileHover={{ y: -1 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => onJumpToWorkspaceTab('scanner', 'photo')}
-            className="bv-btn-sheen self-start md:self-auto min-h-[42px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+            onClick={() => goToPage('scanner', 'photo')}
+            className="self-start md:self-auto min-h-[42px] px-4 py-2 rounded-lg bg-[#087F5B] hover:bg-[#066346] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           >
             <span>{copy.hero.primaryCta}</span>
             <ArrowRight className="w-4 h-4" />
-          </motion.button>
-        </motion.div>
+          </button>
+        </div>
 
-        {/* Aceternity-inspired asymmetric Bento Grid with cursor spotlight cards */}
-        <motion.div
-          variants={STAGGER_CONTAINER}
-          initial="hidden"
-          whileInView="visible"
-          viewport={VIEWPORT_REVEAL}
-          className="grid grid-cols-1 md:grid-cols-6 gap-5"
-        >
-          {copy.features.items.map((item, idx) => {
-            const Icon = FEATURE_ICONS[item.id];
-            const bentoSpan =
-              idx === 0
-                ? 'md:col-span-4'
-                : idx === 1 || idx === 2
-                  ? 'md:col-span-2'
-                  : idx === 3
-                    ? 'md:col-span-4'
-                    : 'md:col-span-3';
-            const isWide = idx === 0 || idx === 3;
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {platformModules.map((mod) => {
+            const Icon = mod.icon;
             return (
-              <motion.div key={item.id} variants={STAGGER_ITEM} className={bentoSpan}>
-                <SpotlightCard className="bv-card rounded-2xl p-6 h-full gap-5 transition-shadow duration-200 hover:shadow-[0_18px_38px_-14px_rgba(8,127,91,0.20)]">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="w-11 h-11 rounded-xl bg-[#087F5B]/10 dark:bg-[#22C55E]/15 flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
-                        <Icon className="w-5 h-5 text-[#087F5B] dark:text-[#22C55E]" />
-                      </div>
-                      {isWide && (
-                        <span
-                          aria-hidden="true"
-                          className="hidden sm:inline-block h-1.5 w-14 rounded-full bg-gradient-to-r from-[#087F5B]/45 via-[#22C55E]/55 to-[#BEF264]/70"
-                        />
-                      )}
-                    </div>
-                    <h3 className="text-lg font-bold text-[#1F2937] dark:text-white">
-                      {item.title}
-                    </h3>
-                    <p className="text-sm text-[#4B5563] dark:text-slate-300 leading-relaxed max-w-xl">
-                      {item.description}
-                    </p>
+              <div
+                key={mod.page}
+                className="bv-card rounded-2xl p-6 flex flex-col justify-between gap-5 hover:border-[#087F5B]/45 dark:hover:border-emerald-400/40"
+              >
+                <div className="space-y-3">
+                  <div className="w-10 h-10 rounded-lg bg-[#087F5B]/10 dark:bg-emerald-500/15 flex items-center justify-center">
+                    <Icon className="w-5 h-5 text-[#087F5B] dark:text-emerald-400" />
                   </div>
+                  <h3 className="text-lg font-bold text-[#0F172A] dark:text-white">
+                    {mod.title}
+                  </h3>
+                  <p className="text-sm text-[#475569] dark:text-slate-300 leading-relaxed">
+                    {mod.description}
+                  </p>
+                </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleFeatureAction(item.id)}
-                    className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#087F5B] dark:text-[#22C55E] self-start cursor-pointer"
-                  >
-                    <TextRoll>{item.actionLabel}</TextRoll>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
-                  </button>
-                </SpotlightCard>
-              </motion.div>
+                <button
+                  type="button"
+                  onClick={() => goToPage(mod.page)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#087F5B] dark:text-emerald-400 hover:underline self-start cursor-pointer"
+                >
+                  <span>{mod.actionLabel}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             );
           })}
-        </motion.div>
+        </div>
       </section>
 
-      {/* C. Why Choose Us? (Deep Navy Architectural Dark Section) */}
+      {/* C. Scientific Integrity & Reference Standards */}
       <section id="about" className="max-w-7xl mx-auto px-4 sm:px-6 scroll-mt-24">
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={VIEWPORT_REVEAL}
-          transition={{ duration: 0.48, ease: EASE_OUT_EXPO }}
-          className="rounded-[28px] bg-[#101828] border border-slate-800 text-white p-6 sm:p-10 lg:p-12 shadow-[0_24px_60px_-24px_rgba(16,24,40,0.6)]"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            <div className="lg:col-span-7 space-y-6">
+        <div className="rounded-2xl bg-[#0F172A] dark:bg-[#0B1220] border border-slate-800 text-white p-6 sm:p-10 space-y-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            <div className="lg:col-span-6 space-y-5">
               <div>
                 <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#BEF264]">
                   {copy.whyUs.eyebrow}
@@ -286,7 +315,7 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-white/10">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-white/10">
                 <div>
                   <p className="text-xs text-slate-400">{copy.whyUs.sessionItemsLabel}</p>
                   <p className="font-mono text-2xl font-bold tabular-nums text-[#BEF264] mt-1">
@@ -303,74 +332,80 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-5 space-y-1.5">
+              <div className="rounded-xl bg-white/[0.04] border border-white/10 p-5 space-y-2">
                 <p className="text-sm font-bold text-[#BEF264]">{copy.whyUs.honestTitle}</p>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                   {copy.whyUs.honestDescription}
                 </p>
+                <button
+                  type="button"
+                  onClick={() => goToPage('research')}
+                  className="pt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-white hover:text-[#BEF264] cursor-pointer"
+                >
+                  <span>Read Full Research &amp; Methodology</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
 
-            <motion.div
-              variants={STAGGER_CONTAINER}
-              initial="hidden"
-              whileInView="visible"
-              viewport={VIEWPORT_REVEAL}
-              className="lg:col-span-5 space-y-4"
-            >
-              {copy.whyUs.pillars.map((pillar) => (
-                <motion.div key={pillar.title} variants={STAGGER_ITEM}>
-                  <SpotlightCard
-                    spotlightColor="rgba(190, 242, 100, 0.14)"
-                    whileHoverY={-2}
-                    className="rounded-2xl bg-white/[0.05] border border-white/10 p-5 space-y-1.5 transition-colors hover:border-[#22C55E]/40"
-                  >
-                    <h3 className="text-base font-bold text-white flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-[#22C55E] shrink-0" aria-hidden="true" />
-                      <span>{pillar.title}</span>
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mt-1.5">
-                      {pillar.description}
-                    </p>
-                  </SpotlightCard>
-                </motion.div>
+            <div className="lg:col-span-6 space-y-3">
+              {copy.whyUs.pillars.map((pillar, idx) => (
+                <div
+                  key={pillar.title}
+                  className="rounded-xl bg-white/[0.03] border border-white/10 p-5 space-y-1.5"
+                >
+                  <h3 className="text-base font-bold text-white">
+                    <span className="font-mono text-xs text-[#BEF264] me-2">0{idx + 1}.</span>
+                    {pillar.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    {pillar.description}
+                  </p>
+                </div>
               ))}
-            </motion.div>
+            </div>
           </div>
-        </motion.div>
+
+          <div className="pt-6 border-t border-white/10">
+            <p className="font-mono text-[11px] uppercase tracking-wider text-slate-400 mb-3">
+              Public Food Safety Standards &amp; Reference Sources
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {REFERENCE_AUTHORITIES.map((auth) => (
+                <div
+                  key={auth.name}
+                  className="rounded-xl bg-white/[0.03] border border-white/10 p-3.5 space-y-1"
+                >
+                  <p className="text-xs font-bold text-white">{auth.name}</p>
+                  <p className="text-[11px] text-slate-400 leading-relaxed">{auth.scope}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* D. Supported Food Categories */}
       <section id="categories" className="max-w-7xl mx-auto px-4 sm:px-6 scroll-mt-24">
         <div className="max-w-2xl mb-10">
-          <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#087F5B] dark:text-[#22C55E]">
+          <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#087F5B] dark:text-emerald-400">
             {copy.categories.eyebrow}
           </p>
-          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2937] dark:text-white mt-2">
+          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A] dark:text-white mt-2">
             {copy.categories.title}
           </h2>
-          <p className="text-sm sm:text-base text-[#4B5563] dark:text-slate-300 mt-2">
+          <p className="text-sm sm:text-base text-[#475569] dark:text-slate-300 mt-2">
             {copy.categories.subtitle}
           </p>
         </div>
 
-        {/* Mobile & Tablet Grid + Desktop Skiper UI Interactive Expandable Deck */}
-        <motion.div
-          variants={STAGGER_CONTAINER}
-          initial="hidden"
-          whileInView="visible"
-          viewport={VIEWPORT_REVEAL}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:hidden gap-5"
-        >
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:hidden gap-4">
           {copy.categories.items.map((cat) => (
-            <motion.button
+            <button
               key={cat.id}
-              variants={STAGGER_ITEM}
-              whileHover={{ y: -4 }}
-              whileTap={{ scale: 0.99 }}
               type="button"
-              onClick={() => onJumpToWorkspaceTab('scanner', cat.mode)}
-              className="group bv-card rounded-2xl overflow-hidden text-left flex flex-col justify-between transition-shadow duration-200 hover:shadow-[0_18px_38px_-14px_rgba(8,127,91,0.18)] cursor-pointer"
+              onClick={() => goToPage('scanner', cat.mode)}
+              className="group bv-card rounded-2xl overflow-hidden text-left flex flex-col justify-between cursor-pointer"
             >
               <div>
                 <div className="aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
@@ -379,50 +414,42 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
                     alt={cat.title}
                     loading="lazy"
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover group-hover:scale-[1.05] transition-transform duration-300"
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                   />
                 </div>
                 <div className="p-5 space-y-1.5">
-                  <h3 className="text-base font-bold text-[#1F2937] dark:text-white">
+                  <h3 className="text-base font-bold text-[#0F172A] dark:text-white">
                     {cat.title}
                   </h3>
-                  <p className="text-xs text-[#4B5563] dark:text-slate-300 leading-relaxed">
+                  <p className="text-xs text-[#475569] dark:text-slate-300 leading-relaxed">
                     {cat.examples}
                   </p>
                 </div>
               </div>
               <div className="px-5 pb-4">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#087F5B] dark:text-[#22C55E]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#087F5B] dark:text-emerald-400">
                   <span>{copy.categories.scanBtn}</span>
-                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </span>
               </div>
-            </motion.button>
+            </button>
           ))}
-        </motion.div>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={VIEWPORT_REVEAL}
-          transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
-          className="hidden lg:flex gap-3 h-[370px]"
-        >
+        <div className="hidden lg:flex gap-3 h-[360px]">
           {copy.categories.items.map((cat, idx) => {
             const isExpanded = expandedCatIdx === idx;
             return (
-              <motion.button
+              <button
                 key={cat.id}
                 type="button"
-                layout
-                transition={{ duration: 0.42, ease: EASE_OUT_EXPO }}
                 onMouseEnter={() => setExpandedCatIdx(idx)}
                 onFocus={() => setExpandedCatIdx(idx)}
-                onClick={() => onJumpToWorkspaceTab('scanner', cat.mode)}
-                className={`group relative overflow-hidden rounded-2xl border text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B] ${
+                onClick={() => goToPage('scanner', cat.mode)}
+                className={`group relative overflow-hidden rounded-2xl border text-left transition-all duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B] ${
                   isExpanded
-                    ? 'flex-[2.2] border-[#087F5B]/45 dark:border-[#22C55E]/45 shadow-[0_22px_48px_-18px_rgba(8,127,91,0.34)]'
-                    : 'flex-1 border-slate-200/80 dark:border-slate-700/70 shadow-sm'
+                    ? 'flex-[2.2] border-[#087F5B] dark:border-emerald-400/60'
+                    : 'flex-1 border-slate-200 dark:border-slate-800'
                 }`}
               >
                 <img
@@ -430,20 +457,20 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
                   alt={cat.title}
                   loading="lazy"
                   referrerPolicy="no-referrer"
-                  className={`absolute inset-0 w-full h-full object-cover transition-transform duration-500 ${
-                    isExpanded ? 'scale-[1.04]' : 'scale-100 brightness-[0.82]'
+                  className={`absolute inset-0 w-full h-full object-cover transition-transform duration-300 ${
+                    isExpanded ? 'scale-[1.03]' : 'scale-100 brightness-[0.78]'
                   }`}
                 />
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#09111F]/95 via-[#09111F]/45 to-transparent"
+                  className="absolute inset-0 bg-gradient-to-t from-[#07090E]/95 via-[#07090E]/45 to-transparent"
                 />
                 <div className="relative z-10 h-full p-6 flex flex-col justify-end text-white">
                   <h3 className="text-lg font-bold leading-snug text-white">
                     {cat.title}
                   </h3>
                   <div
-                    className={`overflow-hidden transition-all duration-300 ${
+                    className={`overflow-hidden transition-all duration-200 ${
                       isExpanded ? 'max-h-32 opacity-100 mt-2' : 'max-h-0 opacity-0 mt-0'
                     }`}
                   >
@@ -451,52 +478,50 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
                       {cat.examples}
                     </p>
                     <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#BEF264]">
-                      <TextRoll accentClassName="text-white">{copy.categories.scanBtn}</TextRoll>
-                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                      <span>{copy.categories.scanBtn}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </span>
                   </div>
                 </div>
-              </motion.button>
+              </button>
             );
           })}
-        </motion.div>
+        </div>
       </section>
 
       {/* E. FAQ Accordion */}
       <section id="faq" className="max-w-4xl mx-auto px-4 sm:px-6 scroll-mt-24">
         <div className="text-center max-w-2xl mx-auto mb-10">
-          <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#087F5B] dark:text-[#22C55E]">
+          <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#087F5B] dark:text-emerald-400">
             {copy.faq.eyebrow}
           </p>
-          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2937] dark:text-white mt-2">
+          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A] dark:text-white mt-2">
             {copy.faq.title}
           </h2>
-          <p className="text-sm sm:text-base text-[#4B5563] dark:text-slate-300 mt-2">
+          <p className="text-sm sm:text-base text-[#475569] dark:text-slate-300 mt-2">
             {copy.faq.subtitle}
           </p>
         </div>
 
-        <div className="space-y-3">
+        <div className="bv-card rounded-2xl divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden">
           {copy.faq.items.map((item, idx) => {
             const isOpen = openFaqIdx === idx;
             return (
-              <div key={item.q} className="bv-card rounded-2xl overflow-hidden">
+              <div key={item.q}>
                 <button
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                  className="w-full min-h-[48px] px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087F5B]"
+                  className="w-full min-h-[52px] px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-900/60 transition-colors cursor-pointer"
                 >
-                  <span className="text-sm sm:text-base font-bold text-[#1F2937] dark:text-white">
+                  <span className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-white">
                     {item.q}
                   </span>
-                  <motion.span
-                    animate={{ rotate: isOpen ? 180 : 0 }}
-                    transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-                    className="shrink-0 inline-flex"
-                  >
-                    <ChevronDown className="w-4 h-4 text-[#087F5B] dark:text-[#22C55E]" />
-                  </motion.span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-[#087F5B] dark:text-emerald-400 shrink-0 transition-transform duration-150 ${
+                      isOpen ? 'rotate-180' : ''
+                    }`}
+                  />
                 </button>
                 <AnimatePresence initial={false}>
                   {isOpen && (
@@ -504,10 +529,10 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: 'auto', opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
-                      className="overflow-hidden border-t border-slate-100 dark:border-slate-800/80"
+                      transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
+                      className="overflow-hidden border-t border-slate-100 dark:border-slate-800"
                     >
-                      <div className="px-5 pb-4 pt-3 text-xs sm:text-sm text-[#4B5563] dark:text-slate-300 leading-relaxed">
+                      <div className="px-5 pb-4 pt-3 text-xs sm:text-sm text-[#475569] dark:text-slate-300 leading-relaxed">
                         <p>{item.a}</p>
                       </div>
                     </motion.div>
@@ -521,56 +546,42 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
 
       {/* F. Contact & Feedback */}
       <section id="contact" className="max-w-5xl mx-auto px-4 sm:px-6 scroll-mt-24">
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={VIEWPORT_REVEAL}
-          transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
-          className="bv-card rounded-[24px] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
-        >
+        <div className="bv-card rounded-2xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-5 space-y-4">
-            <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#087F5B] dark:text-[#22C55E]">
+            <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#087F5B] dark:text-emerald-400">
               {copy.contact.eyebrow}
             </p>
-            <h2 className="text-2xl font-extrabold tracking-tight text-[#1F2937] dark:text-white">
+            <h2 className="text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-white">
               {copy.contact.title}
             </h2>
-            <p className="text-sm text-[#4B5563] dark:text-slate-300 leading-relaxed">
+            <p className="text-sm text-[#475569] dark:text-slate-300 leading-relaxed">
               {copy.contact.subtitle}
             </p>
             <button
               type="button"
-              onClick={() => onJumpToWorkspaceTab('assistant')}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[#1F2937] dark:text-slate-100 text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
+              onClick={() => goToPage('assistant')}
+              className="min-h-[44px] px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[#0F172A] dark:text-slate-100 text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
             >
-              <MessageSquare className="w-4 h-4 text-[#087F5B] dark:text-[#22C55E]" />
+              <MessageSquare className="w-4 h-4 text-[#087F5B] dark:text-emerald-400" />
               <span>{copy.contact.openInboxBtn}</span>
             </button>
           </div>
 
           <div className="lg:col-span-7">
-            <AnimatePresence mode="wait">
-              {contactSuccess ? (
-                <motion.div
-                  key="contact-sent"
-                  initial={{ opacity: 0, scale: 0.97 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.97 }}
-                  transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
-                  className="rounded-2xl bg-[#087F5B]/10 dark:bg-[#22C55E]/15 border border-[#087F5B]/25 dark:border-[#22C55E]/30 p-6 flex items-start gap-3"
-                >
-                  <Check className="w-5 h-5 text-[#087F5B] dark:text-[#22C55E] shrink-0 mt-0.5" />
-                  <p className="text-sm font-semibold text-[#1F2937] dark:text-white">
-                    {copy.contact.sentMsg}
-                  </p>
-                </motion.div>
-              ) : (
+            {contactSuccess ? (
+              <div className="rounded-xl bg-[#087F5B]/10 dark:bg-emerald-500/15 border border-[#087F5B]/30 dark:border-emerald-500/30 p-6 flex items-start gap-3">
+                <Check className="w-5 h-5 text-[#087F5B] dark:text-emerald-400 shrink-0 mt-0.5" />
+                <p className="text-sm font-semibold text-[#0F172A] dark:text-white">
+                  {copy.contact.sentMsg}
+                </p>
+              </div>
+            ) : (
               <form onSubmit={handleContactSubmit} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label
                       htmlFor="contact-name"
-                      className="block text-xs font-semibold text-[#1F2937] dark:text-slate-200 mb-1.5"
+                      className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1.5"
                     >
                       {copy.contact.nameLabel}
                     </label>
@@ -580,13 +591,13 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
                       value={contactName}
                       onChange={(e) => setContactName(e.target.value)}
                       placeholder={copy.contact.namePlaceholder}
-                      className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1F2937] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-[#087F5B] focus:ring-2 focus:ring-[#087F5B]/25"
+                      className="w-full min-h-[44px] px-3.5 py-2 rounded-lg bg-white dark:bg-[#07090E] border border-slate-200 dark:border-slate-700 text-sm text-[#0F172A] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-[#087F5B]"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="contact-email"
-                      className="block text-xs font-semibold text-[#1F2937] dark:text-slate-200 mb-1.5"
+                      className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1.5"
                     >
                       {copy.contact.emailLabel}
                     </label>
@@ -599,7 +610,7 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
                         value={contactEmail}
                         onChange={(e) => setContactEmail(e.target.value)}
                         placeholder={copy.contact.emailPlaceholder}
-                        className="w-full min-h-[44px] pl-9 pr-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1F2937] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-[#087F5B] focus:ring-2 focus:ring-[#087F5B]/25"
+                        className="w-full min-h-[44px] pl-9 pr-3.5 py-2 rounded-lg bg-white dark:bg-[#07090E] border border-slate-200 dark:border-slate-700 text-sm text-[#0F172A] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-[#087F5B]"
                       />
                     </div>
                   </div>
@@ -608,7 +619,7 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
                 <div>
                   <label
                     htmlFor="contact-message"
-                    className="block text-xs font-semibold text-[#1F2937] dark:text-slate-200 mb-1.5"
+                    className="block text-xs font-semibold text-[#0F172A] dark:text-slate-200 mb-1.5"
                   >
                     {copy.contact.messageLabel}
                   </label>
@@ -619,7 +630,7 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
                     value={contactMessage}
                     onChange={(e) => setContactMessage(e.target.value)}
                     placeholder={copy.contact.messagePlaceholder}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1F2937] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-[#087F5B] focus:ring-2 focus:ring-[#087F5B]/25"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-[#07090E] border border-slate-200 dark:border-slate-700 text-sm text-[#0F172A] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-[#087F5B]"
                   />
                 </div>
 
@@ -632,7 +643,7 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
                 <button
                   type="submit"
                   disabled={contactSubmitting}
-                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#087F5B] hover:bg-[#066346] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B]"
+                  className="min-h-[44px] px-5 py-2.5 rounded-lg bg-[#087F5B] hover:bg-[#066346] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
                 >
                   {contactSubmitting ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -642,10 +653,9 @@ export const LandingSections: React.FC<LandingSectionsProps> = ({
                   <span>{copy.contact.submitBtn}</span>
                 </button>
               </form>
-              )}
-            </AnimatePresence>
+            )}
           </div>
-        </motion.div>
+        </div>
       </section>
     </div>
   );

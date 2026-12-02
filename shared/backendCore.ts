@@ -502,21 +502,26 @@ export function extractGroundingSources(
 
 export function buildAnalyzePrompt(opts: {
   itemHint?: string;
+  categoryHint?: string;
   storageCondition?: string;
   language?: string;
   includeSchemaHint?: boolean;
 }): { promptText: string; systemInstruction: string; targetLanguage: string } {
   const targetLanguage = getLanguageLabel(opts.language);
   const safeHint = opts.itemHint ? sanitizePlainText(opts.itemHint, 120) : '';
+  const safeCategory = opts.categoryHint ? sanitizePlainText(opts.categoryHint, 60) : '';
   const safeStorage = opts.storageCondition ? sanitizePlainText(opts.storageCondition, 80) : '';
   const parts = [
     'Look closely at this food photo for visual quality screening.',
+    safeCategory && safeCategory !== 'Auto-Detect'
+      ? `Selected food category guidance: ${wrapUntrustedData('category_hint', safeCategory)}. Tailor visual inspection cues accordingly (e.g., Fruits & Vegetables: turgor, bruising, stem mold, shriveling, skin mottling; Grains & Pulses: clumping, insect webbing, fungal speckling; Dairy: whey separation, curds, swollen seals; Meat/Poultry/Seafood: surface slime, dull/greenish discoloration, purge liquid; Packaged Foods: seal integrity, bloated pouches, visible moisture).`
+      : '',
     safeHint ? `User hint: ${wrapUntrustedData('item_hint', safeHint)}.` : '',
     safeStorage ? `Where they plan to keep it: ${wrapUntrustedData('storage_condition', safeStorage)}.` : '',
     'Check surface firmness, color/brown spots, bruising, physical damage, moisture/dryness, and any mold-like spots.',
     'If the image is blurry, too dark, obstructed, or NOT clearly food/produce, set "isInconclusive" to true and explain briefly in "inconclusiveReason".',
     // Scientific honesty rule: prevent visual AI from overclaiming invisible microbial/chemical safety
-    'CRITICAL SAFETY RULE: NEVER claim that looking at a photo proves food is microbiologically or chemically safe, and NEVER guess or invent an exact printed expiration/use-by calendar date solely from visual appearance (only provide an approximate storage range in shelfLifeEstimate). Always state a concise reminder in "visualDisclaimer".',
+    'CRITICAL SAFETY RULE: NEVER claim that looking at a photo proves food is microbiologically or chemically safe, and NEVER guess or invent an exact printed expiration/use-by calendar date solely from visual appearance (only provide an approximate storage range in shelfLifeEstimate). Explicitly separate observable surface cues from laboratory-only risks (pathogens like Salmonella/Listeria, pesticide residues, aflatoxins, chemical adulterants, or calcium carbide vs permitted ethylene ripening in produce) inside "microbialSummary" and "visualDisclaimer".',
     'Scoring rules:',
     '- 85 to 100: verdict MUST be exactly "Peak Freshness", microbialRisk MUST be "Low".',
     '- 50 to 84: verdict MUST be exactly "Consume Soon", microbialRisk MUST be "Moderate" or "Low".',
@@ -1382,6 +1387,7 @@ export function validateAnalyzeRequest(body: Record<string, unknown>): Validatio
   mimeType: 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif';
   storageCondition: string;
   itemHint: string;
+  categoryHint: string;
   language: string;
 }> {
   const img = validateUploadedImage(body.imageBase64, body.mimeType);
@@ -1392,6 +1398,7 @@ export function validateAnalyzeRequest(body: Record<string, unknown>): Validatio
     ? rawStorage
     : 'Refrigerated (4°C)';
   const itemHint = sanitizePlainText(body.itemHint || '', 120);
+  const categoryHint = sanitizePlainText(body.categoryHint || '', 60);
   const language = normalizeLanguageCode(body.language);
 
   return {
@@ -1401,6 +1408,7 @@ export function validateAnalyzeRequest(body: Record<string, unknown>): Validatio
       mimeType: img.data.mimeType,
       storageCondition,
       itemHint,
+      categoryHint,
       language,
     },
   };

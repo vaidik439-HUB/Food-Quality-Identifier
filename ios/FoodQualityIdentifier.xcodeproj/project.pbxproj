@@ -1,0 +1,286 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		F10000010000000000000001 /* FoodQualityIdentifierApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000010000000000000001 /* FoodQualityIdentifierApp.swift */; };
+		F10000020000000000000001 /* FoodModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000020000000000000001 /* FoodModels.swift */; };
+		F10000030000000000000001 /* IngredientCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000030000000000000001 /* IngredientCatalog.swift */; };
+		F10000040000000000000001 /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000040000000000000001 /* AuthService.swift */; };
+		F10000050000000000000001 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000050000000000000001 /* APIClient.swift */; };
+		F10000060000000000000001 /* PantryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000060000000000000001 /* PantryStore.swift */; };
+		F10000070000000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000070000000000000001 /* ContentView.swift */; };
+		F10000080000000000000001 /* AuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000080000000000000001 /* AuthView.swift */; };
+		F10000090000000000000001 /* HomeDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000090000000000000001 /* HomeDashboardView.swift */; };
+		F10000100000000000000001 /* ScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000100000000000000001 /* ScannerView.swift */; };
+		F10000110000000000000001 /* IngredientLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000110000000000000001 /* IngredientLabView.swift */; };
+		F10000120000000000000001 /* ResearchCentreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000120000000000000001 /* ResearchCentreView.swift */; };
+		F10000130000000000000001 /* PantryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000130000000000000001 /* PantryView.swift */; };
+		F10000140000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F20000140000000000000001 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		F20000000000000000000001 /* FoodQualityIdentifier.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FoodQualityIdentifier.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F20000010000000000000001 /* FoodQualityIdentifierApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/FoodQualityIdentifierApp.swift; sourceTree = "<group>"; };
+		F20000020000000000000001 /* FoodModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models/FoodModels.swift; sourceTree = "<group>"; };
+		F20000030000000000000001 /* IngredientCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services/IngredientCatalog.swift; sourceTree = "<group>"; };
+		F20000040000000000000001 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services/AuthService.swift; sourceTree = "<group>"; };
+		F20000050000000000000001 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services/APIClient.swift; sourceTree = "<group>"; };
+		F20000060000000000000001 /* PantryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services/PantryStore.swift; sourceTree = "<group>"; };
+		F20000070000000000000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/ContentView.swift; sourceTree = "<group>"; };
+		F20000080000000000000001 /* AuthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/AuthView.swift; sourceTree = "<group>"; };
+		F20000090000000000000001 /* HomeDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/HomeDashboardView.swift; sourceTree = "<group>"; };
+		F20000100000000000000001 /* ScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/ScannerView.swift; sourceTree = "<group>"; };
+		F20000110000000000000001 /* IngredientLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/IngredientLabView.swift; sourceTree = "<group>"; };
+		F20000120000000000000001 /* ResearchCentreView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/ResearchCentreView.swift; sourceTree = "<group>"; };
+		F20000130000000000000001 /* PantryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/PantryView.swift; sourceTree = "<group>"; };
+		F20000140000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F20000150000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		F30000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		F40000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				F40000020000000000000001 /* FoodQualityIdentifier */,
+				F40000030000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F40000020000000000000001 /* FoodQualityIdentifier */ = {
+			isa = PBXGroup;
+			children = (
+				F20000010000000000000001 /* FoodQualityIdentifierApp.swift */,
+				F20000020000000000000001 /* FoodModels.swift */,
+				F20000030000000000000001 /* IngredientCatalog.swift */,
+				F20000040000000000000001 /* AuthService.swift */,
+				F20000050000000000000001 /* APIClient.swift */,
+				F20000060000000000000001 /* PantryStore.swift */,
+				F20000070000000000000001 /* ContentView.swift */,
+				F20000080000000000000001 /* AuthView.swift */,
+				F20000090000000000000001 /* HomeDashboardView.swift */,
+				F20000100000000000000001 /* ScannerView.swift */,
+				F20000110000000000000001 /* IngredientLabView.swift */,
+				F20000120000000000000001 /* ResearchCentreView.swift */,
+				F20000130000000000000001 /* PantryView.swift */,
+				F20000140000000000000001 /* Assets.xcassets */,
+				F20000150000000000000001 /* Info.plist */,
+			);
+			path = FoodQualityIdentifier;
+			sourceTree = "<group>";
+		};
+		F40000030000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F20000000000000000000001 /* FoodQualityIdentifier.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		F50000010000000000000001 /* FoodQualityIdentifier */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F60000020000000000000001 /* Build configuration list for PBXNativeTarget "FoodQualityIdentifier" */;
+			buildPhases = (
+				F70000010000000000000001 /* Sources */,
+				F30000010000000000000001 /* Frameworks */,
+				F80000010000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FoodQualityIdentifier;
+			productName = FoodQualityIdentifier;
+			productReference = F20000000000000000000001 /* FoodQualityIdentifier.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		F90000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1540;
+				LastUpgradeCheck = 1540;
+				TargetAttributes = {
+					F50000010000000000000001 = {
+						CreatedOnToolsVersion = 15.4;
+					};
+				};
+			};
+			buildConfigurationList = F60000010000000000000001 /* Build configuration list for PBXProject "FoodQualityIdentifier" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = F40000010000000000000001;
+			productRefGroup = F40000030000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F50000010000000000000001 /* FoodQualityIdentifier */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F80000010000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F10000140000000000000001 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		F70000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F10000010000000000000001 /* FoodQualityIdentifierApp.swift in Sources */,
+				F10000020000000000000001 /* FoodModels.swift in Sources */,
+				F10000030000000000000001 /* IngredientCatalog.swift in Sources */,
+				F10000040000000000000001 /* AuthService.swift in Sources */,
+				F10000050000000000000001 /* APIClient.swift in Sources */,
+				F10000060000000000000001 /* PantryStore.swift in Sources */,
+				F10000070000000000000001 /* ContentView.swift in Sources */,
+				F10000080000000000000001 /* AuthView.swift in Sources */,
+				F10000090000000000000001 /* HomeDashboardView.swift in Sources */,
+				F10000100000000000000001 /* ScannerView.swift in Sources */,
+				F10000110000000000000001 /* IngredientLabView.swift in Sources */,
+				F10000120000000000000001 /* ResearchCentreView.swift in Sources */,
+				F10000130000000000000001 /* PantryView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		FA0000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		FA0000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		FB0000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FoodQualityIdentifier/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.foodquality.identifier;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		FB0000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FoodQualityIdentifier/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.foodquality.identifier;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		F60000010000000000000001 /* Build configuration list for PBXProject "FoodQualityIdentifier" */ = {
+			isa = PBXConfigurationList;
+			buildConfigurations = (
+				FA0000010000000000000001 /* Debug */,
+				FA0000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F60000020000000000000001 /* Build configuration list for PBXNativeTarget "FoodQualityIdentifier" */ = {
+			isa = PBXConfigurationList;
+			buildConfigurations = (
+				FB0000010000000000000001 /* Debug */,
+				FB0000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = F90000010000000000000001 /* Project object */;
+}

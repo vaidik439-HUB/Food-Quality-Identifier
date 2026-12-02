@@ -20,11 +20,12 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { EASE_OUT_EXPO, SPRING_SNAPPY } from './utils/motionPresets';
-import { auth, googleProvider } from './firebase';
+import { auth, googleProvider, testConnection } from './firebase';
 import {
   clearChatMessagesInFirestore,
   deleteNotificationFromFirestore,
   deletePantryItemFromFirestore,
+  deleteScanHistoryFromFirestore,
   ensureUserProfile,
   isAdminEmail,
   markDirectMessagesRead,
@@ -46,6 +47,7 @@ import {
   updatePantryCheckInInFirestore,
   updatePantryStatusInFirestore,
   updatePantryStorageInFirestore,
+  updateUserDisplayName,
 } from './services/pantryFirestore';
 import type {
   AppPage,
@@ -90,6 +92,8 @@ import { UserDashboardView } from './components/UserDashboardView';
 import { NotificationCentreView } from './components/NotificationCentreView';
 import { ScanHistoryView } from './components/ScanHistoryView';
 import { StorageGuideView } from './components/StorageGuideView';
+import { IngredientLabView } from './components/IngredientLabView';
+import { ResearchCentreView } from './components/ResearchCentreView';
 import { UserSettingsView } from './components/UserSettingsView';
 import { NotFoundView } from './components/NotFoundView';
 import { CookieConsentBanner } from './components/CookieConsentBanner';
@@ -97,6 +101,7 @@ import { LegalModal } from './components/LegalModal';
 import { GuidesModal } from './components/GuidesModal';
 import { MethodologyModal } from './components/MethodologyModal';
 import { SiteFooter } from './components/SiteFooter';
+import { exportSingleDiagnosticPdf } from './utils/pdfReport';
 import { ensureCsrfToken, apiFetch, safeParseJsonResponse } from './utils/security';
 import { clearSessionScanCache } from './utils/scanCache';
 import {
@@ -144,6 +149,10 @@ const PAGE_TO_PATH: Record<Exclude<AppPage, 'not-found'>, string> = {
   landing: '/',
   scanner: '/scanner',
   results: '/results',
+  ingredients: '/ingredients',
+  research: '/research',
+  insights: '/insights',
+  assistant: '/assistant',
   login: '/login',
   register: '/register',
   'forgot-password': '/forgot-password',
@@ -381,9 +390,10 @@ export default function App() {
     document.documentElement.lang = language;
   }, [language]);
 
-  // Prime CSRF cookie, opt-in analytics, and hydrate IndexedDB stores
+  // Prime CSRF cookie, verify Firestore connectivity, opt-in analytics, and hydrate IndexedDB stores
   useEffect(() => {
     void ensureCsrfToken();
+    void testConnection();
     initAnalyticsIfConsented();
 
     let active = true;
@@ -673,7 +683,7 @@ export default function App() {
         for (const notif of generated.slice(0, 3)) {
           try {
             new Notification(notif.title, {
-              body: notif.body,
+              body: notif.message,
               tag: notif.dedupeKey,
             });
           } catch {
@@ -1275,6 +1285,7 @@ export default function App() {
 
   const handleOpenRescueRecipes = () => {
     setActiveTab('insights');
+    navigatePage('insights');
     if (isSignedIn && recipes.length === 0 && !recipesLoading) {
       void handleGenerateRecipes();
     }
@@ -1283,17 +1294,13 @@ export default function App() {
   const handleQuickPhotoSelected = (file: File) => {
     setPendingUploadFile(file);
     setActiveTab('scanner');
-    if (currentPage !== 'landing' && currentPage !== 'scanner') {
-      navigatePage('scanner');
-    }
+    navigatePage('scanner');
   };
 
   const handleInspectFromList = (item: PantryItem) => {
     setActiveItem(item);
     setActiveTab('scanner');
-    if (currentPage !== 'landing' && currentPage !== 'scanner') {
-      navigatePage('scanner');
-    }
+    navigatePage('scanner');
   };
 
   const handleSubmitFeedbackToCloud = async (
@@ -1329,6 +1336,87 @@ export default function App() {
     saveLocalUserSettings(normalized);
     if (isCloudVerified && user) {
       await saveUserSettingsToFirestore(user.uid, normalized);
+    }
+  };
+
+  const handleUpdateDisplayName = async (displayName: string) => {
+    if (!user) return;
+    await updateUserDisplayName(user, displayName);
+  };
+
+  const buildItemForHistoryEntry = (
+    entry: ScanHistoryEntry,
+    matchedItem?: PantryItem
+  ): PantryItem => {
+    if (matchedItem) return matchedItem;
+    const score = typeof entry.freshnessScore === 'number' ? entry.freshnessScore : 78;
+    const verdict =
+      score < 50 ? 'Spoiled / Unsafe' : score < 85 ? 'Consume Soon' : 'Peak Freshness';
+    const microbialRisk = score < 50 ? 'High' : score < 85 ? 'Moderate' : 'Low';
+    const est = estimateItemWeightAndValue(entry.category || '');
+    return {
+      id: `history-${entry.id}`,
+      imageUrl: '',
+      scannedAt: entry.scannedAt,
+      storageCondition: 'Refrigerated (4°C)',
+      status: 'active',
+      isLiveAiScan: true,
+      estimatedWeightKg: est.weightKg,
+      estimatedValueUsd: est.valueUsd,
+      checkIns: [
+        {
+          timestamp: entry.scannedAt,
+          freshnessScore: score,
+          note: entry.verdict || `${entry.itemName} (${score}%)`,
+        },
+      ],
+      diagnostic: {
+        itemName: entry.itemName,
+        category: entry.category || (entry.scanType === 'barcode' ? 'Packaged Food' : 'Produce'),
+        freshnessScore: score,
+        confidence: entry.confidence ?? 70,
+        verdict,
+        verdictAction: entry.verdict || verdict,
+        shelfLifeEstimate: 'Review packaging & storage conditions',
+        nutritionalRetention:
+          entry.scanType === 'barcode' ? 'Packaged Barcode Scan' : 'Logged visual scan summary',
+        microbialRisk,
+        surfaceTextureScore: score,
+        surfaceTextureNote: 'Historical inspection summary record.',
+        browningIndexScore: score,
+        browningIndexNote: 'Historical inspection summary record.',
+        moistureLevelScore: score,
+        moistureLevelNote: 'Historical inspection summary record.',
+        storageRecommendation: 'Verify container seal and store according to label instructions.',
+        microbialSummary: 'Visual or barcode screening history entry — not a laboratory microbial assay.',
+        spoilageFlags: [],
+        degradationCurve: [
+          { day: 0, optimalScore: score, ambientScore: score },
+          { day: 1, optimalScore: Math.max(20, score - 5), ambientScore: Math.max(15, score - 14) },
+          { day: 2, optimalScore: Math.max(15, score - 12), ambientScore: Math.max(10, score - 28) },
+        ],
+      },
+    };
+  };
+
+  const handleReopenScanHistory = (entry: ScanHistoryEntry, matchedItem?: PantryItem) => {
+    const resolved = buildItemForHistoryEntry(entry, matchedItem);
+    setActiveItem(resolved);
+    setActiveTab('diagnostics');
+    navigatePage('results');
+  };
+
+  const handleExportHistoryPdf = (entry: ScanHistoryEntry, matchedItem?: PantryItem) => {
+    const resolved = buildItemForHistoryEntry(entry, matchedItem);
+    exportSingleDiagnosticPdf(resolved);
+  };
+
+  const handleDeleteScanHistory = async (entryId: string) => {
+    const next = scanHistory.filter((entry) => entry.id !== entryId);
+    setScanHistory(next);
+    void saveLocalScanHistory(next);
+    if (isCloudVerified && user) {
+      await deleteScanHistoryFromFirestore(user.uid, entryId).catch(() => {});
     }
   };
 
@@ -1423,20 +1511,25 @@ export default function App() {
     tab: AppTab,
     scannerSubMode?: 'photo' | 'barcode'
   ) => {
-    if (currentPage !== 'landing' && currentPage !== 'scanner') {
-      navigatePage('landing');
-    }
     setActiveTab(tab);
     if (tab === 'scanner' && scannerSubMode) {
       setRequestedScannerMode({ mode: scannerSubMode, nonce: Date.now() });
     }
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        document
-          .getElementById('food-analysis')
-          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 60);
-    });
+    if (tab === 'scanner') {
+      navigatePage('scanner');
+    } else if (tab === 'diagnostics') {
+      navigatePage('results');
+    } else if (tab === 'pantry') {
+      navigatePage('inventory');
+    } else if (tab === 'insights') {
+      navigatePage('insights');
+    } else if (tab === 'assistant') {
+      navigatePage('assistant');
+    } else if (tab === 'admin') {
+      navigatePage('admin');
+    } else {
+      navigatePage('scanner');
+    }
   };
 
   const workspaceTabs: {
@@ -1539,7 +1632,7 @@ export default function App() {
                 onResolveSpoilage={handleResolveSpoilage}
                 onRecalibrateStorage={handleRecalibrateStorage}
                 isRecalibrating={isRecalibrating}
-                onOpenDetails={() => setActiveTab('diagnostics')}
+                onOpenDetails={() => navigatePage('results')}
                 onOpenRescueRecipes={handleOpenRescueRecipes}
                 fileInputTriggerRef={fileInputTriggerRef}
                 pendingUploadFile={pendingUploadFile}
@@ -1737,6 +1830,35 @@ export default function App() {
       return renderWorkspace('diagnostics');
     }
 
+    if (currentPage === 'ingredients') {
+      return (
+        <IngredientLabView
+          language={language}
+          isSignedIn={isSignedIn}
+          onRequireSignIn={() => navigatePage('login')}
+          onNavigatePage={navigatePage}
+        />
+      );
+    }
+
+    if (currentPage === 'research') {
+      return (
+        <ResearchCentreView
+          language={language}
+          onNavigatePage={navigatePage}
+          onOpenMethodology={() => setMethodologyOpen(true)}
+        />
+      );
+    }
+
+    if (currentPage === 'insights') {
+      return renderWorkspace('insights');
+    }
+
+    if (currentPage === 'assistant') {
+      return renderWorkspace('assistant');
+    }
+
     if (currentPage === 'notifications') {
       return (
         <NotificationCentreView
@@ -1762,7 +1884,16 @@ export default function App() {
     }
 
     if (currentPage === 'history') {
-      return <ScanHistoryView language={language} entries={scanHistory} />;
+      return (
+        <ScanHistoryView
+          language={language}
+          entries={scanHistory}
+          pantryItems={pantryItems}
+          onReopenEntry={handleReopenScanHistory}
+          onExportPdf={handleExportHistoryPdf}
+          onDeleteEntry={(entryId) => void handleDeleteScanHistory(entryId)}
+        />
+      );
     }
 
     if (currentPage === 'storage-guide') {
@@ -1791,6 +1922,7 @@ export default function App() {
           }}
           settings={userSettings}
           onSaveSettings={handleSaveSettings}
+          onUpdateDisplayName={handleUpdateDisplayName}
           user={user}
           isGuest={Boolean(guestProfile)}
           onNavigatePage={navigatePage}
@@ -1821,21 +1953,24 @@ export default function App() {
       return <NotFoundView language={language} onNavigatePage={navigatePage} />;
     }
 
-    // Default: full Landing Page + Embedded Interactive 7-Tab Workspace
+    // Default: Commercial Multi-Page FoodTech Homepage (dedicated tools live at /scanner, /ingredients, /research, /inventory, /insights, /assistant)
     return (
       <>
         <HeroSection
           language={language}
           activeItem={activeItem}
-          onAnalyzeClick={() => handleJumpToWorkspaceTab('scanner', 'photo')}
+          onAnalyzeClick={() => navigatePage('scanner')}
+          onBarcodeClick={() => handleJumpToWorkspaceTab('scanner', 'barcode')}
+          onQuickScanFile={handleQuickPhotoSelected}
+          onNavigatePage={navigatePage}
           onExploreFeaturesClick={() => scrollToSection('features')}
         />
-        {renderWorkspace()}
         <LandingSections
           language={language}
           pantryItems={pantryItems}
           user={isCloudVerified ? user : null}
           onJumpToWorkspaceTab={handleJumpToWorkspaceTab}
+          onNavigatePage={navigatePage}
           onSubmitFeedbackToCloud={handleSubmitFeedbackToCloud}
         />
       </>
@@ -1946,10 +2081,9 @@ export default function App() {
         />
 
         <MobileBottomNav
-          activeTab={activeTab}
-          onSelectTab={(tab) => handleJumpToWorkspaceTab(tab)}
+          currentPage={currentPage}
+          onNavigatePage={navigatePage}
           language={language}
-          isAdmin={isAdminUser}
           unreadSupportCount={unreadSupportCount}
         />
 

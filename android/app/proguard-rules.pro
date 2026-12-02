@@ -1,0 +1,3 @@
+-keepattributes *Annotation*,Signature
+-keep class com.foodquality.identifier.data.model.** { *; }
+-dontwarn okhttp3.**

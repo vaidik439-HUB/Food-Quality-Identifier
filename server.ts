@@ -932,6 +932,7 @@ export async function createServerApp(options: ServerRuntimeOptions = {}) {
 
       const { promptText, systemInstruction } = buildAnalyzePrompt({
         itemHint: v.data.itemHint,
+        categoryHint: v.data.categoryHint,
         storageCondition: v.data.storageCondition,
         language: v.data.language,
         includeSchemaHint: false,
