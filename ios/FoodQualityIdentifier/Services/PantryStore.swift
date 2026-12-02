@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 #if canImport(FirebaseFirestore)
 import FirebaseFirestore
 #endif
@@ -7,13 +8,24 @@ import FirebaseFirestore
 final class PantryStore: ObservableObject {
     @Published var pantryItems: [PantryItemModel] = []
     @Published var scanHistory: [ScanHistoryEntryModel] = []
+    @Published var preferences: AppPreferences = AppPreferences()
 
     private let pantryKey = "fqi_ios_pantry_items"
     private let historyKey = "fqi_ios_scan_history"
+    private let prefsKey = "fqi_ios_app_preferences"
 
     #if canImport(FirebaseFirestore)
-    private var listener: ListenerRegistration?
+    private var pantryListener: ListenerRegistration?
+    private var historyListener: ListenerRegistration?
     #endif
+
+    var resolvedColorScheme: ColorScheme? {
+        switch preferences.themeMode {
+        case "light": return .light
+        case "dark": return .dark
+        default: return nil
+        }
+    }
 
     init() {
         loadCached()
@@ -28,6 +40,10 @@ final class PantryStore: ObservableObject {
            let decoded = try? JSONDecoder().decode([ScanHistoryEntryModel].self, from: data) {
             scanHistory = decoded
         }
+        if let data = UserDefaults.standard.data(forKey: prefsKey),
+           let decoded = try? JSONDecoder().decode(AppPreferences.self, from: data) {
+            preferences = decoded
+        }
     }
 
     private func persistLocal() {
@@ -37,15 +53,35 @@ final class PantryStore: ObservableObject {
         if let data = try? JSONEncoder().encode(scanHistory) {
             UserDefaults.standard.set(data, forKey: historyKey)
         }
+        if let data = try? JSONEncoder().encode(preferences) {
+            UserDefaults.standard.set(data, forKey: prefsKey)
+        }
+    }
+
+    func setThemeMode(_ mode: String) {
+        preferences.themeMode = mode
+        persistLocal()
+    }
+
+    func setTimezone(_ tz: String) {
+        preferences.timezone = tz
+        persistLocal()
+    }
+
+    func setRemindersEnabled(_ enabled: Bool) {
+        preferences.remindersEnabled = enabled
+        persistLocal()
     }
 
     func startSync(uid: String?) {
         #if canImport(FirebaseFirestore)
-        listener?.remove()
-        listener = nil
+        pantryListener?.remove()
+        pantryListener = nil
+        historyListener?.remove()
+        historyListener = nil
         guard let uid, !uid.isEmpty else { return }
 
-        listener = Firestore.firestore()
+        pantryListener = Firestore.firestore()
             .collection("users").document(uid)
             .collection("pantry")
             .addSnapshotListener { [weak self] snapshot, _ in
@@ -75,12 +111,46 @@ final class PantryStore: ObservableObject {
                     self?.persistLocal()
                 }
             }
+
+        historyListener = Firestore.firestore()
+            .collection("users").document(uid)
+            .collection("scanHistory")
+            .addSnapshotListener { [weak self] snapshot, _ in
+                guard let docs = snapshot?.documents else { return }
+                let mapped: [ScanHistoryEntryModel] = docs.map { doc in
+                    let data = doc.data()
+                    return ScanHistoryEntryModel(
+                        id: doc.documentID,
+                        itemName: (data["itemName"] as? String) ?? doc.documentID,
+                        category: (data["category"] as? String) ?? "Produce",
+                        scanType: (data["scanType"] as? String) ?? "photo",
+                        freshnessScore: data["freshnessScore"] as? Int,
+                        verdict: (data["verdict"] as? String) ?? "",
+                        scannedAt: (data["scannedAt"] as? String) ?? ""
+                    )
+                }.sorted { $0.scannedAt > $1.scannedAt }
+                Task { @MainActor in
+                    self?.scanHistory = mapped
+                    self?.persistLocal()
+                }
+            }
         #endif
     }
 
     func addItem(_ item: PantryItemModel, verifiedUid: String?) {
+        pantryItems.removeAll { $0.id == item.id }
         pantryItems.insert(item, at: 0)
         persistLocal()
+        syncItemToFirestore(item, verifiedUid: verifiedUid)
+    }
+
+    func updateItem(_ item: PantryItemModel, verifiedUid: String?) {
+        pantryItems = pantryItems.map { $0.id == item.id ? item : $0 }
+        persistLocal()
+        syncItemToFirestore(item, verifiedUid: verifiedUid)
+    }
+
+    private func syncItemToFirestore(_ item: PantryItemModel, verifiedUid: String?) {
         #if canImport(FirebaseFirestore)
         guard let uid = verifiedUid, !uid.isEmpty else { return }
         let payload: [String: Any] = [
@@ -143,7 +213,8 @@ final class PantryStore: ObservableObject {
     }
 
     func recordHistory(_ entry: ScanHistoryEntryModel, verifiedUid: String?) {
-        scanHistory = Array(([entry] + scanHistory).prefix(60))
+        let deduped = scanHistory.filter { $0.id != entry.id }
+        scanHistory = Array(([entry] + deduped).prefix(60))
         persistLocal()
         #if canImport(FirebaseFirestore)
         guard let uid = verifiedUid, !uid.isEmpty else { return }
@@ -164,16 +235,31 @@ final class PantryStore: ObservableObject {
         #endif
     }
 
-    static func daysRemaining(expiryIso: String) -> Int? {
+    func deleteHistoryEntry(id: String, verifiedUid: String?) {
+        scanHistory.removeAll { $0.id == id }
+        persistLocal()
+        #if canImport(FirebaseFirestore)
+        guard let uid = verifiedUid, !uid.isEmpty else { return }
+        Firestore.firestore().collection("users").document(uid)
+            .collection("scanHistory").document(id)
+            .delete()
+        #endif
+    }
+
+    static func daysRemaining(expiryIso: String, timezoneIdentifier: String? = nil) -> Int? {
         let prefix = String(expiryIso.prefix(10))
         guard prefix.count == 10 else { return nil }
+        let tz = timezoneIdentifier.flatMap { TimeZone(identifier: $0) } ?? TimeZone.current
+        var calendar = Calendar.current
+        calendar.timeZone = tz
+
         let fmt = DateFormatter()
-        fmt.calendar = Calendar.current
-        fmt.timeZone = TimeZone.current
+        fmt.calendar = calendar
+        fmt.timeZone = tz
         fmt.dateFormat = "yyyy-MM-dd"
         guard let target = fmt.date(from: prefix) else { return nil }
-        let startToday = Calendar.current.startOfDay(for: Date())
-        let startTarget = Calendar.current.startOfDay(for: target)
-        return Calendar.current.dateComponents([.day], from: startToday, to: startTarget).day
+        let startToday = calendar.startOfDay(for: Date())
+        let startTarget = calendar.startOfDay(for: target)
+        return calendar.dateComponents([.day], from: startToday, to: startTarget).day
     }
 }

@@ -66,24 +66,28 @@ export const NotificationCentreView: React.FC<NotificationCentreViewProps> = ({
   };
 
   return (
-    <section className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2937] dark:text-slate-100">
+    <section className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+      <div className="fqi-card p-6 sm:p-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#15803D] dark:text-[#34D399]">
+            <Bell className="w-3.5 h-3.5" />
+            <span>Expiry & Safety Feed</span>
+          </div>
+          <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--fqi-ink)]">
             {copy.title}
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{copy.subtitle}</p>
-          <p className="font-mono text-xs text-[#087F5B] dark:text-emerald-400 mt-1">
+          <p className="text-sm text-[var(--fqi-ink-muted)]">{copy.subtitle}</p>
+          <p className="font-mono text-[11px] text-[#12382A] dark:text-[#34D399] pt-0.5">
             {copy.timezoneBadgeLabel}: {settings.timezone}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             disabled={evaluating}
             onClick={() => void onEvaluateNow()}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#12382A] hover:bg-[#0B261C] dark:bg-[#15803D] dark:hover:bg-[#166534] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${evaluating ? 'animate-spin' : ''}`} />
             <span>{copy.checkNowBtn}</span>
@@ -91,27 +95,29 @@ export const NotificationCentreView: React.FC<NotificationCentreViewProps> = ({
           <button
             type="button"
             onClick={onMarkAllRead}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#1F2937] dark:text-slate-100 inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--fqi-surface)] border border-[var(--fqi-border)] hover:border-[#12382A] dark:hover:border-[#34D399] text-xs font-semibold text-[var(--fqi-ink)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <CheckCheck className="w-4 h-4 text-[#087F5B] dark:text-emerald-400" />
+            <CheckCheck className="w-4 h-4 text-[#15803D] dark:text-[#34D399]" />
             <span>{copy.markAllReadBtn}</span>
           </button>
         </div>
       </div>
 
       {/* Browser Push Card */}
-      <div className="bv-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="fqi-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <BellRing className="w-5 h-5 text-[#087F5B] dark:text-emerald-400 shrink-0 mt-0.5" />
+          <div className="w-10 h-10 rounded-xl bg-[var(--fqi-surface-subtle)] border border-[var(--fqi-border)] flex items-center justify-center shrink-0">
+            <BellRing className="w-4.5 h-4.5 text-[#12382A] dark:text-[#34D399]" />
+          </div>
           <div className="space-y-1">
-            <h2 className="text-sm font-bold text-[#1F2937] dark:text-slate-100">
+            <h2 className="font-serif text-base font-semibold text-[var(--fqi-ink)]">
               {copy.pushCardTitle}
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-300">
+            <p className="text-xs text-[var(--fqi-ink-muted)] leading-relaxed">
               {pushPermission === 'granted' ? copy.pushEnabledDesc : copy.pushDisabledDesc}
             </p>
             {pushMessage && (
-              <p className="text-xs font-medium text-[#087F5B] dark:text-emerald-400">
+              <p className="text-xs font-medium text-[#15803D] dark:text-[#34D399]">
                 {pushMessage}
               </p>
             )}
@@ -121,7 +127,7 @@ export const NotificationCentreView: React.FC<NotificationCentreViewProps> = ({
           <button
             type="button"
             onClick={() => void handleEnablePushClick()}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 dark:bg-emerald-700 text-white text-xs font-semibold shrink-0 cursor-pointer"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#12382A] hover:bg-[#0B261C] dark:bg-[#15803D] text-white text-xs font-semibold shrink-0 transition-colors cursor-pointer"
           >
             {copy.enablePushBtn}
           </button>
@@ -129,24 +135,24 @@ export const NotificationCentreView: React.FC<NotificationCentreViewProps> = ({
       </div>
 
       {/* Honest Delivery Channel Status */}
-      <div className="rounded-2xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 p-4 space-y-2.5 text-xs">
-        <p className="font-mono text-[10px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400">
+      <div className="rounded-2xl bg-[var(--fqi-surface-subtle)] border border-[var(--fqi-border)] p-4 sm:p-5 space-y-3 text-xs">
+        <p className="font-mono text-[10px] uppercase tracking-[0.14em] font-semibold text-[var(--fqi-ink-muted)]">
           Delivery Channel Status (This Build)
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5">
-            <p className="font-semibold text-[#1F2937] dark:text-slate-100">In-App Notification Centre</p>
-            <p className="text-[11px] font-bold text-[#066346] dark:text-emerald-400 mt-0.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-xl bg-[var(--fqi-surface)] border border-[var(--fqi-border)] p-3">
+            <p className="font-semibold text-[var(--fqi-ink)]">In-App Notification Centre</p>
+            <p className="text-[11px] font-semibold text-[#15803D] dark:text-[#34D399] mt-0.5">
               {settings.inAppEnabled ? 'Active' : 'Paused in Settings'}
             </p>
           </div>
-          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5">
-            <p className="font-semibold text-[#1F2937] dark:text-slate-100">Session Browser Alerts</p>
+          <div className="rounded-xl bg-[var(--fqi-surface)] border border-[var(--fqi-border)] p-3">
+            <p className="font-semibold text-[var(--fqi-ink)]">Session Browser Alerts</p>
             <p
-              className={`text-[11px] font-bold mt-0.5 ${
+              className={`text-[11px] font-semibold mt-0.5 ${
                 pushPermission === 'granted' && settings.pushEnabled
-                  ? 'text-[#066346] dark:text-emerald-400'
-                  : 'text-amber-700 dark:text-amber-300'
+                  ? 'text-[#15803D] dark:text-[#34D399]'
+                  : 'text-[#B45309] dark:text-amber-300'
               }`}
             >
               {pushPermission === 'granted' && settings.pushEnabled
@@ -154,15 +160,15 @@ export const NotificationCentreView: React.FC<NotificationCentreViewProps> = ({
                 : 'Inactive until permitted'}
             </p>
           </div>
-          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5">
-            <p className="font-semibold text-[#1F2937] dark:text-slate-100">Closed-Tab Background Push</p>
-            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+          <div className="rounded-xl bg-[var(--fqi-surface)] border border-[var(--fqi-border)] p-3">
+            <p className="font-semibold text-[var(--fqi-ink)]">Closed-Tab Background Push</p>
+            <p className="text-[11px] font-medium text-[var(--fqi-ink-muted)] mt-0.5">
               Future Feature — Not active in this build
             </p>
           </div>
-          <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5">
-            <p className="font-semibold text-[#1F2937] dark:text-slate-100">Email Expiry Reminders</p>
-            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+          <div className="rounded-xl bg-[var(--fqi-surface)] border border-[var(--fqi-border)] p-3">
+            <p className="font-semibold text-[var(--fqi-ink)]">Email Expiry Reminders</p>
+            <p className="text-[11px] font-medium text-[var(--fqi-ink-muted)] mt-0.5">
               Future Feature — Not active in this build
             </p>
           </div>
@@ -171,7 +177,7 @@ export const NotificationCentreView: React.FC<NotificationCentreViewProps> = ({
 
       {/* Filter Bar */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-900/90 rounded-xl">
+        <div className="flex items-center gap-1 p-1 bg-[var(--fqi-surface-subtle)] border border-[var(--fqi-border)] rounded-xl">
           {(
             [
               { id: 'all', label: copy.filterAll },
@@ -183,10 +189,10 @@ export const NotificationCentreView: React.FC<NotificationCentreViewProps> = ({
               key={f.id}
               type="button"
               onClick={() => setFilter(f.id)}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 filter === f.id
-                  ? 'bg-white dark:bg-slate-800 text-[#1F2937] dark:text-slate-100 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400'
+                  ? 'bg-[var(--fqi-surface)] text-[#12382A] dark:text-[#34D399] shadow-xs border border-[var(--fqi-border-subtle)]'
+                  : 'text-[var(--fqi-ink-muted)] hover:text-[var(--fqi-ink)]'
               }`}
             >
               {f.label}
@@ -197,20 +203,20 @@ export const NotificationCentreView: React.FC<NotificationCentreViewProps> = ({
         <button
           type="button"
           onClick={() => onNavigatePage('inventory')}
-          className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#1F2937] dark:text-slate-100 inline-flex items-center gap-1.5 cursor-pointer"
+          className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-[var(--fqi-surface)] border border-[var(--fqi-border)] hover:border-[#12382A] dark:hover:border-[#34D399] text-xs font-semibold text-[var(--fqi-ink)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
         >
-          <Archive className="w-3.5 h-3.5 text-[#087F5B]" />
+          <Archive className="w-3.5 h-3.5 text-[#15803D] dark:text-[#34D399]" />
           <span>{copy.viewInPantryBtn}</span>
         </button>
       </div>
 
       {/* Notifications Feed */}
-      <div className="bv-card rounded-2xl divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+      <div className="fqi-card divide-y divide-[var(--fqi-border-subtle)] overflow-hidden">
         {filtered.length === 0 ? (
-          <div className="p-10 text-center space-y-2">
-            <Bell className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
-            <p className="text-sm font-bold text-[#1F2937] dark:text-slate-100">{copy.emptyTitle}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+          <div className="p-12 text-center space-y-2.5">
+            <Bell className="w-8 h-8 text-[var(--fqi-ink-muted)]/50 mx-auto" />
+            <p className="font-serif text-base font-semibold text-[var(--fqi-ink)]">{copy.emptyTitle}</p>
+            <p className="text-xs text-[var(--fqi-ink-muted)] max-w-md mx-auto leading-relaxed">
               {copy.emptyHint}
             </p>
           </div>
@@ -218,32 +224,32 @@ export const NotificationCentreView: React.FC<NotificationCentreViewProps> = ({
           filtered.map((n) => (
             <div
               key={n.id}
-              className={`p-4 sm:px-6 flex flex-col sm:flex-row sm:items-start justify-between gap-4 ${
-                n.read ? 'opacity-75' : 'bg-emerald-50/35 dark:bg-emerald-950/15'
+              className={`p-4 sm:px-6 flex flex-col sm:flex-row sm:items-start justify-between gap-4 transition-colors ${
+                n.read ? 'opacity-75' : 'bg-[var(--fqi-surface-subtle)]/75'
               }`}
             >
               <div className="space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
+                    className={`font-mono text-[10px] font-semibold uppercase px-2 py-0.5 rounded-md ${
                       n.severity === 'urgent'
-                        ? 'bg-rose-100 dark:bg-rose-950/70 text-[#DC2626] dark:text-rose-300'
+                        ? 'bg-rose-100 dark:bg-rose-950/70 text-[#B91C1C] dark:text-rose-300'
                         : n.severity === 'warning'
-                          ? 'bg-amber-100 dark:bg-amber-950/70 text-[#9A4600] dark:text-amber-300'
-                          : 'bg-emerald-100 dark:bg-emerald-950/70 text-[#066346] dark:text-emerald-300'
+                          ? 'bg-amber-100 dark:bg-amber-950/70 text-[#B45309] dark:text-amber-300'
+                          : 'bg-[#E6EFE8] dark:bg-emerald-950/70 text-[#12382A] dark:text-emerald-300'
                     }`}
                   >
                     {n.severity}
                   </span>
-                  <h3 className="text-sm font-bold text-[#1F2937] dark:text-slate-100">{n.title}</h3>
-                  <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                  <h3 className="text-sm font-semibold text-[var(--fqi-ink)]">{n.title}</h3>
+                  <span className="font-mono text-[11px] text-[var(--fqi-ink-muted)]">
                     · {formatRelativeTime(n.createdAt, language)}
                   </span>
                 </div>
-                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200">{n.message}</p>
+                <p className="text-xs sm:text-sm text-[var(--fqi-ink)]/90">{n.message}</p>
                 {n.safetyNote && (
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 inline-flex items-start gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5 text-[#EA7317] shrink-0 mt-0.5" />
+                  <p className="text-[11px] text-[var(--fqi-ink-muted)] inline-flex items-start gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5 text-[#B45309] dark:text-amber-400 shrink-0 mt-0.5" />
                     <span>{n.safetyNote}</span>
                   </p>
                 )}
@@ -254,7 +260,7 @@ export const NotificationCentreView: React.FC<NotificationCentreViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onMarkRead(n.id)}
-                    className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#087F5B]/10 dark:bg-emerald-500/15 text-[#066346] dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#E6EFE8] dark:bg-emerald-500/15 text-[#12382A] dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Check className="w-3.5 h-3.5" />
                     <span>{copy.markReadBtn}</span>
@@ -264,7 +270,7 @@ export const NotificationCentreView: React.FC<NotificationCentreViewProps> = ({
                   type="button"
                   onClick={() => onDeleteNotification(n.id)}
                   aria-label={copy.deleteBtn}
-                  className="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-[#DC2626] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  className="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[var(--fqi-surface-subtle)] border border-[var(--fqi-border)] text-[var(--fqi-ink-muted)] hover:text-[#B91C1C] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

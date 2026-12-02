@@ -1,42 +1,55 @@
 package com.foodquality.identifier.ui.screens
 
+import android.content.Intent
 import android.graphics.ImageDecoder
+import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.foodquality.identifier.ui.theme.AmberWarning
 import com.foodquality.identifier.ui.theme.CrimsonDanger
-import com.foodquality.identifier.ui.theme.EmeraldPrimary
+import com.foodquality.identifier.ui.theme.FqiCard
+import com.foodquality.identifier.ui.theme.FqiSectionHeader
 import com.foodquality.identifier.ui.viewmodel.AppUiState
 import com.foodquality.identifier.ui.viewmodel.MainViewModel
 
@@ -51,6 +64,7 @@ fun ScannerScreen(
     onSavedToPantry: () -> Unit,
 ) {
     val context = LocalContext.current
+    var scanModeIndex by remember { mutableIntStateOf(0) } // 0 = Photo AI, 1 = Barcode
     var barcodeInput by remember { mutableStateOf("") }
 
     val cameraLauncher = rememberLauncherForActivityResult(
@@ -80,26 +94,39 @@ fun ScannerScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(
-            text = "Food Photo & Barcode Scanner",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
+        FqiSectionHeader(
+            eyebrow = "Visual & Label Inspection",
+            title = "Food Quality Scanner",
+            subtitle = "Capture food surface freshness or look up packaged GS1/EAN barcodes.",
         )
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text("1. Food Category Context", fontWeight = FontWeight.SemiBold)
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            SegmentedButton(
+                selected = scanModeIndex == 0,
+                onClick = { scanModeIndex = 0 },
+                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                label = { Text("Photo AI Screening") },
+            )
+            SegmentedButton(
+                selected = scanModeIndex == 1,
+                onClick = { scanModeIndex = 1 },
+                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                label = { Text("Barcode Lookup") },
+            )
+        }
+
+        if (scanModeIndex == 0) {
+            FqiCard {
+                Text(
+                    text = "1. Food Category Context",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CATEGORIES.forEach { cat ->
                         FilterChip(
@@ -110,7 +137,12 @@ fun ScannerScreen(
                     }
                 }
 
-                Text("2. Storage Temperature", fontWeight = FontWeight.SemiBold)
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "2. Storage Temperature",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     STORAGES.forEach { st ->
                         FilterChip(
@@ -121,6 +153,7 @@ fun ScannerScreen(
                     }
                 }
 
+                Spacer(modifier = Modifier.height(14.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -129,6 +162,7 @@ fun ScannerScreen(
                         onClick = { cameraLauncher.launch(null) },
                         enabled = !uiState.scanning,
                         modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp),
                     ) {
                         Text("Camera Photo")
                     }
@@ -136,23 +170,25 @@ fun ScannerScreen(
                         onClick = { galleryLauncher.launch("image/*") },
                         enabled = !uiState.scanning,
                         modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp),
                     ) {
                         Text("Pick Image")
                     }
                 }
             }
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text("Packaged Food Barcode Lookup", fontWeight = FontWeight.SemiBold)
+        } else {
+            FqiCard {
+                Text(
+                    text = "Packaged Food Barcode Lookup",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Queries public product catalogs plus preliminary 14-digit FSSAI syntax validation.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
                 OutlinedTextField(
                     value = barcodeInput,
                     onValueChange = { barcodeInput = it.filter { ch -> ch.isDigit() } },
@@ -160,10 +196,12 @@ fun ScannerScreen(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                Spacer(modifier = Modifier.height(10.dp))
                 Button(
                     onClick = { viewModel.lookupBarcode(barcodeInput) },
                     enabled = !uiState.scanning && barcodeInput.length >= 8,
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
                 ) {
                     Text("Lookup Product & Nutrition")
                 }
@@ -171,116 +209,173 @@ fun ScannerScreen(
         }
 
         if (uiState.scanning) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                CircularProgressIndicator()
+            FqiCard(subtle = true) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator(strokeWidth = 2.5.dp)
+                    Text(
+                        text = if (scanModeIndex == 0) {
+                            "Running Cloud AI surface inspection..."
+                        } else {
+                            "Querying public barcode registry..."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
         }
 
         if (!uiState.scanError.isNullOrBlank()) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+            FqiCard(subtle = true) {
                 Text(
                     text = uiState.scanError,
                     color = CrimsonDanger,
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(14.dp),
                 )
             }
         }
 
         uiState.lastDiagnostic?.let { diag ->
             val verdictColor = when {
-                diag.freshnessScore >= 75 -> EmeraldPrimary
+                diag.freshnessScore >= 75 -> MaterialTheme.colorScheme.primary
                 diag.freshnessScore >= 45 -> AmberWarning
                 else -> CrimsonDanger
             }
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+            FqiCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top,
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(diag.itemName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Text("${diag.category} • ${diag.verdict}", color = verdictColor, fontWeight = FontWeight.SemiBold)
-                        }
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "${diag.freshnessScore}/100",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
+                            text = diag.category.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = diag.itemName,
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                        Text(
+                            text = diag.verdict,
                             color = verdictColor,
+                            style = MaterialTheme.typography.titleSmall,
                         )
                     }
-
-                    Text("Storage Guidance: ${diag.storageRecommendation}", style = MaterialTheme.typography.bodyMedium)
-                    Text("Estimated Shelf Life: ${diag.shelfLifeEstimate}", style = MaterialTheme.typography.bodySmall)
-
-                    HorizontalDivider()
-
                     Text(
-                        text = "Observable Surface Cues vs. Requires Lab Testing",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        text = "${diag.freshnessScore}/100",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = verdictColor,
                     )
-                    Text(
-                        text = "Observed visually: Surface texture ${diag.surfaceTextureScore}/100, browning ${diag.browningIndexScore}/100, moisture ${diag.moistureLevelScore}/100. ${diag.surfaceTextureNote}",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    Text(
-                        text = "Requires laboratory testing: ${diag.visualDisclaimer ?: "Chemical residues, artificial ripening agents (CaC2), and microbial pathogens cannot be confirmed from an image alone."}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                }
 
-                    Button(
-                        onClick = {
-                            viewModel.saveLastDiagnosticToPantry()
-                            onSavedToPantry()
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Save Inspection to Pantry")
-                    }
+                Spacer(modifier = Modifier.height(10.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth((diag.freshnessScore.coerceIn(0, 100) / 100f))
+                            .background(verdictColor),
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                Text("Storage Guidance: ${diag.storageRecommendation}", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = "Estimated Shelf Life: ${diag.shelfLifeEstimate}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "Observable Surface Cues vs. Requires Lab Testing",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Observed visually: Surface texture ${diag.surfaceTextureScore}/100, browning ${diag.browningIndexScore}/100, moisture ${diag.moistureLevelScore}/100. ${diag.surfaceTextureNote}",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Requires laboratory testing: ${diag.visualDisclaimer ?: "Chemical residues, artificial ripening agents (CaC2), and microbial pathogens cannot be confirmed from an image alone."}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+                Button(
+                    onClick = {
+                        viewModel.saveLastDiagnosticToPantry()
+                        onSavedToPantry()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                ) {
+                    Text("Save Inspection to Pantry")
                 }
             }
         }
 
         uiState.lastBarcodeProduct?.let { prod ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(prod.productName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    if (prod.brand.isNotBlank()) {
-                        Text("Brand: ${prod.brand}", style = MaterialTheme.typography.bodyMedium)
-                    }
-                    Text("Barcode: ${prod.barcode}", style = MaterialTheme.typography.labelLarge)
-                    if (prod.ingredientsText.isNotBlank()) {
-                        Text("Ingredients: ${prod.ingredientsText}", style = MaterialTheme.typography.bodySmall)
-                    }
-                    prod.fssaiInfo?.takeIf { it.licenseNumber.isNotBlank() }?.let { fssai ->
+            FqiCard {
+                Text(
+                    text = "BARCODE #${prod.barcode}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(prod.productName, style = MaterialTheme.typography.titleLarge)
+                if (prod.brand.isNotBlank()) {
+                    Text(
+                        text = "Brand: ${prod.brand}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (prod.ingredientsText.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Ingredients", style = MaterialTheme.typography.titleSmall)
+                    Text(prod.ingredientsText, style = MaterialTheme.typography.bodySmall)
+                }
+                prod.fssaiInfo?.takeIf { it.licenseNumber.isNotBlank() }?.let { fssai ->
+                    Spacer(modifier = Modifier.height(10.dp))
+                    FqiCard(subtle = true, padding = 12.dp) {
                         Text(
-                            text = "FSSAI Preliminary Format: ${fssai.licenseNumber} (${if (fssai.isValidFormat) "14-digit format valid" else "check format"}) — Verify official licence at foscos.fssai.gov.in",
-                            style = MaterialTheme.typography.bodySmall,
+                            text = "FSSAI Preliminary Format: ${fssai.licenseNumber} (${if (fssai.isValidFormat) "14-digit format valid" else "check format"})",
+                            style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                         )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Format syntax check only — confirm live registration on the official FoSCoS portal.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(fssai.foscosVerifyUrl))
+                                context.startActivity(intent)
+                            },
+                            shape = RoundedCornerShape(8.dp),
+                        ) {
+                            Text("Verify on FoSCoS Portal")
+                        }
                     }
                 }
             }

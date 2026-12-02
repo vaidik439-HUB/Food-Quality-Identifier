@@ -160,6 +160,53 @@ data class SafetySearchResponse(
     val error: String? = null,
 )
 
+data class AdminHealthDto(
+    val ok: Boolean = false,
+    val runtime: String = "",
+    val aiConfigured: Boolean = false,
+    val kvBound: Boolean = false,
+    val edgeFreshnessModelAvailable: Boolean = false,
+    val firebaseProjectId: String? = null,
+    val defaultTimezone: String = "Asia/Kolkata",
+    val cronSchedule: String = "0 2 * * *",
+)
+
+data class AdminTelemetrySnapshotDto(
+    val dateKey: String = "",
+    val aiRequests: Int = 0,
+    val visionRequests: Int = 0,
+    val textRequests: Int = 0,
+    val successCount: Int = 0,
+    val failureCount: Int = 0,
+    val fallbackCount: Int = 0,
+    val quotaExhaustedCount: Int = 0,
+    val rateLimitBlockedCount: Int = 0,
+    val authFailureCount: Int = 0,
+    val uploadRejectedCount: Int = 0,
+    val avgLatencyMs: Double = 0.0,
+    val maxLatencyMs: Double = 0.0,
+)
+
+data class AdminTelemetryResponse(
+    val ok: Boolean = false,
+    val telemetry: AdminTelemetrySnapshotDto? = null,
+    val error: String? = null,
+)
+
+data class AdminSecurityEventDto(
+    val id: String = "",
+    val ts: String = "",
+    val category: String = "",
+    val endpoint: String = "",
+    val detail: String = "",
+)
+
+data class AdminSecurityEventsResponse(
+    val ok: Boolean = false,
+    val events: List<AdminSecurityEventDto> = emptyList(),
+    val error: String? = null,
+)
+
 data class PantryItemEntity(
     val id: String,
     val itemName: String,
@@ -197,4 +244,10 @@ data class ResearchDossier(
     val keyTakeaways: List<String>,
     val authorityName: String,
     val authorityUrl: String,
+)
+
+data class AppPreferences(
+    val themeMode: String = "system", // "system" | "light" | "dark"
+    val timezone: String = "Asia/Kolkata",
+    val remindersEnabled: Boolean = true,
 )

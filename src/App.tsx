@@ -76,6 +76,7 @@ import { ADMIN_STRINGS } from './i18n/adminStrings';
 import { APP20_STRINGS } from './i18n/app20Strings';
 import { EXTRA_STRINGS } from './i18n/extraStrings';
 import { TopNav } from './components/TopNav';
+import { AppSidebar } from './components/AppSidebar';
 import { OfflineBanner } from './components/OfflineBanner';
 import { HeroSection } from './components/HeroSection';
 import { LandingSections } from './components/LandingSections';
@@ -94,6 +95,7 @@ import { ScanHistoryView } from './components/ScanHistoryView';
 import { StorageGuideView } from './components/StorageGuideView';
 import { IngredientLabView } from './components/IngredientLabView';
 import { ResearchCentreView } from './components/ResearchCentreView';
+import { UserProfileView } from './components/UserProfileView';
 import { UserSettingsView } from './components/UserSettingsView';
 import { NotFoundView } from './components/NotFoundView';
 import { CookieConsentBanner } from './components/CookieConsentBanner';
@@ -163,6 +165,7 @@ const PAGE_TO_PATH: Record<Exclude<AppPage, 'not-found'>, string> = {
   notifications: '/notifications',
   history: '/history',
   'storage-guide': '/storage-guide',
+  profile: '/profile',
   settings: '/settings',
   privacy: '/privacy',
   terms: '/terms',
@@ -318,6 +321,24 @@ export default function App() {
   const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | null>(null);
   const [guidesOpen, setGuidesOpen] = useState(false);
   const [methodologyOpen, setMethodologyOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('fqi_sidebar_open') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+  const handleToggleSidebar = useCallback(() => {
+    setSidebarOpen((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('fqi_sidebar_open', String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
   const [requestedScannerMode, setRequestedScannerMode] = useState<{
     mode: 'photo' | 'barcode';
     nonce: number;
@@ -1555,13 +1576,10 @@ export default function App() {
   const renderWorkspace = (forcedTab?: AppTab) => {
     const resolvedTab = forcedTab ?? activeTab;
     return (
-      <section
-        id="food-analysis"
-        className="scroll-mt-20 py-6 sm:py-8 border-y border-slate-200/80 dark:border-slate-800/80 bg-white/50 dark:bg-[#0C1322]/60"
-      >
+      <section id="food-analysis" className="scroll-mt-20">
         {!forcedTab && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[#087F5B] dark:text-[#22C55E]">
+            <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[#15803D] dark:text-[#34D399]">
               {wsLabel}
             </span>
 
@@ -1583,14 +1601,14 @@ export default function App() {
                     className={`relative min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                       isActive
                         ? 'text-white'
-                        : 'bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-[#4B5563] dark:text-slate-300 hover:text-[#1F2937] dark:hover:text-white'
+                        : 'bg-[#EEF3EE] dark:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] text-[#565E59] dark:text-[#9CA8A1] hover:text-[#1B1E1C] dark:hover:text-[#F2F5F2]'
                     }`}
                   >
                     {isActive && (
                       <motion.span
                         layoutId="workspaceTabActiveIndicator"
                         transition={SPRING_SNAPPY}
-                        className="absolute inset-0 rounded-xl bg-[#087F5B] shadow-sm -z-0"
+                        className="absolute inset-0 rounded-xl bg-[#12382A] dark:bg-[#15803D] shadow-sm -z-0"
                         aria-hidden="true"
                       />
                     )}
@@ -1600,8 +1618,8 @@ export default function App() {
                       <span
                         className={`relative z-10 min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[10px] font-bold inline-flex items-center justify-center ${
                           isActive
-                            ? 'bg-[#BEF264] text-[#101828]'
-                            : 'bg-[#087F5B] text-white'
+                            ? 'bg-[#34D399] text-[#0B110E]'
+                            : 'bg-[#12382A] text-white dark:bg-[#15803D]'
                         }`}
                       >
                         {tab.badge}
@@ -1689,6 +1707,7 @@ export default function App() {
             {resolvedTab === 'insights' && (
               <InsightsView
                 items={pantryItems}
+                scanHistory={scanHistory}
                 activeItem={activeItem}
                 onInspectItem={handleInspectFromList}
                 recipes={recipes}
@@ -1755,25 +1774,25 @@ export default function App() {
     const points = isPrivacy ? s.privacyPoints : s.termsPoints;
     return (
       <section className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
-        <div className="bv-card rounded-2xl p-6 sm:p-8 space-y-6">
-          <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+        <div className="fqi-card rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="flex items-center gap-3 border-b border-[#E3E6DF] dark:border-[#26352D] pb-4">
             {isPrivacy ? (
-              <ShieldCheck className="w-6 h-6 text-[#087F5B] dark:text-emerald-400 shrink-0" />
+              <ShieldCheck className="w-6 h-6 text-[#15803D] dark:text-[#34D399] shrink-0" />
             ) : (
-              <FileText className="w-6 h-6 text-[#2563EB] dark:text-blue-400 shrink-0" />
+              <FileText className="w-6 h-6 text-[#12382A] dark:text-[#34D399] shrink-0" />
             )}
             <div>
-              <h1 className="text-2xl font-extrabold text-[#1F2937] dark:text-slate-100">{title}</h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{updated}</p>
+              <h1 className="font-serif text-2xl font-semibold text-[#1B1E1C] dark:text-[#F2F5F2]">{title}</h1>
+              <p className="text-xs text-[#565E59] dark:text-[#9CA8A1] mt-0.5">{updated}</p>
             </div>
           </div>
           <div className="space-y-4">
             {points.map((pt) => (
               <div key={pt.heading} className="space-y-1">
-                <h2 className="text-sm sm:text-base font-bold text-[#1F2937] dark:text-slate-100">
+                <h2 className="text-sm sm:text-base font-bold text-[#1B1E1C] dark:text-[#F2F5F2]">
                   {pt.heading}
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#565E59] dark:text-[#9CA8A1] leading-relaxed">
                   {pt.body}
                 </p>
               </div>
@@ -1905,6 +1924,23 @@ export default function App() {
       );
     }
 
+    if (currentPage === 'profile') {
+      return (
+        <UserProfileView
+          language={language}
+          user={user}
+          guestProfile={guestProfile}
+          isAdmin={isAdminUser}
+          pantryItems={pantryItems}
+          scanHistory={scanHistory}
+          settings={userSettings}
+          onUpdateDisplayName={handleUpdateDisplayName}
+          onNavigatePage={navigatePage}
+          onSignOut={() => void handleSignOut()}
+        />
+      );
+    }
+
     if (currentPage === 'settings') {
       return (
         <UserSettingsView
@@ -1922,10 +1958,8 @@ export default function App() {
           }}
           settings={userSettings}
           onSaveSettings={handleSaveSettings}
-          onUpdateDisplayName={handleUpdateDisplayName}
-          user={user}
-          isGuest={Boolean(guestProfile)}
           onNavigatePage={navigatePage}
+          onOpenCookieSettings={() => setCookieBannerVisible(true)}
         />
       );
     }
@@ -1953,7 +1987,7 @@ export default function App() {
       return <NotFoundView language={language} onNavigatePage={navigatePage} />;
     }
 
-    // Default: Commercial Multi-Page FoodTech Homepage (dedicated tools live at /scanner, /ingredients, /research, /inventory, /insights, /assistant)
+    // Default: Food Intelligence Home Dashboard
     return (
       <>
         <HeroSection
@@ -1968,6 +2002,9 @@ export default function App() {
         <LandingSections
           language={language}
           pantryItems={pantryItems}
+          notifications={notifications}
+          scanHistory={scanHistory}
+          timezone={userSettings.timezone}
           user={isCloudVerified ? user : null}
           onJumpToWorkspaceTab={handleJumpToWorkspaceTab}
           onNavigatePage={navigatePage}
@@ -1979,106 +2016,123 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bv-botanical-canvas text-[#1F2937] dark:text-slate-100 flex flex-col">
-        <TopNav
+      <div className="min-h-screen bv-botanical-canvas text-[#18201B] dark:text-[#F2F5F2] flex">
+        <AppSidebar
+          currentPage={currentPage}
+          onNavigatePage={navigatePage}
           user={user}
           guestProfile={guestProfile}
-          authReady={authReady}
           isAdmin={isAdminUser}
-          currentPage={currentPage}
           unreadNotificationCount={unreadNotificationCount}
-          onNavigatePage={navigatePage}
-          onSignIn={() => void handleSignIn()}
-          onGuestSignIn={() => void handleGuestSignIn()}
-          onSignOut={() => void handleSignOut()}
           language={language}
-          onChangeLanguage={(nextLang) => {
-            setLanguage(nextLang);
-            trackEvent('language_changed', { language: nextLang });
-            if (recipes.length > 0) {
-              setRecipes([]);
-            }
-          }}
-          theme={theme}
-          onToggleTheme={() => {
-            const nextTheme = theme === 'dark' ? 'light' : 'dark';
-            setTheme(nextTheme);
-            trackEvent('theme_changed', { theme: nextTheme });
-          }}
-          onNavigateSection={scrollToSection}
+          onSignOut={() => void handleSignOut()}
+          isOpen={sidebarOpen}
+          onToggleOpen={handleToggleSidebar}
         />
 
-        <OfflineBanner language={language} />
+        <div className={`${sidebarOpen ? 'lg:pl-[252px]' : 'lg:pl-0'} flex-1 flex flex-col min-w-0 transition-[padding] duration-200 ease-out`}>
+          <TopNav
+            user={user}
+            guestProfile={guestProfile}
+            authReady={authReady}
+            isAdmin={isAdminUser}
+            currentPage={currentPage}
+            unreadNotificationCount={unreadNotificationCount}
+            onNavigatePage={navigatePage}
+            onSignIn={() => void handleSignIn()}
+            onGuestSignIn={() => void handleGuestSignIn()}
+            onSignOut={() => void handleSignOut()}
+            language={language}
+            onChangeLanguage={(nextLang) => {
+              setLanguage(nextLang);
+              trackEvent('language_changed', { language: nextLang });
+              if (recipes.length > 0) {
+                setRecipes([]);
+              }
+            }}
+            theme={theme}
+            onToggleTheme={() => {
+              const nextTheme = theme === 'dark' ? 'light' : 'dark';
+              setTheme(nextTheme);
+              trackEvent('theme_changed', { theme: nextTheme });
+            }}
+            onNavigateSection={scrollToSection}
+            sidebarOpen={sidebarOpen}
+            onToggleSidebar={handleToggleSidebar}
+          />
 
-        {isUnverifiedEmailUser && currentPage !== 'verify-email' && (
-          <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 pt-3">
-            <div
-              role="status"
-              className="rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-500/35 px-4 py-2.5 text-xs text-[#602A00] dark:text-amber-200 flex flex-wrap items-center justify-between gap-3"
-            >
-              <div className="inline-flex items-center gap-2">
-                <ShieldAlert className="w-4 h-4 text-[#EA7317] shrink-0" />
-                <span>{authCopy.verifyRequiredBanner}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigatePage('verify-email')}
-                className="min-h-[34px] px-3 py-1 rounded-lg bg-[#087F5B] text-white font-semibold cursor-pointer"
+          <OfflineBanner language={language} />
+
+          {isUnverifiedEmailUser && currentPage !== 'verify-email' && (
+            <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-3">
+              <div
+                role="status"
+                className="rounded-[12px] bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-500/35 px-4 py-2.5 text-xs text-[#78350F] dark:text-amber-200 flex flex-wrap items-center justify-between gap-3"
               >
-                {APP20_STRINGS[language].routes.verifyEmail}
-              </button>
-            </div>
-          </div>
-        )}
-
-        <AnimatePresence>
-          {(authError || syncError) && (
-            <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-              role="alert"
-              className="max-w-7xl mx-auto w-full px-4 sm:px-6 pt-3"
-            >
-              <div className="rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-500/35 px-4 py-2.5 text-xs text-[#602A00] dark:text-amber-200 flex items-center justify-between gap-3">
-                <span>{authError || syncError}</span>
+                <div className="inline-flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 text-[#B45309] shrink-0" />
+                  <span>{authCopy.verifyRequiredBanner}</span>
+                </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    setAuthError(null);
-                    setSyncError(null);
-                  }}
-                  className="font-semibold underline shrink-0 cursor-pointer"
+                  onClick={() => navigatePage('verify-email')}
+                  className="min-h-[34px] px-3 py-1 rounded-[8px] bg-[#14532D] text-white font-semibold cursor-pointer"
                 >
-                  {t.auth.dismiss}
+                  {APP20_STRINGS[language].routes.verifyEmail}
                 </button>
               </div>
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
 
-        <main dir={currentLangMeta.dir} className="flex-1 pb-24 md:pb-10">
-          {renderMainContent()}
-        </main>
+          <AnimatePresence>
+            {(authError || syncError) && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+                role="alert"
+                className="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-3"
+              >
+                <div className="rounded-[12px] bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-500/35 px-4 py-2.5 text-xs text-[#78350F] dark:text-amber-200 flex items-center justify-between gap-3">
+                  <span>{authError || syncError}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthError(null);
+                      setSyncError(null);
+                    }}
+                    className="font-semibold underline shrink-0 cursor-pointer"
+                  >
+                    {t.auth.dismiss}
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-        <SiteFooter
-          language={language}
-          user={isCloudVerified ? user : null}
-          guestProfile={guestProfile}
-          onRequireSignIn={() => navigatePage('login')}
-          onGuestSignIn={() => void handleGuestSignIn()}
-          onOpenGuides={() => {
-            trackEvent('guides_opened', { language, source: 'footer' });
-            setGuidesOpen(true);
-          }}
-          onOpenPrivacy={() => setLegalDoc('privacy')}
-          onOpenTerms={() => setLegalDoc('terms')}
-          onOpenCookieSettings={() => setCookieBannerVisible(true)}
-          onOpenMethodology={() => setMethodologyOpen(true)}
-          onNavigateSection={scrollToSection}
-          onNavigatePage={navigatePage}
-        />
+          <main dir={currentLangMeta.dir} className="flex-1 pb-24 lg:pb-10">
+            {renderMainContent()}
+          </main>
+
+          <SiteFooter
+            language={language}
+            user={isCloudVerified ? user : null}
+            guestProfile={guestProfile}
+            onRequireSignIn={() => navigatePage('login')}
+            onGuestSignIn={() => void handleGuestSignIn()}
+            onOpenGuides={() => {
+              trackEvent('guides_opened', { language, source: 'footer' });
+              setGuidesOpen(true);
+            }}
+            onOpenPrivacy={() => setLegalDoc('privacy')}
+            onOpenTerms={() => setLegalDoc('terms')}
+            onOpenCookieSettings={() => setCookieBannerVisible(true)}
+            onOpenMethodology={() => setMethodologyOpen(true)}
+            onNavigateSection={scrollToSection}
+            onNavigatePage={navigatePage}
+          />
+        </div>
 
         <MobileBottomNav
           currentPage={currentPage}

@@ -77,4 +77,36 @@ final class APIClient {
         guard let result = decoded else { throw APIClientError.decodingError }
         return result
     }
+
+    func fetchAdminHealth(idToken: String?) async throws -> AdminHealthDTO {
+        try await getJSON(path: "/api/admin/health", idToken: idToken)
+    }
+
+    func fetchAdminTelemetry(idToken: String?) async throws -> AdminTelemetryResponse {
+        try await getJSON(path: "/api/admin/telemetry", idToken: idToken)
+    }
+
+    func fetchAdminSecurityEvents(idToken: String?) async throws -> AdminSecurityEventsResponse {
+        try await getJSON(path: "/api/admin/security-events", idToken: idToken)
+    }
+
+    private func getJSON<T: Decodable>(path: String, idToken: String?) async throws -> T {
+        guard let url = URL(string: "\(baseURLString)\(path)") else {
+            throw APIClientError.invalidURL
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        if let token = idToken, !token.isEmpty {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        let (data, response) = try await session.data(for: request)
+        let statusCode = (response as? HTTPURLResponse)?.statusCode ?? 500
+        if !(200...299).contains(statusCode) {
+            throw APIClientError.serverError(statusCode, "Admin authorization or server error (HTTP \(statusCode)).")
+        }
+        guard let decoded = try? JSONDecoder().decode(T.self, from: data) else {
+            throw APIClientError.decodingError
+        }
+        return decoded
+    }
 }

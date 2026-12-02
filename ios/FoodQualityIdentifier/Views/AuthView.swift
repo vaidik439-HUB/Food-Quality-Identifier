@@ -11,77 +11,93 @@ struct AuthView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text("FOOD QUALITY IDENTIFIER")
-                        .font(.caption.bold())
-                        .foregroundStyle(Color.accentColor)
+                    FqiSectionHeader(
+                        eyebrow: "Food Quality Identifier",
+                        title: isRegisterMode ? "Create Verification Account" : "Sign In to Cloud Sync",
+                        subtitle: "Verified accounts sync your pantry & scan archive across iOS, Android, and Web while unlocking server-side AI food screening."
+                    )
 
-                    Text(isRegisterMode ? "Create Verification Account" : "Sign In to Cloud Sync")
-                        .font(.title2.bold())
+                    FqiCard(padding: 18) {
+                        VStack(spacing: 12) {
+                            if isRegisterMode {
+                                TextField("Full Name", text: $displayName)
+                                    .textContentType(.name)
+                                    .padding(12)
+                                    .background(BotanicalColor.subtle)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                            }
 
-                    Text("Authenticated accounts sync your pantry & scan history across iOS, Android, and Web while unlocking server-side AI food screening.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                            TextField("Email Address", text: $email)
+                                .textInputAutocapitalization(.never)
+                                .keyboardType(.emailAddress)
+                                .textContentType(.emailAddress)
+                                .padding(12)
+                                .background(BotanicalColor.subtle)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
 
-                    VStack(spacing: 12) {
-                        if isRegisterMode {
-                            TextField("Full Name", text: $displayName)
-                                .textFieldStyle(.roundedBorder)
-                                .textContentType(.name)
-                        }
+                            SecureField("Password", text: $password)
+                                .textContentType(.password)
+                                .padding(12)
+                                .background(BotanicalColor.subtle)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
 
-                        TextField("Email Address", text: $email)
-                            .textFieldStyle(.roundedBorder)
-                            .textInputAutocapitalization(.never)
-                            .keyboardType(.emailAddress)
-                            .textContentType(.emailAddress)
+                            if let err = authService.errorMessage, !err.isEmpty {
+                                Text(err)
+                                    .font(.footnote)
+                                    .foregroundStyle(BotanicalColor.danger)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
 
-                        SecureField("Password", text: $password)
-                            .textFieldStyle(.roundedBorder)
-                            .textContentType(.password)
-
-                        if let err = authService.errorMessage, !err.isEmpty {
-                            Text(err)
-                                .font(.footnote)
-                                .foregroundStyle(.red)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-
-                        Button {
-                            Task {
-                                if isRegisterMode {
-                                    await authService.register(name: displayName, email: email, password: password)
+                            Button {
+                                Task {
+                                    if isRegisterMode {
+                                        await authService.register(name: displayName, email: email, password: password)
+                                    } else {
+                                        await authService.signIn(email: email, password: password)
+                                    }
+                                }
+                            } label: {
+                                if authService.isLoading {
+                                    ProgressView()
+                                        .tint(BotanicalColor.onPrimary)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 6)
                                 } else {
-                                    await authService.signIn(email: email, password: password)
+                                    Text(isRegisterMode ? "Create Account & Verify Email" : "Sign In")
+                                        .fontWeight(.semibold)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 6)
                                 }
                             }
-                        } label: {
-                            if authService.isLoading {
-                                ProgressView()
-                                    .frame(maxWidth: .infinity)
-                            } else {
-                                Text(isRegisterMode ? "Create Account & Send Verification" : "Sign In")
-                                    .frame(maxWidth: .infinity)
+                            .buttonStyle(.borderedProminent)
+                            .disabled(authService.isLoading || email.isEmpty || password.count < 6)
+
+                            if authService.uid != nil && !authService.isEmailVerified {
+                                Button("I Verified My Email — Reload Status") {
+                                    Task { await authService.reloadVerification() }
+                                }
+                                .buttonStyle(.bordered)
+                                .frame(maxWidth: .infinity)
+                            }
+
+                            HStack {
+                                Button(isRegisterMode ? "Sign In Instead" : "Create Account") {
+                                    isRegisterMode.toggle()
+                                }
+                                .font(.footnote.weight(.medium))
+
+                                Spacer()
+
+                                if !isRegisterMode {
+                                    Button("Forgot Password?") {
+                                        Task { await authService.sendPasswordReset(email: email) }
+                                    }
+                                    .font(.footnote)
+                                    .foregroundStyle(BotanicalColor.muted)
+                                }
                             }
                         }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(authService.isLoading || email.isEmpty || password.count < 6)
-
-                        if authService.uid != nil && !authService.isEmailVerified {
-                            Button("I Verified My Email — Reload Status") {
-                                Task { await authService.reloadVerification() }
-                            }
-                            .buttonStyle(.bordered)
-                            .frame(maxWidth: .infinity)
-                        }
-
-                        Button(isRegisterMode ? "Already have an account? Sign In" : "Need an account? Register") {
-                            isRegisterMode.toggle()
-                        }
-                        .font(.footnote)
                     }
-                    .padding()
-                    .background(Color(.secondarySystemBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
 
                     Button("Continue Offline / Guest Mode") {
                         authService.enableGuestMode()
@@ -91,6 +107,7 @@ struct AuthView: View {
                 }
                 .padding()
             }
+            .background(BotanicalColor.canvas.ignoresSafeArea())
             .navigationTitle("Account")
             .navigationBarTitleDisplayMode(.inline)
         }

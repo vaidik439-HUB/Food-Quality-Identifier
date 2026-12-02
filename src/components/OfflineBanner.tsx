@@ -33,9 +33,9 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({ language }) => {
       {!online && (
         <div
           role="status"
-          className="rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-500/35 px-4 py-2.5 text-xs text-[#602A00] dark:text-amber-200 flex items-center gap-2.5"
+          className="rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-500/35 px-4 py-2.5 text-xs text-amber-950 dark:text-amber-200 flex items-center gap-2.5"
         >
-          <WifiOff className="w-4 h-4 shrink-0 text-[#EA7317] dark:text-amber-400" />
+          <WifiOff className="w-4 h-4 shrink-0 text-[#B45309] dark:text-amber-400" />
           <span>{copy.offlineNotice}</span>
         </div>
       )}
@@ -43,13 +43,13 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({ language }) => {
       {updateAvailable && (
         <div
           role="status"
-          className="rounded-xl bg-emerald-50 dark:bg-emerald-950/55 border border-emerald-200 dark:border-emerald-500/35 px-4 py-2.5 text-xs text-[#066346] dark:text-emerald-200 flex items-center justify-between gap-3"
+          className="rounded-xl bg-[var(--fqi-surface-subtle)] border border-[var(--fqi-border)] px-4 py-2.5 text-xs text-[#12382A] dark:text-emerald-200 flex items-center justify-between gap-3"
         >
           <span className="font-medium">{copy.updateReadyNotice}</span>
           <button
             type="button"
             onClick={applyUpdate}
-            className="min-h-[34px] px-3 py-1 rounded-lg bg-[#087F5B] text-white font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+            className="min-h-[34px] px-3 py-1 rounded-lg bg-[#12382A] text-white font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>{copy.updateBtn}</span>

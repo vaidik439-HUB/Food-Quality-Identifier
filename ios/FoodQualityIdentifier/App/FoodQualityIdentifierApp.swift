@@ -22,6 +22,8 @@ struct FoodQualityIdentifierApp: App {
             ContentView()
                 .environmentObject(authService)
                 .environmentObject(pantryStore)
+                .preferredColorScheme(pantryStore.resolvedColorScheme)
+                .tint(BotanicalColor.primary)
                 .onChange(of: authService.uid) { _, newUid in
                     if authService.isEmailVerified {
                         pantryStore.startSync(uid: newUid)

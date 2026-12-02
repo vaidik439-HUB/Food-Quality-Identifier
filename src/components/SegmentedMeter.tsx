@@ -15,19 +15,19 @@ export const SegmentedMeter: React.FC<SegmentedMeterProps> = ({ label, score, no
 
   const fillColor =
     clamped >= 80
-      ? 'bg-[#087F5B]'
+      ? 'bg-[#15803D] dark:bg-[#34D399]'
       : clamped >= 50
-        ? 'bg-[#EA7317]'
-        : 'bg-[#E11D48]';
+        ? 'bg-[#B45309] dark:bg-amber-400'
+        : 'bg-[#B91C1C] dark:bg-rose-400';
 
   return (
     <div className="py-3 first:pt-0 last:pb-0">
       <div className="flex items-baseline justify-between gap-4 mb-1.5">
-        <span className="text-sm font-semibold text-[#1E293B] dark:text-slate-100">{label}</span>
+        <span className="text-sm font-semibold text-[#1B1E1C] dark:text-[#F2F5F2]">{label}</span>
         <AnimatedNumber
           value={clamped}
           suffix="%"
-          className="font-mono text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-300"
+          className="font-mono text-xs font-semibold tabular-nums text-[#565E59] dark:text-[#9CA8A1]"
         />
       </div>
       <div className="grid grid-cols-10 gap-1 mb-1.5" aria-hidden="true">
@@ -44,13 +44,13 @@ export const SegmentedMeter: React.FC<SegmentedMeterProps> = ({ label, score, no
                 ease: EASE_OUT_EXPO,
               }}
               className={`h-2 rounded-xs transition-colors duration-200 origin-bottom ${
-                isFilled ? fillColor : 'bg-slate-200/80 dark:bg-slate-800'
+                isFilled ? fillColor : 'bg-[#E3E6DF] dark:bg-[#26352D]'
               }`}
             />
           );
         })}
       </div>
-      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{note}</p>
+      <p className="text-xs text-[#565E59] dark:text-[#9CA8A1] leading-relaxed">{note}</p>
     </div>
   );
 };

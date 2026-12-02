@@ -7,6 +7,7 @@ struct ScannerView: View {
 
     let onSavedToPantry: () -> Void
 
+    @State private var scanMode = 0 // 0 = Photo AI, 1 = Barcode
     @State private var selectedCategory = "Auto-Detect"
     @State private var selectedStorage = "Refrigerated (4°C)"
     @State private var barcodeInput = ""
@@ -23,112 +24,221 @@ struct ScannerView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Food Photo Inspection") {
-                    Picker("Category", selection: $selectedCategory) {
-                        ForEach(categories, id: \.self) { Text($0) }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    FqiSectionHeader(
+                        eyebrow: "Visual & Label Inspection",
+                        title: "Food Quality Scanner",
+                        subtitle: "Assess produce surface quality or query packaged GS1/EAN barcodes."
+                    )
+
+                    Picker("Scan Mode", selection: $scanMode) {
+                        Text("Photo AI Screening").tag(0)
+                        Text("Barcode Lookup").tag(1)
+                    }
+                    .pickerStyle(.segmented)
+
+                    if scanMode == 0 {
+                        FqiCard {
+                            Text("Inspection Context")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(BotanicalColor.ink)
+
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Category Hint")
+                                    .font(.caption)
+                                    .foregroundStyle(BotanicalColor.muted)
+                                Picker("Category", selection: $selectedCategory) {
+                                    ForEach(categories, id: \.self) { Text($0) }
+                                }
+                                .pickerStyle(.menu)
+                            }
+
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Storage Condition")
+                                    .font(.caption)
+                                    .foregroundStyle(BotanicalColor.muted)
+                                Picker("Storage", selection: $selectedStorage) {
+                                    ForEach(storages, id: \.self) { Text($0) }
+                                }
+                                .pickerStyle(.menu)
+                            }
+
+                            PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                                Label("Select Food Photo from Library", systemImage: "photo.on.rectangle")
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 6)
+                            }
+                            .buttonStyle(.bordered)
+
+                            if let image = selectedUIImage {
+                                Image(uiImage: image)
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(maxHeight: 200)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 10)
+                                            .stroke(BotanicalColor.border, lineWidth: 1)
+                                    )
+
+                                Button {
+                                    Task { await analyzeImage(image) }
+                                } label: {
+                                    if isScanning {
+                                        ProgressView()
+                                            .tint(BotanicalColor.onPrimary)
+                                            .frame(maxWidth: .infinity)
+                                    } else {
+                                        Text("Run Quality Screening")
+                                            .frame(maxWidth: .infinity)
+                                    }
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .disabled(isScanning)
+                            }
+                        }
+                    } else {
+                        FqiCard {
+                            Text("Packaged Food Barcode Lookup")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(BotanicalColor.ink)
+                            Text("Queries public product registries and runs preliminary 14-digit FSSAI syntax validation.")
+                                .font(.caption)
+                                .foregroundStyle(BotanicalColor.muted)
+
+                            TextField("Enter EAN-13 / UPC-A / GS1 Barcode", text: $barcodeInput)
+                                .keyboardType(.numberPad)
+                                .padding(12)
+                                .background(BotanicalColor.subtle)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+
+                            Button {
+                                Task { await lookupBarcode() }
+                            } label: {
+                                Text("Lookup Product & Nutrition")
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(isScanning || barcodeInput.trimmingCharacters(in: .whitespaces).count < 8)
+                        }
                     }
 
-                    Picker("Storage", selection: $selectedStorage) {
-                        ForEach(storages, id: \.self) { Text($0) }
-                    }
-
-                    PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
-                        Label("Select Food Photo from Library", systemImage: "photo.on.rectangle")
-                    }
-
-                    if let image = selectedUIImage {
-                        Image(uiImage: image)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(maxHeight: 180)
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-
-                        Button {
-                            Task { await analyzeImage(image) }
-                        } label: {
-                            if isScanning {
+                    if isScanning {
+                        FqiCard(subtle: true) {
+                            HStack(spacing: 12) {
                                 ProgressView()
-                            } else {
-                                Text("Run Quality Screening")
+                                Text(scanMode == 0 ? "Analyzing visual cues..." : "Looking up barcode registry...")
+                                    .font(.subheadline)
+                                    .foregroundStyle(BotanicalColor.ink)
                             }
                         }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(isScanning)
                     }
-                }
 
-                Section("Packaged Food Barcode Lookup") {
-                    TextField("Enter EAN-13 / UPC-A / GS1 Barcode", text: $barcodeInput)
-                        .keyboardType(.numberPad)
-
-                    Button("Lookup Product & Nutrition") {
-                        Task { await lookupBarcode() }
-                    }
-                    .disabled(isScanning || barcodeInput.trimmingCharacters(in: .whitespaces).count < 8)
-                }
-
-                if let errorMessage {
-                    Section("Notice") {
-                        Text(errorMessage)
-                            .foregroundStyle(.red)
-                            .font(.footnote)
-                    }
-                }
-
-                if let diag = diagnostic {
-                    Section("Inspection Result — \(diag.itemName)") {
-                        HStack {
-                            VStack(alignment: .leading) {
-                                Text(diag.category).font(.caption).foregroundStyle(.secondary)
-                                Text(diag.verdict).font(.headline)
-                            }
-                            Spacer()
-                            Text("\(diag.freshnessScore)/100")
-                                .font(.title2.bold())
-                                .foregroundStyle(diag.freshnessScore >= 75 ? Color.accentColor : (diag.freshnessScore >= 45 ? .orange : .red))
+                    if let errorMessage {
+                        FqiCard(subtle: true) {
+                            Text(errorMessage)
+                                .foregroundStyle(BotanicalColor.danger)
+                                .font(.footnote)
                         }
+                    }
 
-                        Text("Storage Guidance: \(diag.storageRecommendation)")
-                            .font(.subheadline)
-                        Text("Estimated Shelf Life: \(diag.shelfLifeEstimate)")
-                            .font(.caption)
+                    if let diag = diagnostic {
+                        let scoreColor = diag.freshnessScore >= 75
+                            ? BotanicalColor.primary
+                            : (diag.freshnessScore >= 45 ? BotanicalColor.warning : BotanicalColor.danger)
 
-                        VStack(alignment: .leading, spacing: 6) {
+                        FqiCard {
+                            HStack(alignment: .top) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(diag.category.uppercased())
+                                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                        .foregroundStyle(BotanicalColor.primary)
+                                    Text(diag.itemName)
+                                        .font(.system(size: 20, weight: .semibold, design: .serif))
+                                        .foregroundStyle(BotanicalColor.ink)
+                                    Text(diag.verdict)
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(scoreColor)
+                                }
+                                Spacer()
+                                Text("\(diag.freshnessScore)/100")
+                                    .font(.system(size: 24, weight: .bold, design: .serif))
+                                    .foregroundStyle(scoreColor)
+                            }
+
+                            GeometryReader { geo in
+                                ZStack(alignment: .leading) {
+                                    RoundedRectangle(cornerRadius: 4)
+                                        .fill(BotanicalColor.subtle)
+                                    RoundedRectangle(cornerRadius: 4)
+                                        .fill(scoreColor)
+                                        .frame(width: geo.size.width * CGFloat(max(0, min(100, diag.freshnessScore))) / 100.0)
+                                }
+                            }
+                            .frame(height: 8)
+
+                            Text("Storage Guidance: \(diag.storageRecommendation)")
+                                .font(.subheadline)
+                            Text("Estimated Shelf Life: \(diag.shelfLifeEstimate)")
+                                .font(.caption)
+                                .foregroundStyle(BotanicalColor.muted)
+
+                            Divider()
+
                             Text("Observable Surface Cues vs. Requires Lab Testing")
                                 .font(.caption.bold())
+                                .foregroundStyle(BotanicalColor.ink)
                             Text("Observed visually: Texture \(diag.surfaceTextureScore)/100, browning \(diag.browningIndexScore)/100, moisture \(diag.moistureLevelScore)/100. \(diag.surfaceTextureNote)")
                                 .font(.caption)
                             Text("Requires laboratory testing: \(diag.visualDisclaimer ?? "Chemical residues, artificial ripening agents (CaC2), and microbial pathogens cannot be confirmed from an image alone.")")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
+                                .foregroundStyle(BotanicalColor.muted)
 
-                        Button("Save Inspection to Pantry") {
-                            saveDiagnosticToPantry(diag)
-                        }
-                        .buttonStyle(.borderedProminent)
-                    }
-                }
-
-                if let prod = barcodeProduct {
-                    Section("Barcode Result — \(prod.productName)") {
-                        if !prod.brand.isEmpty {
-                            Text("Brand: \(prod.brand)")
-                        }
-                        Text("Barcode: \(prod.barcode)").font(.caption)
-                        if !prod.ingredientsText.isEmpty {
-                            Text("Ingredients: \(prod.ingredientsText)")
-                                .font(.caption)
-                        }
-                        if let fssai = prod.fssaiInfo, !fssai.licenseNumber.isEmpty {
-                            Text("FSSAI Preliminary Format: \(fssai.licenseNumber) — Verify official licence at foscos.fssai.gov.in")
-                                .font(.caption)
-                                .foregroundStyle(Color.accentColor)
+                            Button("Save Inspection to Pantry") {
+                                saveDiagnosticToPantry(diag)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .frame(maxWidth: .infinity)
                         }
                     }
+
+                    if let prod = barcodeProduct {
+                        FqiCard {
+                            Text("BARCODE #\(prod.barcode)")
+                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(BotanicalColor.primary)
+                            Text(prod.productName)
+                                .font(.system(size: 20, weight: .semibold, design: .serif))
+                            if !prod.brand.isEmpty {
+                                Text("Brand: \(prod.brand)")
+                                    .font(.subheadline)
+                                    .foregroundStyle(BotanicalColor.muted)
+                            }
+                            if !prod.ingredientsText.isEmpty {
+                                Text("Ingredients: \(prod.ingredientsText)")
+                                    .font(.caption)
+                            }
+                            if let fssai = prod.fssaiInfo, !fssai.licenseNumber.isEmpty {
+                                FqiCard(subtle: true, padding: 12) {
+                                    Text("FSSAI Preliminary Format: \(fssai.licenseNumber) (\(fssai.isValidFormat ? "14-digit format valid" : "check format"))")
+                                        .font(.caption.bold())
+                                        .foregroundStyle(BotanicalColor.primary)
+                                    Text("Format validation is preliminary syntax checking only. Confirm active registration on FoSCoS.")
+                                        .font(.caption2)
+                                        .foregroundStyle(BotanicalColor.muted)
+                                    if let url = URL(string: fssai.foscosVerifyUrl) {
+                                        Link("Verify on FoSCoS Portal", destination: url)
+                                            .font(.caption.bold())
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
+                .padding()
             }
+            .background(BotanicalColor.canvas.ignoresSafeArea())
             .navigationTitle("Food Scanner")
             .onChange(of: selectedPhotoItem) { _, newItem in
                 Task {

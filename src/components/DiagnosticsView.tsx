@@ -129,23 +129,23 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
   const renderRiskGlyph = (risk: string) => {
     if (risk === 'High') {
       return (
-        <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#BA1A1A] dark:text-rose-400">
-          <ShieldAlert className="w-3.5 h-3.5 text-[#E11D48] dark:text-rose-400" />
+        <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#B91C1C] dark:text-rose-400">
+          <ShieldAlert className="w-3.5 h-3.5 text-[#B91C1C] dark:text-rose-400" />
           <span>{t.diagnostics.riskHigh}</span>
         </span>
       );
     }
     if (risk === 'Moderate') {
       return (
-        <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#9A4600] dark:text-amber-300">
-          <Clock className="w-3.5 h-3.5 text-[#EA7317] dark:text-amber-400" />
+        <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#B45309] dark:text-amber-300">
+          <Clock className="w-3.5 h-3.5 text-[#B45309] dark:text-amber-400" />
           <span>{t.diagnostics.riskModerate}</span>
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#066346] dark:text-emerald-400">
-        <ShieldCheck className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400" />
+      <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#15803D] dark:text-emerald-400">
+        <ShieldCheck className="w-3.5 h-3.5 text-[#12382A] dark:text-emerald-400" />
         <span>{t.diagnostics.riskLow}</span>
       </span>
     );
@@ -162,26 +162,26 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
   const isVoiceLoading = loadingKey === 'diag-summary';
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div>
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
+      <div className="fqi-card p-6 sm:p-7 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="space-y-1.5">
           <button
             type="button"
             onClick={onBackToScanner}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#066346] dark:text-emerald-400 hover:underline mb-2 cursor-pointer"
+            className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#15803D] dark:text-[#34D399] hover:underline mb-1 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>{t.diagnostics.backToScanner}</span>
           </button>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1E293B] dark:text-slate-100">
+          <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--fqi-ink)]">
             {t.diagnostics.title}
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{t.diagnostics.subtitle}</p>
+          <p className="text-sm text-[var(--fqi-ink-muted)]">{t.diagnostics.subtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-end gap-3">
           <div>
-            <label htmlFor="primary-specimen" className="block text-[11px] font-mono uppercase text-slate-500 dark:text-slate-400 mb-1">
+            <label htmlFor="primary-specimen" className="block text-[10px] font-mono uppercase tracking-wider text-[var(--fqi-ink-muted)] mb-1">
               {t.diagnostics.primaryFood}
             </label>
             <select
@@ -194,7 +194,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                   setCheckInScore(Math.max(0, found.diagnostic.freshnessScore - 5));
                 }
               }}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B] focus:ring-3 focus:ring-[#087F5B]/15"
+              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[var(--fqi-canvas)] border border-[var(--fqi-border)] text-xs font-semibold text-[var(--fqi-ink)] focus:outline-none focus:border-[#12382A]"
             >
               {items.map((rawIt) => {
                 const it = localizeItemForView(rawIt, language);
@@ -208,7 +208,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
           </div>
 
           <div>
-            <label htmlFor="diag-storage" className="block text-[11px] font-mono uppercase text-slate-500 dark:text-slate-400 mb-1">
+            <label htmlFor="diag-storage" className="block text-[10px] font-mono uppercase tracking-wider text-[var(--fqi-ink-muted)] mb-1">
               {t.diagnostics.whereStored}
             </label>
             <div className="flex items-center gap-2">
@@ -217,7 +217,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                 disabled={isRecalibrating}
                 value={activeItem.storageCondition}
                 onChange={(e) => handleStorageSwitch(e.target.value as StorageCondition)}
-                className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B] focus:ring-3 focus:ring-[#087F5B]/15 disabled:opacity-60"
+                className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[var(--fqi-canvas)] border border-[var(--fqi-border)] text-xs font-semibold text-[var(--fqi-ink)] focus:outline-none focus:border-[#12382A] disabled:opacity-60"
               >
                 {STORAGE_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
@@ -225,19 +225,19 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                   </option>
                 ))}
               </select>
-              {isRecalibrating && <Loader2 className="w-4 h-4 text-[#087F5B] dark:text-emerald-400 animate-spin" />}
+              {isRecalibrating && <Loader2 className="w-4 h-4 text-[#12382A] dark:text-[#34D399] animate-spin" />}
             </div>
           </div>
 
           <div>
-            <label htmlFor="compare-specimen" className="block text-[11px] font-mono uppercase text-slate-500 dark:text-slate-400 mb-1">
+            <label htmlFor="compare-specimen" className="block text-[10px] font-mono uppercase tracking-wider text-[var(--fqi-ink-muted)] mb-1">
               {t.diagnostics.compareWith}
             </label>
             <select
               id="compare-specimen"
               value={rawCompareItem.id}
               onChange={(e) => setCompareId(e.target.value)}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#2563EB] focus:ring-3 focus:ring-[#2563EB]/15"
+              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[var(--fqi-canvas)] border border-[var(--fqi-border)] text-xs font-semibold text-[var(--fqi-ink)] focus:outline-none focus:border-[#15803D]"
             >
               {items.map((rawIt) => {
                 const it = localizeItemForView(rawIt, language);
@@ -260,25 +260,25 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
 
       {/* Main Split: 7-Day Freshness Chart + Germ & Storage Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-8 bv-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
+        <div className="lg:col-span-8 fqi-card p-5 sm:p-6 flex flex-col justify-between">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-[#1E293B] dark:text-slate-100">
+              <h2 className="font-serif text-lg sm:text-xl font-semibold text-[var(--fqi-ink)]">
                 {t.diagnostics.chartTitle} — {diag.itemName}
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-[var(--fqi-ink-muted)] mt-0.5">
                 {t.diagnostics.currentStorage}: {translateStorageLabel(activeItem.storageCondition, language)} ·{' '}
                 {diag.shelfLifeEstimate}
               </p>
             </div>
 
-            <div className="flex items-center gap-4 text-xs font-medium text-slate-600 dark:text-slate-300 shrink-0">
+            <div className="flex items-center gap-4 text-xs font-medium text-[var(--fqi-ink-muted)] shrink-0">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-4 h-0.5 bg-[#087F5B] inline-block" aria-hidden="true" />
+                <span className="w-4 h-0.5 bg-[#12382A] dark:bg-[#34D399] inline-block" aria-hidden="true" />
                 <span>{t.diagnostics.fridgeLine}</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-4 h-0.5 border-t-2 border-dashed border-[#EA7317] inline-block" aria-hidden="true" />
+                <span className="w-4 h-0.5 border-t-2 border-dashed border-[#B45309] inline-block" aria-hidden="true" />
                 <span>{t.diagnostics.roomLine}</span>
               </span>
             </div>
@@ -300,14 +300,14 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                       y1={y}
                       x2={chartW - padR}
                       y2={y}
-                      className="stroke-slate-200 dark:stroke-slate-800"
+                      className="stroke-[#E3E6DF] dark:stroke-[#26352D]"
                       strokeWidth="1"
                     />
                     <text
                       x={padL - 8}
                       y={y + 4}
                       textAnchor="end"
-                      className="fill-slate-400 dark:fill-slate-500 text-[10px] font-mono tabular-nums"
+                      className="fill-[#565E59] dark:fill-[#9CAE9E] text-[10px] font-mono tabular-nums"
                     >
                       {val}%
                     </text>
@@ -320,7 +320,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                 transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
                 y1={padT}
                 y2={chartH - padB}
-                stroke="#2563EB"
+                stroke="#15803D"
                 strokeWidth="1"
                 strokeDasharray="3 3"
               />
@@ -329,7 +329,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                 key={`amb-${activeItem.id}-${activeItem.storageCondition}`}
                 d={ambientPath}
                 fill="none"
-                stroke="#EA7317"
+                stroke="#B45309"
                 strokeWidth="2.5"
                 strokeDasharray="6 4"
                 strokeLinecap="round"
@@ -343,7 +343,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                 key={`opt-${activeItem.id}-${activeItem.storageCondition}`}
                 d={optimalPath}
                 fill="none"
-                stroke="#087F5B"
+                stroke="#12382A"
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -375,16 +375,16 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                       cx={cx}
                       cy={cyAmb}
                       r={isActive ? 5.5 : 4}
-                      className="fill-white dark:fill-slate-900"
-                      stroke="#EA7317"
+                      className="fill-white dark:fill-[#121B16]"
+                      stroke="#B45309"
                       strokeWidth="2.5"
                     />
                     <circle
                       cx={cx}
                       cy={cyOpt}
                       r={isActive ? 6 : 4}
-                      className={isActive ? 'fill-[#087F5B]' : 'fill-white dark:fill-slate-900'}
-                      stroke="#087F5B"
+                      className={isActive ? 'fill-[#12382A] dark:fill-[#34D399]' : 'fill-white dark:fill-[#121B16]'}
+                      stroke="#12382A"
                       strokeWidth="2.5"
                     />
                     <text
@@ -393,8 +393,8 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                       textAnchor="middle"
                       className={`text-[11px] font-mono tabular-nums ${
                         isActive
-                          ? 'fill-[#1E293B] dark:fill-slate-100 font-bold'
-                          : 'fill-slate-500 dark:fill-slate-400'
+                          ? 'fill-[#1B1E1C] dark:fill-[#F2F5F2] font-bold'
+                          : 'fill-[#565E59] dark:fill-[#9CAE9E]'
                       }`}
                     >
                       {t.diagnostics.dayLabel} {pt.day}
@@ -405,22 +405,22 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
             </svg>
           </div>
 
-          <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-3 gap-4">
+          <div className="mt-4 pt-4 border-t border-[var(--fqi-border-subtle)] grid grid-cols-3 gap-4">
             <div>
-              <p className="text-[11px] font-mono uppercase text-slate-500 dark:text-slate-400">{t.diagnostics.dayLabel}</p>
-              <p className="font-mono text-lg font-bold tabular-nums text-[#1E293B] dark:text-slate-100">
+              <p className="text-[10px] font-mono uppercase tracking-wider text-[var(--fqi-ink-muted)]">{t.diagnostics.dayLabel}</p>
+              <p className="font-mono text-lg font-bold tabular-nums text-[var(--fqi-ink)]">
                 {t.diagnostics.dayLabel} {activePoint.day}
               </p>
             </div>
             <div>
-              <p className="text-[11px] font-mono uppercase text-slate-500 dark:text-slate-400">{t.diagnostics.fridgeLine}</p>
-              <p className="font-mono text-lg font-bold tabular-nums text-[#066346] dark:text-emerald-400">
+              <p className="text-[10px] font-mono uppercase tracking-wider text-[var(--fqi-ink-muted)]">{t.diagnostics.fridgeLine}</p>
+              <p className="font-mono text-lg font-bold tabular-nums text-[#15803D] dark:text-[#34D399]">
                 <AnimatedNumber value={activePoint.optimalScore} suffix="%" />
               </p>
             </div>
             <div>
-              <p className="text-[11px] font-mono uppercase text-slate-500 dark:text-slate-400">{t.diagnostics.roomLine}</p>
-              <p className="font-mono text-lg font-bold tabular-nums text-[#9A4600] dark:text-amber-300">
+              <p className="text-[10px] font-mono uppercase tracking-wider text-[var(--fqi-ink-muted)]">{t.diagnostics.roomLine}</p>
+              <p className="font-mono text-lg font-bold tabular-nums text-[#B45309] dark:text-amber-300">
                 <AnimatedNumber value={activePoint.ambientScore} suffix="%" />
               </p>
             </div>
@@ -428,10 +428,10 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
         </div>
 
         {/* Right: Germ Check & Storage Advice with Voice Listen */}
-        <div className="lg:col-span-4 bv-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+        <div className="lg:col-span-4 fqi-card p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div>
             <div className="flex items-center justify-between gap-2 mb-3">
-              <span className="font-mono text-xs font-semibold uppercase tracking-wide text-[#2563EB] dark:text-sky-400">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#15803D] dark:text-[#34D399]">
                 {t.diagnostics.germRiskTitle}
               </span>
               <div className="flex items-center gap-2">
@@ -441,8 +441,8 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                   onClick={() => void speak(summarySpeechText, language, 'diag-summary')}
                   className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                     isSpeaking
-                      ? 'bg-[#1E293B] dark:bg-emerald-500 text-white'
-                      : 'bg-[#087F5B]/10 dark:bg-emerald-500/15 hover:bg-[#087F5B]/20 dark:hover:bg-emerald-500/25 text-[#066346] dark:text-emerald-300'
+                      ? 'bg-[#12382A] dark:bg-emerald-500 text-white'
+                      : 'bg-[var(--fqi-surface-subtle)] hover:bg-[#E6EFE8] text-[#12382A] dark:text-emerald-300'
                   }`}
                 >
                   {isVoiceLoading ? (
@@ -457,18 +457,18 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
               </div>
             </div>
 
-            <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed mb-4">
+            <p className="text-sm text-[var(--fqi-ink)]/90 leading-relaxed mb-4">
               {diag.microbialSummary}
             </p>
 
-            <div className="py-4 border-y border-slate-100 dark:border-slate-800 space-y-3">
+            <div className="py-4 border-y border-[var(--fqi-border-subtle)] space-y-3">
               <div className="flex items-start gap-2.5">
-                <ThermometerSnowflake className="w-4 h-4 text-[#2563EB] dark:text-sky-400 shrink-0 mt-0.5" />
+                <ThermometerSnowflake className="w-4 h-4 text-[#15803D] dark:text-[#34D399] shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-xs font-semibold text-[#1E293B] dark:text-slate-100">{t.diagnostics.whyFridgeTitle}</p>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                  <p className="text-xs font-semibold text-[var(--fqi-ink)]">{t.diagnostics.whyFridgeTitle}</p>
+                  <p className="text-xs text-[var(--fqi-ink-muted)] mt-0.5">
                     {t.diagnostics.whyFridgePrefix}{' '}
-                    <span className="font-mono font-semibold tabular-nums text-[#066346] dark:text-emerald-400">
+                    <span className="font-mono font-semibold tabular-nums text-[#15803D] dark:text-[#34D399]">
                       +{Math.max(0, activePoint.optimalScore - activePoint.ambientScore)}%
                     </span>{' '}
                     {t.diagnostics.whyFridgeMiddle} {activePoint.day} {t.diagnostics.whyFridgeSuffix}
@@ -478,10 +478,10 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
             </div>
 
             <div className="pt-4">
-              <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              <p className="text-[10px] font-mono uppercase tracking-wider text-[var(--fqi-ink-muted)] mb-1.5">
                 {t.diagnostics.storageTipTitle}
               </p>
-              <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[var(--fqi-ink)]/90 leading-relaxed">
                 {diag.storageRecommendation}
               </p>
             </div>
@@ -489,25 +489,25 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
             {(() => {
               const visualReport = computeVisualScreeningIndicators(viewActiveItem);
               return (
-                <details className="mt-4 rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs">
-                  <summary className="cursor-pointer font-semibold text-[#1E293B] dark:text-slate-200 flex items-center justify-between gap-2 list-none">
+                <details className="mt-4 rounded-xl bg-[var(--fqi-surface-subtle)] border border-[var(--fqi-border)] px-3.5 py-2.5 text-xs">
+                  <summary className="cursor-pointer font-semibold text-[var(--fqi-ink)] flex items-center justify-between gap-2 list-none">
                     <span>How reliability indicators are calculated</span>
-                    <span className="font-mono text-[10px] text-[#087F5B] dark:text-emerald-400">
+                    <span className="font-mono text-[10px] text-[#15803D] dark:text-[#34D399]">
                       Formulas
                     </span>
                   </summary>
-                  <div className="pt-2 mt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
+                  <div className="pt-2 mt-2 border-t border-[var(--fqi-border)] space-y-2">
                     {visualReport.indicators.map((ind) => (
                       <div key={ind.id} className="text-[11px] space-y-0.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-[#1E293B] dark:text-slate-200">
+                          <span className="font-semibold text-[var(--fqi-ink)]">
                             {ind.label}
                           </span>
-                          <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
+                          <span className="font-mono font-bold text-[var(--fqi-ink)]">
                             {ind.valueLabel}
                           </span>
                         </div>
-                        <p className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                        <p className="font-mono text-[10px] text-[var(--fqi-ink-muted)]">
                           {ind.formula}
                         </p>
                       </div>
@@ -518,7 +518,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
             })()}
           </div>
 
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <div className="pt-3 border-t border-[var(--fqi-border-subtle)] flex items-center justify-between text-xs text-[var(--fqi-ink-muted)]">
             <span>
               {t.diagnostics.checkedLabel} {formatRelativeTime(activeItem.scannedAt, language)}
             </span>
@@ -531,33 +531,33 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
 
       {/* Past Checks + Side-by-Side Comparison */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 bv-card rounded-2xl p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div className="lg:col-span-5 fqi-card p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--fqi-border-subtle)]">
             <div className="flex items-center gap-2">
-              <History className="w-4 h-4 text-[#087F5B] dark:text-emerald-400" />
-              <h2 className="text-base font-bold text-[#1E293B] dark:text-slate-100">{t.diagnostics.historyTitle}</h2>
+              <History className="w-4 h-4 text-[#12382A] dark:text-[#34D399]" />
+              <h2 className="font-serif text-base font-semibold text-[var(--fqi-ink)]">{t.diagnostics.historyTitle}</h2>
             </div>
-            <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            <span className="font-mono text-xs text-[var(--fqi-ink-muted)] tabular-nums">
               {viewActiveItem.checkIns.length} {t.diagnostics.logsSuffix}
             </span>
           </div>
 
-          <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-60 overflow-y-auto">
+          <div className="divide-y divide-[var(--fqi-border-subtle)] max-h-60 overflow-y-auto">
             {viewActiveItem.checkIns.map((entry, idx) => (
               <div key={`${entry.timestamp}-${idx}`} className="py-2.5 flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-[#1E293B] dark:text-slate-100">{entry.note}</p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs font-medium text-[var(--fqi-ink)]">{entry.note}</p>
+                  <p className="text-[11px] text-[var(--fqi-ink-muted)] mt-0.5">
                     {formatRelativeTime(entry.timestamp, language)}
                   </p>
                 </div>
                 <span
                   className={`font-mono text-xs font-bold tabular-nums shrink-0 ${
                     entry.freshnessScore >= 85
-                      ? 'text-[#066346] dark:text-emerald-400'
+                      ? 'text-[#15803D] dark:text-[#34D399]'
                       : entry.freshnessScore >= 50
-                        ? 'text-[#9A4600] dark:text-amber-300'
-                        : 'text-[#BA1A1A] dark:text-rose-400'
+                        ? 'text-[#B45309] dark:text-amber-300'
+                        : 'text-[#B91C1C] dark:text-rose-400'
                   }`}
                 >
                   {entry.freshnessScore}%
@@ -566,8 +566,8 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
             ))}
           </div>
 
-          <form onSubmit={handleAddCheckIn} className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
-            <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <form onSubmit={handleAddCheckIn} className="pt-3 border-t border-[var(--fqi-border-subtle)] space-y-2.5">
+            <p className="text-[10px] font-mono uppercase tracking-wider text-[var(--fqi-ink-muted)]">
               {t.diagnostics.addCheckTitle}
             </p>
             <div className="flex items-center gap-2">
@@ -578,7 +578,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                 value={checkInScore}
                 onChange={(e) => setCheckInScore(Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
                 aria-label={t.diagnostics.addCheckTitle}
-                className="w-20 min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold tabular-nums text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
+                className="w-20 min-h-[40px] px-2.5 rounded-xl bg-[var(--fqi-canvas)] border border-[var(--fqi-border)] font-mono text-xs font-bold tabular-nums text-[var(--fqi-ink)] focus:outline-none focus:border-[#12382A]"
               />
               <input
                 type="text"
@@ -586,11 +586,11 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                 onChange={(e) => setCheckInNote(e.target.value)}
                 placeholder={t.diagnostics.notePlaceholder}
                 aria-label={t.diagnostics.notePlaceholder}
-                className="flex-1 min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-xs text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#087F5B]"
+                className="flex-1 min-h-[40px] px-3 rounded-xl bg-[var(--fqi-canvas)] border border-[var(--fqi-border)] text-xs text-[var(--fqi-ink)] placeholder:text-[var(--fqi-ink-muted)]/70 focus:outline-none focus:border-[#12382A]"
               />
               <button
                 type="submit"
-                className="min-h-[40px] px-3 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold inline-flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
+                className="min-h-[40px] px-3.5 rounded-xl bg-[#12382A] hover:bg-[#0B261C] dark:bg-[#15803D] text-white text-xs font-semibold inline-flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{t.diagnostics.saveBtn}</span>
@@ -599,12 +599,12 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
           </form>
         </div>
 
-        <div className="lg:col-span-7 bv-card rounded-2xl p-5 sm:p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
-            <h2 className="text-base sm:text-lg font-bold text-[#1E293B] dark:text-slate-100">
+        <div className="lg:col-span-7 fqi-card p-5 sm:p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-[var(--fqi-border-subtle)]">
+            <h2 className="font-serif text-lg sm:text-xl font-semibold text-[var(--fqi-ink)]">
               {t.diagnostics.compareTitle}
             </h2>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-xs text-[var(--fqi-ink-muted)]">
               {diag.itemName} {t.diagnostics.vsWord} {compareDiag.itemName}
             </span>
           </div>
@@ -613,10 +613,10 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
             {[viewActiveItem, viewCompareItem].map((sample, idx) => (
               <div
                 key={`${sample.id}-${idx}`}
-                className={`space-y-4 ${idx === 1 ? 'md:border-l md:border-slate-100 dark:md:border-slate-800 md:pl-6' : ''}`}
+                className={`space-y-4 ${idx === 1 ? 'md:border-l md:border-[var(--fqi-border-subtle)] md:pl-6' : ''}`}
               >
                 <div className="flex items-center gap-4">
-                  <div className="w-20 h-16 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0">
+                  <div className="w-20 h-16 rounded-xl overflow-hidden bg-[var(--fqi-surface-subtle)] border border-[var(--fqi-border)] shrink-0">
                     <ProduceImage
                       src={sample.imageUrl}
                       alt={sample.diagnostic.itemName}
@@ -624,13 +624,13 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-mono uppercase text-slate-500 dark:text-slate-400">
+                    <p className="text-[10px] font-mono uppercase tracking-wider text-[var(--fqi-ink-muted)]">
                       {idx === 0 ? t.diagnostics.firstFood : t.diagnostics.secondFood}
                     </p>
-                    <h3 className="text-base font-bold text-[#1E293B] dark:text-slate-100 truncate">
+                    <h3 className="font-serif text-base font-semibold text-[var(--fqi-ink)] truncate">
                       {sample.diagnostic.itemName}
                     </h3>
-                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                    <p className="text-xs text-[var(--fqi-ink-muted)]">
                       {sample.diagnostic.verdictAction} ·{' '}
                       {translateStorageLabel(sample.storageCondition, language)}
                     </p>
@@ -638,22 +638,22 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({
                   <FreshnessRing score={sample.diagnostic.freshnessScore} size={56} strokeWidth={6} />
                 </div>
 
-                <div className="grid grid-cols-3 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="grid grid-cols-3 gap-3 pt-2 border-t border-[var(--fqi-border-subtle)]">
                   <div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">{t.diagnostics.firmnessShort}</p>
-                    <p className="font-mono text-sm font-bold tabular-nums text-[#1E293B] dark:text-slate-100">
+                    <p className="text-[11px] text-[var(--fqi-ink-muted)]">{t.diagnostics.firmnessShort}</p>
+                    <p className="font-mono text-sm font-bold tabular-nums text-[var(--fqi-ink)]">
                       {sample.diagnostic.surfaceTextureScore}%
                     </p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">{t.diagnostics.colorShort}</p>
-                    <p className="font-mono text-sm font-bold tabular-nums text-[#1E293B] dark:text-slate-100">
+                    <p className="text-[11px] text-[var(--fqi-ink-muted)]">{t.diagnostics.colorShort}</p>
+                    <p className="font-mono text-sm font-bold tabular-nums text-[var(--fqi-ink)]">
                       {sample.diagnostic.browningIndexScore}%
                     </p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">{t.diagnostics.moistureShort}</p>
-                    <p className="font-mono text-sm font-bold tabular-nums text-[#1E293B] dark:text-slate-100">
+                    <p className="text-[11px] text-[var(--fqi-ink-muted)]">{t.diagnostics.moistureShort}</p>
+                    <p className="font-mono text-sm font-bold tabular-nums text-[var(--fqi-ink)]">
                       {sample.diagnostic.moistureLevelScore}%
                     </p>
                   </div>

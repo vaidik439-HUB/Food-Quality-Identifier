@@ -2,43 +2,66 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "DM Sans", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Fraunces", Georgia, ui-serif, serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
-  --bv-canvas: #f8fafc;
-  --bv-surface: #ffffff;
-  --bv-surface-tint: #f1f5f9;
-  --bv-ink: #0f172a;
-  --bv-ink-muted: #475569;
-  --bv-primary: #087f5b;
-  --bv-primary-deep: #066346;
-  --bv-secondary: #16a34a;
-  --bv-accent-lime: #bef264;
-  --bv-dark-navy: #07090e;
-  --bv-tertiary: #2563eb;
-  --bv-error: #dc2626;
-  --bv-border: #e2e8f0;
-  --bv-px: 0;
-  --bv-py: 0;
+  --fqi-canvas: #faf8f4;
+  --fqi-surface: #ffffff;
+  --fqi-surface-subtle: #eef3ee;
+  --fqi-ink: #1b1e1c;
+  --fqi-ink-muted: #565e59;
+  --fqi-forest: #12382a;
+  --fqi-forest-hover: #0b261c;
+  --fqi-sage: #15803d;
+  --fqi-sage-soft: #e6efe8;
+  --fqi-border: #e3e6df;
+  --fqi-border-subtle: #eceee8;
+  --fqi-warn: #b45309;
+  --fqi-danger: #b91c1c;
+
+  /* Compatibility aliases for existing utility references */
+  --bv-canvas: var(--fqi-canvas);
+  --bv-surface: var(--fqi-surface);
+  --bv-surface-tint: var(--fqi-surface-subtle);
+  --bv-ink: var(--fqi-ink);
+  --bv-ink-muted: var(--fqi-ink-muted);
+  --bv-primary: var(--fqi-forest);
+  --bv-primary-deep: var(--fqi-forest-hover);
+  --bv-border: var(--fqi-border);
 }
 
 .dark {
-  --bv-canvas: #07090e;
-  --bv-surface: #0f172a;
-  --bv-surface-tint: #162033;
-  --bv-ink: #f8fafc;
-  --bv-ink-muted: #94a3b8;
-  --bv-border: rgba(148, 163, 184, 0.18);
+  --fqi-canvas: #0b110e;
+  --fqi-surface: #121b16;
+  --fqi-surface-subtle: #1a2620;
+  --fqi-ink: #f2f5f2;
+  --fqi-ink-muted: #9cae9e;
+  --fqi-forest: #34d399;
+  --fqi-forest-hover: #10b981;
+  --fqi-sage: #6ee7b7;
+  --fqi-sage-soft: rgba(52, 211, 153, 0.12);
+  --fqi-border: #26352d;
+  --fqi-border-subtle: #1c2922;
+  --fqi-warn: #fbbf24;
+  --fqi-danger: #f87171;
+
+  --bv-canvas: var(--fqi-canvas);
+  --bv-surface: var(--fqi-surface);
+  --bv-surface-tint: var(--fqi-surface-subtle);
+  --bv-ink: var(--fqi-ink);
+  --bv-ink-muted: var(--fqi-ink-muted);
+  --bv-primary: var(--fqi-forest);
+  --bv-border: var(--fqi-border);
 }
 
 @layer base {
   html {
-    font-family: "DM Sans", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-    color: var(--bv-ink);
-    background-color: var(--bv-canvas);
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    color: var(--fqi-ink);
+    background-color: var(--fqi-canvas);
     scroll-behavior: smooth;
     overflow-x: clip;
   }
@@ -48,70 +71,74 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
-  h1, h2, h3, h4 {
-    font-family: "Plus Jakarta Sans", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  h1, h2 {
+    font-family: "Fraunces", Georgia, ui-serif, serif;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  h3, h4 {
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
     text-wrap: balance;
   }
 }
 
 .bv-botanical-canvas {
-  position: relative;
-  background-color: var(--bv-canvas);
+  background-color: var(--fqi-canvas);
+  color: var(--fqi-ink);
 }
 
+.fqi-card,
 .bv-card {
-  background-color: var(--bv-surface);
-  border: 1px solid var(--bv-border);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  transition: background-color 180ms ease, border-color 180ms ease;
+  background-color: var(--fqi-surface);
+  border: 1px solid var(--fqi-border);
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(18, 56, 42, 0.04);
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
+.dark .fqi-card,
 .dark .bv-card {
-  border-color: var(--bv-border);
-  box-shadow: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
 
-.bv-glass-panel {
-  background-color: rgba(255, 255, 255, 0.94);
+.fqi-surface-subtle {
+  background-color: var(--fqi-surface-subtle);
+  border: 1px solid var(--fqi-border-subtle);
+}
+
+.fqi-sidebar {
+  background-color: var(--fqi-surface);
+  border-right: 1px solid var(--fqi-border);
+}
+
+.bv-sticky-header {
+  background-color: rgba(250, 248, 244, 0.94);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid var(--bv-border);
-  transition: background-color 180ms ease, border-color 180ms ease;
+  border-bottom: 1px solid var(--fqi-border);
 }
 
-.dark .bv-glass-panel {
-  background-color: rgba(15, 23, 42, 0.92);
-  border-color: rgba(148, 163, 184, 0.22);
+.dark .bv-sticky-header {
+  background-color: rgba(11, 17, 14, 0.94);
+  border-bottom: 1px solid var(--fqi-border);
 }
 
 .bv-obsidian-dock {
   background-color: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-top: 1px solid var(--bv-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-top: 1px solid var(--fqi-border);
 }
 
 .dark .bv-obsidian-dock {
-  background-color: rgba(7, 9, 14, 0.96);
-  border-top: 1px solid rgba(148, 163, 184, 0.18);
+  background-color: rgba(18, 27, 22, 0.96);
+  border-top: 1px solid var(--fqi-border);
 }
 
-.bv-sticky-header {
-  background-color: rgba(248, 250, 252, 0.94);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--bv-border);
-  transition: background-color 180ms ease, border-color 180ms ease;
-}
-
-.dark .bv-sticky-header {
-  background-color: rgba(7, 9, 14, 0.94);
-  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
-}
-
-.bv-btn-sheen {
-  position: relative;
-  overflow: hidden;
+.bv-glass-panel {
+  background-color: var(--fqi-surface);
+  border: 1px solid var(--fqi-border);
 }
 
 @keyframes bv-scan-sweep {

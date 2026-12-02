@@ -1,16 +1,17 @@
 package com.foodquality.identifier.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -21,9 +22,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.foodquality.identifier.data.IngredientCatalog
+import com.foodquality.identifier.data.IngredientEntry
+import com.foodquality.identifier.ui.theme.FqiCard
+import com.foodquality.identifier.ui.theme.FqiSectionHeader
+
+private val SAMPLE_LABELS = listOf(
+    "Carbonated Drink" to "Carbonated Water, Sugar, Citric Acid (INS 330), Sodium Benzoate (INS 211), Aspartame (INS 951)",
+    "Artisan Bakery" to "Wheat Flour, Water, Ascorbic Acid (INS 300), Soy Lecithin (INS 322), Potassium Sorbate (INS 202)",
+    "Savory Sauce" to "Tomato Paste, Vinegar, Sugar, Xanthan Gum (INS 415), Monosodium Glutamate (INS 621)",
+)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -53,46 +62,65 @@ fun IngredientLabScreen() {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            Text(
-                text = "Ingredient & Additive Intelligence Lab",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
+            FqiSectionHeader(
+                eyebrow = "Additive & Codex Intelligence",
+                title = "Ingredient & INS Lab",
+                subtitle = "Decode INS/E-numbers, Acceptable Daily Intakes, and hazard-versus-risk context.",
             )
         }
 
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+            FqiCard(subtle = true, padding = 14.dp) {
+                Text(
+                    text = "SCIENTIFIC CONTEXT",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = IngredientCatalog.EDUCATIONAL_NOTICE,
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(12.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
 
         item {
-            OutlinedTextField(
-                value = statementInput,
-                onValueChange = { statementInput = it },
-                label = { Text("Paste Ingredient List (e.g., Water, Sugar, INS 330, E211, Soy Lecithin)") },
-                minLines = 2,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            FqiCard {
+                Text(
+                    text = "Ingredient Label Analyzer",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = statementInput,
+                    onValueChange = { statementInput = it },
+                    label = { Text("Paste ingredients (e.g., Water, INS 330, E211, Soy Lecithin)") },
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SAMPLE_LABELS.forEach { (label, text) ->
+                        AssistChip(
+                            onClick = { statementInput = text },
+                            label = { Text("Sample: $label") },
+                        )
+                    }
+                }
+            }
         }
 
         if (matchedFromText.isNotEmpty()) {
             item {
                 Text(
-                    text = "Detected Additives (${matchedFromText.size})",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    text = "DETECTED ADDITIVES (${matchedFromText.size})",
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
@@ -102,24 +130,20 @@ fun IngredientLabScreen() {
         }
 
         item {
-            Text(
-                text = "INS & E-Number Reference Library",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+            FqiSectionHeader(
+                eyebrow = "Reference Index",
+                title = "INS & E-Number Catalog",
             )
+            Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 label = { Text("Search INS / E-number / additive name") },
                 singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
+                modifier = Modifier.fillMaxWidth(),
             )
-            FlowRow(
-                modifier = Modifier.padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            Spacer(modifier = Modifier.height(8.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 categories.forEach { cat ->
                     FilterChip(
                         selected = selectedCategory == cat,
@@ -137,37 +161,36 @@ fun IngredientLabScreen() {
 }
 
 @Composable
-private fun IngredientCard(entry: com.foodquality.identifier.data.IngredientEntry) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = "${entry.canonicalName} (${entry.insOrENumber})",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = "${entry.category} • ${entry.purpose}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(entry.evidenceSummary, style = MaterialTheme.typography.bodySmall)
-            Text(
-                text = "Hazard vs. Risk: ${entry.hazardVsRiskNote}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = entry.regulatoryStatus,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+private fun IngredientCard(entry: IngredientEntry) {
+    FqiCard(padding = 14.dp) {
+        Text(
+            text = "${entry.category.uppercase()} • ${entry.insOrENumber}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = entry.canonicalName,
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = entry.purpose,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(entry.evidenceSummary, style = MaterialTheme.typography.bodySmall)
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = "Hazard vs. Risk: ${entry.hazardVsRiskNote}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = entry.regulatoryStatus,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

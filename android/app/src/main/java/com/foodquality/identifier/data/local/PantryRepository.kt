@@ -1,6 +1,7 @@
 package com.foodquality.identifier.data.local
 
 import android.content.Context
+import com.foodquality.identifier.data.model.AppPreferences
 import com.foodquality.identifier.data.model.PantryItemEntity
 import com.foodquality.identifier.data.model.ScanHistoryItemEntity
 import com.google.firebase.firestore.FirebaseFirestore
@@ -21,6 +22,25 @@ class PantryRepository(
 ) {
     private val prefs = context.getSharedPreferences("fqi_pantry_cache", Context.MODE_PRIVATE)
     private val gson = Gson()
+
+    fun loadPreferences(): AppPreferences {
+        val theme = prefs.getString("pref_theme_mode", "system") ?: "system"
+        val tz = prefs.getString("pref_timezone", ZoneId.systemDefault().id) ?: "Asia/Kolkata"
+        val reminders = prefs.getBoolean("pref_reminders_enabled", true)
+        return AppPreferences(
+            themeMode = theme,
+            timezone = tz,
+            remindersEnabled = reminders,
+        )
+    }
+
+    fun savePreferences(preferences: AppPreferences) {
+        prefs.edit()
+            .putString("pref_theme_mode", preferences.themeMode)
+            .putString("pref_timezone", preferences.timezone)
+            .putBoolean("pref_reminders_enabled", preferences.remindersEnabled)
+            .apply()
+    }
 
     fun loadCachedPantry(): List<PantryItemEntity> {
         val raw = prefs.getString("pantry_items", null) ?: return emptyList()
@@ -80,6 +100,28 @@ class PantryRepository(
         awaitClose { reg.remove() }
     }
 
+    fun observeHistoryItems(uid: String): Flow<List<ScanHistoryItemEntity>> = callbackFlow {
+        val reg = firestore.collection("users").document(uid)
+            .collection("scanHistory")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) return@addSnapshotListener
+                val items = snapshot?.documents?.mapNotNull { doc ->
+                    ScanHistoryItemEntity(
+                        id = doc.id,
+                        itemName = doc.getString("itemName") ?: doc.id,
+                        category = doc.getString("category") ?: "Produce",
+                        scanType = doc.getString("scanType") ?: "photo",
+                        freshnessScore = doc.getLong("freshnessScore")?.toInt(),
+                        verdict = doc.getString("verdict") ?: "",
+                        scannedAt = doc.getString("scannedAt") ?: "",
+                    )
+                }?.sortedByDescending { it.scannedAt }.orEmpty()
+                saveCachedHistory(items)
+                trySend(items)
+            }
+        awaitClose { reg.remove() }
+    }
+
     suspend fun savePantryItem(uid: String, item: PantryItemEntity) {
         val payload = hashMapOf(
             "id" to item.id,
@@ -128,7 +170,7 @@ class PantryRepository(
     }
 
     suspend fun recordHistory(uid: String?, entry: ScanHistoryItemEntity) {
-        val updated = (listOf(entry) + loadCachedHistory()).take(60)
+        val updated = (listOf(entry) + loadCachedHistory().filterNot { it.id == entry.id }).take(60)
         saveCachedHistory(updated)
         if (!uid.isNullOrBlank()) {
             val payload = hashMapOf(
@@ -147,12 +189,31 @@ class PantryRepository(
         }
     }
 
+    suspend fun deleteHistoryEntry(uid: String?, entryId: String) {
+        val updated = loadCachedHistory().filterNot { it.id == entryId }
+        saveCachedHistory(updated)
+        if (!uid.isNullOrBlank()) {
+            firestore.collection("users").document(uid)
+                .collection("scanHistory").document(entryId)
+                .delete()
+                .await()
+        }
+    }
+
     companion object {
-        fun computeDaysRemaining(expiryIso: String, zoneId: ZoneId = ZoneId.systemDefault()): Long? {
+        fun resolveZone(tzName: String): ZoneId {
+            return try {
+                ZoneId.of(tzName)
+            } catch (_: Exception) {
+                ZoneId.systemDefault()
+            }
+        }
+
+        fun computeDaysRemaining(expiryIso: String, timezone: String = ZoneId.systemDefault().id): Long? {
             if (expiryIso.isBlank()) return null
             return try {
                 val target = LocalDate.parse(expiryIso.take(10))
-                val today = LocalDate.now(zoneId)
+                val today = LocalDate.now(resolveZone(timezone))
                 ChronoUnit.DAYS.between(today, target)
             } catch (_: Exception) {
                 null

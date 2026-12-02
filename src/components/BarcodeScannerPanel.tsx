@@ -613,11 +613,11 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
   const renderRegistryCard = (gs1: Gs1Metadata | null, fssai: FssaiLicenseInfo | null) => {
     if (!gs1 && !fssai) return null;
     return (
-      <div className="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-500/30 p-3.5 space-y-3 text-xs">
+      <div className="rounded-xl bg-[#EEF3EE] dark:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] p-3.5 space-y-3 text-xs">
         {gs1 && (
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-bold text-[#066346] dark:text-emerald-300 inline-flex items-center gap-1.5">
+              <span className="font-bold text-[#12382A] dark:text-[#34D399] inline-flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5" />
                 <span>{s.gs1RegistryLabel}</span>
               </span>
@@ -625,31 +625,31 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                 <span
                   className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded ${
                     gs1.isValidCheckDigit
-                      ? 'bg-emerald-100 dark:bg-emerald-900/60 text-[#066346] dark:text-emerald-300'
-                      : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300'
+                      ? 'bg-[#12382A]/10 dark:bg-[#34D399]/15 text-[#12382A] dark:text-[#34D399]'
+                      : 'bg-amber-100 dark:bg-amber-900/50 text-[#B45309] dark:text-amber-300'
                   }`}
                 >
                   {gs1.isValidCheckDigit ? s.checkDigitValid : s.checkDigitInvalid}
                 </span>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-700 dark:text-slate-300">
-              <span className="font-mono px-2 py-0.5 rounded bg-white/80 dark:bg-slate-900/70 border border-emerald-200/70 dark:border-emerald-700/40">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#565E59] dark:text-[#9CAE9E]">
+              <span className="font-mono px-2 py-0.5 rounded bg-white dark:bg-[#121B16] border border-[#E3E6DF] dark:border-[#26352D]">
                 {gs1.formatLabel}
               </span>
-              <span className="font-semibold">{gs1.countryRegistry}</span>
+              <span className="font-semibold text-[#1B1E1C] dark:text-[#F2F5F2]">{gs1.countryRegistry}</span>
             </div>
           </div>
         )}
 
         {fssai && (
-          <div className={gs1 ? 'pt-2.5 border-t border-emerald-200/70 dark:border-emerald-700/40 space-y-2' : 'space-y-2'}>
+          <div className={gs1 ? 'pt-2.5 border-t border-[#E3E6DF] dark:border-[#26352D] space-y-2' : 'space-y-2'}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-bold text-amber-800 dark:text-amber-300 inline-flex items-center gap-1.5">
+              <span className="font-bold text-[#B45309] dark:text-amber-300 inline-flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 shrink-0" />
                 <span>{s.fssaiVerifiedLabel}</span>
               </span>
-              <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-600/50 text-[#1E293B] dark:text-amber-200">
+              <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-white dark:bg-[#121B16] border border-amber-300 dark:border-amber-600/50 text-[#1B1E1C] dark:text-amber-200">
                 14-Digit No. {fssai.licenseNumber}
               </span>
             </div>
@@ -660,27 +660,27 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-emerald-200/60 dark:border-emerald-800/40 p-2">
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">{s.licenseTypeLabel}</p>
-                <p className="font-semibold text-[11px] text-[#1E293B] dark:text-slate-100 mt-0.5 truncate">
+              <div className="rounded-lg bg-white dark:bg-[#121B16] border border-[#E3E6DF] dark:border-[#26352D] p-2">
+                <p className="text-[10px] text-[#565E59] dark:text-[#9CAE9E]">{s.licenseTypeLabel}</p>
+                <p className="font-semibold text-[11px] text-[#1B1E1C] dark:text-[#F2F5F2] mt-0.5 truncate">
                   {fssai.licenseType}
                 </p>
               </div>
-              <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-emerald-200/60 dark:border-emerald-800/40 p-2">
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">{s.stateLabel}</p>
-                <p className="font-semibold text-[11px] text-[#1E293B] dark:text-slate-100 mt-0.5 truncate">
+              <div className="rounded-lg bg-white dark:bg-[#121B16] border border-[#E3E6DF] dark:border-[#26352D] p-2">
+                <p className="text-[10px] text-[#565E59] dark:text-[#9CAE9E]">{s.stateLabel}</p>
+                <p className="font-semibold text-[11px] text-[#1B1E1C] dark:text-[#F2F5F2] mt-0.5 truncate">
                   {fssai.stateName}
                 </p>
               </div>
-              <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-emerald-200/60 dark:border-emerald-800/40 p-2">
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">{s.yearLabel}</p>
-                <p className="font-mono font-bold text-[11px] text-[#1E293B] dark:text-slate-100 mt-0.5">
+              <div className="rounded-lg bg-white dark:bg-[#121B16] border border-[#E3E6DF] dark:border-[#26352D] p-2">
+                <p className="text-[10px] text-[#565E59] dark:text-[#9CAE9E]">{s.yearLabel}</p>
+                <p className="font-mono font-bold text-[11px] text-[#1B1E1C] dark:text-[#F2F5F2] mt-0.5">
                   {fssai.registrationYear}
                 </p>
               </div>
-              <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-emerald-200/60 dark:border-emerald-800/40 p-2">
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">{s.fboSerialLabel}</p>
-                <p className="font-mono font-bold text-[11px] text-[#1E293B] dark:text-slate-100 mt-0.5">
+              <div className="rounded-lg bg-white dark:bg-[#121B16] border border-[#E3E6DF] dark:border-[#26352D] p-2">
+                <p className="text-[10px] text-[#565E59] dark:text-[#9CAE9E]">{s.fboSerialLabel}</p>
+                <p className="font-mono font-bold text-[11px] text-[#1B1E1C] dark:text-[#F2F5F2] mt-0.5">
                   #{fssai.fboSerial}
                 </p>
               </div>
@@ -691,7 +691,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                 href={fssai.foscosVerifyUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#087F5B] hover:bg-[#066346] text-white text-[11px] font-semibold transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#12382A] hover:bg-[#0B261C] text-white text-[11px] font-semibold transition-colors"
               >
                 <span>{s.verifyFoscosBtn}</span>
                 <ExternalLink className="w-3 h-3" />
@@ -705,21 +705,21 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <div className="lg:col-span-6 bv-card rounded-2xl p-5 sm:p-6 space-y-4">
+      <div className="lg:col-span-6 fqi-card rounded-2xl p-5 sm:p-6 space-y-4">
         <div>
-          <h2 className="text-lg font-bold text-[#1E293B] dark:text-slate-100 flex items-center gap-2">
-            <Barcode className="w-5 h-5 text-[#087F5B] dark:text-emerald-400" />
+          <h2 className="font-serif text-lg font-bold text-[#1B1E1C] dark:text-[#F2F5F2] flex items-center gap-2">
+            <Barcode className="w-5 h-5 text-[#12382A] dark:text-[#34D399]" />
             <span>{s.title}</span>
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{s.subtitle}</p>
+          <p className="text-xs text-[#565E59] dark:text-[#9CAE9E] mt-1">{s.subtitle}</p>
         </div>
 
         {scanningCamera && (
           <div className="space-y-2.5">
-            <div className="relative rounded-2xl overflow-hidden bg-slate-950 aspect-video border border-emerald-500/40">
+            <div className="relative rounded-2xl overflow-hidden bg-[#0B110E] aspect-video border border-[#15803D]/40">
               <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
-              <div className="pointer-events-none absolute inset-6 border-2 border-emerald-400/80 rounded-xl" />
-              <div className="pointer-events-none absolute left-8 right-8 top-1/2 h-0.5 bg-emerald-400/80 shadow-[0_0_8px_#34D399]" />
+              <div className="pointer-events-none absolute inset-6 border-2 border-[#34D399]/80 rounded-xl" />
+              <div className="pointer-events-none absolute left-8 right-8 top-1/2 h-0.5 bg-[#34D399]/80 shadow-[0_0_8px_#34D399]" />
 
               <div className="absolute top-3 right-3 flex items-center gap-2">
                 <button
@@ -736,7 +736,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                     onClick={() => void handleToggleTorch()}
                     className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                       torchOn
-                        ? 'bg-amber-400 text-slate-950'
+                        ? 'bg-amber-400 text-[#1B1E1C]'
                         : 'bg-black/65 text-white hover:bg-black/80'
                     }`}
                   >
@@ -755,7 +755,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
               type="button"
               onClick={() => void handleCaptureAndAiRead()}
               disabled={loading || aiReading}
-              className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 dark:bg-emerald-900/70 hover:bg-slate-800 dark:hover:bg-emerald-900 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer border border-emerald-500/30"
+              className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-[#12382A] hover:bg-[#0B261C] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer border border-[#34D399]/30"
             >
               <Sparkles className="w-4 h-4 text-[#BEF264]" />
               <span>{s.captureDeepScanBtn}</span>
@@ -767,7 +767,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
           <button
             type="button"
             onClick={scanningCamera ? stopCameraScan : () => void startCameraScan()}
-            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#12382A] hover:bg-[#0B261C] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
           >
             {scanningCamera ? <VideoOff className="w-4 h-4" /> : <Camera className="w-4 h-4" />}
             <span>{scanningCamera ? s.stopScan : s.startScan}</span>
@@ -777,12 +777,12 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
             type="button"
             onClick={() => uploadInputRef.current?.click()}
             disabled={loading}
-            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900/90 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#1E293B] dark:text-slate-100 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white dark:bg-[#121B16] hover:bg-[#EEF3EE] dark:hover:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] text-[#1B1E1C] dark:text-[#F2F5F2] text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             {aiReading ? (
-              <Loader2 className="w-4 h-4 animate-spin text-[#087F5B]" />
+              <Loader2 className="w-4 h-4 animate-spin text-[#12382A] dark:text-[#34D399]" />
             ) : (
-              <Upload className="w-4 h-4 text-[#2563EB] dark:text-sky-400" />
+              <Upload className="w-4 h-4 text-[#15803D] dark:text-[#34D399]" />
             )}
             <span>{aiReading ? s.aiReadingLabel : s.uploadBarcodePhoto}</span>
           </button>
@@ -800,11 +800,11 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
             e.preventDefault();
             if (manualCode.trim()) void performLookup(manualCode, { forceFssai: looksLikeFssaiInput });
           }}
-          className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800"
+          className="space-y-2 pt-2 border-t border-[#E3E6DF] dark:border-[#26352D]"
         >
           <label
             htmlFor="manual-barcode-input"
-            className="block text-xs font-semibold text-slate-600 dark:text-slate-300"
+            className="block text-xs font-semibold text-[#565E59] dark:text-[#9CAE9E]"
           >
             {s.manualLabel}
           </label>
@@ -815,12 +815,12 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
               placeholder={s.manualPlaceholder}
-              className="flex-1 min-w-0 min-h-[42px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 font-mono text-xs sm:text-sm text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
+              className="flex-1 min-w-0 min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FAF8F4] dark:bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] font-mono text-xs sm:text-sm text-[#1B1E1C] dark:text-[#F2F5F2] focus:outline-none focus:border-[#12382A] dark:focus:border-[#34D399]"
             />
             <button
               type="submit"
               disabled={loading || !manualCode.trim()}
-              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#12382A] hover:bg-[#0B261C] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
               <span>{looksLikeFssaiInput ? s.fssaiLookupBtn : s.lookupBtn}</span>
@@ -829,7 +829,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
         </form>
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+          <span className="text-[11px] font-semibold text-[#565E59] dark:text-[#9CAE9E]">
             {s.sampleLabel}
           </span>
           {SAMPLE_BARCODES.map((sample) => (
@@ -837,7 +837,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
               key={sample.code}
               type="button"
               onClick={() => void performLookup(sample.code)}
-              className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 border border-slate-200 dark:border-slate-700 text-[11px] font-medium text-[#1E293B] dark:text-slate-200 cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] border border-[#E3E6DF] dark:border-[#26352D] text-[11px] font-medium text-[#1B1E1C] dark:text-[#F2F5F2] cursor-pointer"
             >
               {sample.label} ({sample.code})
             </button>
@@ -849,13 +849,13 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
             role="alert"
             className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/35 px-3.5 py-2.5 text-xs text-rose-900 dark:text-rose-200 flex items-start gap-2"
           >
-            <AlertTriangle className="w-4 h-4 text-[#E11D48] dark:text-rose-400 shrink-0 mt-0.5" />
+            <AlertTriangle className="w-4 h-4 text-[#B91C1C] dark:text-rose-400 shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
         )}
       </div>
 
-      <div className="lg:col-span-6 bv-card rounded-2xl p-5 sm:p-6 space-y-4">
+      <div className="lg:col-span-6 fqi-card rounded-2xl p-5 sm:p-6 space-y-4">
         {unlistedBarcode && !product ? (
           <div className="space-y-4">
             {renderRegistryCard(activeGs1, activeFssai)}
@@ -863,20 +863,20 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
             <form onSubmit={handleQuickSaveUnlisted} className="space-y-3.5">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-[#066346] dark:text-emerald-300">
+                  <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-[#EEF3EE] dark:bg-[#1A2620] text-[#12382A] dark:text-[#34D399]">
                     #{unlistedBarcode}
                   </span>
-                  <h3 className="text-base font-bold text-[#1E293B] dark:text-slate-100 mt-1.5">
+                  <h3 className="font-serif text-base font-bold text-[#1B1E1C] dark:text-[#F2F5F2] mt-1.5">
                     {s.quickAddTitle}
                   </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                  <p className="text-xs text-[#565E59] dark:text-[#9CAE9E] mt-0.5">
                     {s.quickAddHint}
                   </p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="block sm:col-span-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <label className="block sm:col-span-2 text-xs font-semibold text-[#565E59] dark:text-[#9CAE9E]">
                   {s.quickAddNameLabel}
                   <input
                     type="text"
@@ -884,27 +884,27 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                     value={quickName}
                     onChange={(e) => setQuickName(e.target.value)}
                     placeholder="e.g. Masala Oats 500g"
-                    className="mt-1 w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
+                    className="mt-1 w-full min-h-[40px] px-3 rounded-xl bg-[#FAF8F4] dark:bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] text-sm text-[#1B1E1C] dark:text-[#F2F5F2] focus:outline-none focus:border-[#12382A]"
                   />
                 </label>
 
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <label className="block text-xs font-semibold text-[#565E59] dark:text-[#9CAE9E]">
                   {s.quickAddBrandLabel}
                   <input
                     type="text"
                     value={quickBrand}
                     onChange={(e) => setQuickBrand(e.target.value)}
-                    className="mt-1 w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
+                    className="mt-1 w-full min-h-[40px] px-3 rounded-xl bg-[#FAF8F4] dark:bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] text-sm text-[#1B1E1C] dark:text-[#F2F5F2] focus:outline-none focus:border-[#12382A]"
                   />
                 </label>
 
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <label className="block text-xs font-semibold text-[#565E59] dark:text-[#9CAE9E]">
                   {s.quickAddExpiryLabel}
                   <input
                     type="date"
                     value={quickExpiry}
                     onChange={(e) => setQuickExpiry(e.target.value)}
-                    className="mt-1 w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
+                    className="mt-1 w-full min-h-[40px] px-3 rounded-xl bg-[#FAF8F4] dark:bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] text-sm text-[#1B1E1C] dark:text-[#F2F5F2] focus:outline-none focus:border-[#12382A]"
                   />
                 </label>
               </div>
@@ -912,7 +912,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
               <button
                 type="submit"
                 disabled={!quickName.trim()}
-                className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-[#12382A] hover:bg-[#0B261C] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {quickSavedFlag ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
                 <span>{quickSavedFlag ? s.savedToPantry : s.quickAddBtn}</span>
@@ -921,16 +921,16 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
           </div>
         ) : !product ? (
           <div className="py-12 text-center space-y-2">
-            <Database className="w-8 h-8 text-[#087F5B] dark:text-emerald-400 mx-auto" />
-            <p className="text-sm font-semibold text-[#1E293B] dark:text-slate-100">{s.title}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+            <Database className="w-8 h-8 text-[#12382A] dark:text-[#34D399] mx-auto" />
+            <p className="font-serif text-base font-bold text-[#1B1E1C] dark:text-[#F2F5F2]">{s.title}</p>
+            <p className="text-xs text-[#565E59] dark:text-[#9CAE9E] max-w-md mx-auto">
               {s.communitySourceNote}
             </p>
           </div>
         ) : (
           <>
-            <div className="flex items-start gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
-              <div className="w-20 h-20 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0">
+            <div className="flex items-start gap-4 pb-4 border-b border-[#E3E6DF] dark:border-[#26352D]">
+              <div className="w-20 h-20 rounded-xl overflow-hidden bg-[#EEF3EE] dark:bg-[#1A2620] shrink-0">
                 <ProduceImage
                   src={product.imageUrl}
                   alt={product.productName}
@@ -939,49 +939,49 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                  <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-[#EEF3EE] dark:bg-[#1A2620] text-[#1B1E1C] dark:text-[#F2F5F2]">
                     #{product.barcode}
                   </span>
                   {detectedSymbology && (
-                    <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
+                    <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-[#EEF3EE] dark:bg-[#1A2620] text-[#12382A] dark:text-[#34D399]">
                       {detectedSymbology}
                     </span>
                   )}
                   {product.dataSource && (
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#FAF8F4] dark:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] text-[#565E59] dark:text-[#9CAE9E]">
                       {product.dataSource}
                     </span>
                   )}
                   {fromCache && (
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-[#066346] dark:text-emerald-300">
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#EEF3EE] dark:bg-[#1A2620] text-[#15803D] dark:text-[#34D399]">
                       {s.cachedBadge}
                     </span>
                   )}
                   {product.nutriScore && (
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-50 dark:bg-sky-950/60 text-[#003EA8] dark:text-sky-300">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-[#EEF3EE] dark:bg-[#1A2620] text-[#12382A] dark:text-[#34D399]">
                       {s.nutriScore}: {product.nutriScore}
                     </span>
                   )}
                   {product.novaGroup && (
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 text-[#9A4600] dark:text-amber-300">
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 text-[#B45309] dark:text-amber-300">
                       {s.novaGroup} {product.novaGroup}
                     </span>
                   )}
                 </div>
-                <h3 className="text-lg font-extrabold text-[#1E293B] dark:text-slate-100 truncate">
+                <h3 className="font-serif text-lg font-bold text-[#1B1E1C] dark:text-[#F2F5F2] truncate">
                   {product.productName}
                 </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300">
+                <p className="text-xs text-[#565E59] dark:text-[#9CAE9E]">
                   {product.brand || '—'} {product.quantity ? `· ${product.quantity}` : ''} ·{' '}
                   {product.categories}
                 </p>
                 {product.manufacturer && (
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-[#565E59] dark:text-[#9CAE9E] mt-0.5">
                     {s.manufacturerLabel}: {product.manufacturer}
                   </p>
                 )}
                 {retrievedTimeLabel && (
-                  <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5 inline-flex items-center gap-1">
+                  <p className="text-[11px] font-mono text-[#565E59] dark:text-[#9CAE9E] mt-0.5 inline-flex items-center gap-1">
                     <Clock className="w-3 h-3 shrink-0" />
                     <span>
                       Retrieved: {retrievedTimeLabel} ({resolvedTz})
@@ -996,7 +996,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
             {product.allergens.length > 0 && (
               <div className="rounded-xl bg-amber-50 dark:bg-amber-950/45 border border-amber-200 dark:border-amber-500/35 px-3.5 py-2.5 text-xs text-amber-950 dark:text-amber-200">
                 <p className="font-bold flex items-center gap-1.5">
-                  <ShieldAlert className="w-4 h-4 text-[#EA7317]" />
+                  <ShieldAlert className="w-4 h-4 text-[#B45309]" />
                   <span>{s.allergensTitle}:</span>
                 </p>
                 <p className="mt-1 font-medium capitalize">{product.allergens.join(', ')}</p>
@@ -1005,7 +1005,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
 
             <div className="space-y-3 text-xs">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <p className="font-mono text-[10px] uppercase tracking-wider text-[#565E59] dark:text-[#9CAE9E]">
                   {s.nutritionTitle} ({s.per100g})
                 </p>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mt-1.5">
@@ -1019,10 +1019,10 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                   ].map((row) => (
                     <div
                       key={row.k}
-                      className="rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-100 dark:border-slate-800 p-2"
+                      className="rounded-xl bg-[#FAF8F4] dark:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] p-2"
                     >
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{row.k}</p>
-                      <p className="font-mono font-bold text-[#1E293B] dark:text-slate-100 mt-0.5">
+                      <p className="text-[10px] text-[#565E59] dark:text-[#9CAE9E] truncate">{row.k}</p>
+                      <p className="font-mono font-bold text-[#1B1E1C] dark:text-[#F2F5F2] mt-0.5">
                         {row.v !== undefined ? `${row.v}${row.u}` : '—'}
                       </p>
                     </div>
@@ -1032,10 +1032,10 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
 
               {product.ingredientsText && (
                 <div>
-                  <p className="font-mono text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#565E59] dark:text-[#9CAE9E] mb-1">
                     {s.ingredientsTitle}
                   </p>
-                  <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                  <p className="text-[#1B1E1C] dark:text-[#F2F5F2] leading-relaxed">
                     {product.ingredientsText}
                   </p>
                 </div>
@@ -1043,10 +1043,10 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
 
               {product.additives.length > 0 && (
                 <div>
-                  <p className="font-mono text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#565E59] dark:text-[#9CAE9E] mb-1">
                     {s.additivesTitle}
                   </p>
-                  <p className="font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                  <p className="font-mono text-[11px] text-[#565E59] dark:text-[#9CAE9E]">
                     {product.additives.join(', ')}
                   </p>
                 </div>
@@ -1055,7 +1055,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
               {product.groundingSources &&
                 product.groundingSources.filter((src) => isSafeHttpUrl(src.uri)).length > 0 && (
                 <div>
-                  <p className="font-mono text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#565E59] dark:text-[#9CAE9E] mb-1">
                     {s.groundingSourcesTitle}
                   </p>
                   <ul className="space-y-1">
@@ -1067,7 +1067,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                             href={src.uri}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#2563EB] dark:text-sky-400 hover:underline break-all"
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#12382A] dark:text-[#34D399] hover:underline break-all"
                           >
                             <span>{src.title}</span>
                             <ExternalLink className="w-3 h-3 shrink-0" />
@@ -1080,7 +1080,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
 
               {product.missingFields.length > 0 && (
                 <div className="rounded-xl bg-amber-50/70 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-500/35 p-3 space-y-1.5">
-                  <p className="text-[11px] font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                  <p className="text-[11px] font-bold text-[#B45309] dark:text-amber-200 flex items-center gap-1.5">
                     <Info className="w-3.5 h-3.5 shrink-0" />
                     <span>{s.missingDataNote}</span>
                   </p>
@@ -1088,7 +1088,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                     {product.missingFields.map((field) => (
                       <span
                         key={field}
-                        className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded bg-white/85 dark:bg-slate-900/80 border border-amber-200 dark:border-amber-700/50 text-amber-900 dark:text-amber-200"
+                        className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded bg-white dark:bg-[#121B16] border border-amber-200 dark:border-amber-700/50 text-[#B45309] dark:text-amber-200"
                       >
                         {field}
                       </span>
@@ -1099,18 +1099,18 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
 
               {/* Ingredient & Additive Intelligence */}
               {ingredientAnalysis && (ingredientAnalysis.matched.length > 0 || ingredientAnalysis.unmatchedCount > 0) && (
-                <div className="rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700 p-3.5 space-y-2.5">
+                <div className="rounded-xl bg-[#FAF8F4] dark:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] p-3.5 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold text-[#1E293B] dark:text-slate-100 inline-flex items-center gap-1.5">
-                      <FlaskConical className="w-4 h-4 text-[#087F5B] dark:text-emerald-400" />
+                    <span className="font-bold text-[#1B1E1C] dark:text-[#F2F5F2] inline-flex items-center gap-1.5">
+                      <FlaskConical className="w-4 h-4 text-[#12382A] dark:text-[#34D399]" />
                       <span>Ingredient &amp; Additive Intelligence</span>
                     </span>
-                    <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">
+                    <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white dark:bg-[#121B16] border border-[#E3E6DF] dark:border-[#26352D] text-[#565E59] dark:text-[#9CAE9E]">
                       {ingredientAnalysis.matched.length} recognized · {ingredientAnalysis.coveragePercent}% matched
                     </span>
                   </div>
 
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p className="text-[11px] text-[#565E59] dark:text-[#9CAE9E] leading-relaxed">
                     {ingredientAnalysis.educationalNotice}
                   </p>
 
@@ -1121,59 +1121,59 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                         return (
                           <div
                             key={entry.id}
-                            className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden"
+                            className="rounded-lg bg-white dark:bg-[#121B16] border border-[#E3E6DF] dark:border-[#26352D] overflow-hidden"
                           >
                             <button
                               type="button"
                               onClick={() =>
                                 setExpandedIngredientId(isExpanded ? null : entry.id)
                               }
-                              className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                              className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[#EEF3EE] dark:hover:bg-[#1A2620]"
                             >
                               <div className="min-w-0 flex flex-wrap items-center gap-1.5">
-                                <span className="font-bold text-xs text-[#1E293B] dark:text-slate-100">
+                                <span className="font-bold text-xs text-[#1B1E1C] dark:text-[#F2F5F2]">
                                   {entry.canonicalName}
                                 </span>
                                 {entry.insOrENumber && (
-                                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-[#066346] dark:text-emerald-300">
+                                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#EEF3EE] dark:bg-[#1A2620] text-[#12382A] dark:text-[#34D399]">
                                     {entry.insOrENumber}
                                   </span>
                                 )}
-                                <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                                <span className="text-[10px] text-[#565E59] dark:text-[#9CAE9E]">
                                   · {entry.category}
                                 </span>
                               </div>
                               {isExpanded ? (
-                                <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
+                                <ChevronUp className="w-4 h-4 text-[#565E59] shrink-0" />
                               ) : (
-                                <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                                <ChevronDown className="w-4 h-4 text-[#565E59] shrink-0" />
                               )}
                             </button>
 
                             {isExpanded && (
-                              <div className="px-3 pb-3 pt-1.5 border-t border-slate-100 dark:border-slate-800 space-y-1.5 text-[11px] text-slate-600 dark:text-slate-300">
+                              <div className="px-3 pb-3 pt-1.5 border-t border-[#E3E6DF] dark:border-[#26352D] space-y-1.5 text-[11px] text-[#565E59] dark:text-[#9CAE9E]">
                                 <p>
-                                  <strong className="text-[#1E293B] dark:text-slate-100">Common names:</strong>{' '}
+                                  <strong className="text-[#1B1E1C] dark:text-[#F2F5F2]">Common names:</strong>{' '}
                                   {entry.commonNames.join(', ')}
                                 </p>
                                 <p>
-                                  <strong className="text-[#1E293B] dark:text-slate-100">Functional purpose:</strong>{' '}
+                                  <strong className="text-[#1B1E1C] dark:text-[#F2F5F2]">Functional purpose:</strong>{' '}
                                   {entry.purpose}
                                 </p>
                                 <p>
-                                  <strong className="text-[#1E293B] dark:text-slate-100">Evidence summary:</strong>{' '}
+                                  <strong className="text-[#1B1E1C] dark:text-[#F2F5F2]">Evidence summary:</strong>{' '}
                                   {entry.evidenceSummary}
                                 </p>
                                 <p>
-                                  <strong className="text-[#1E293B] dark:text-slate-100">Hazard vs. ADI / Exposure:</strong>{' '}
+                                  <strong className="text-[#1B1E1C] dark:text-[#F2F5F2]">Hazard vs. ADI / Exposure:</strong>{' '}
                                   {entry.hazardVsRiskNote}
                                 </p>
                                 <p>
-                                  <strong className="text-[#1E293B] dark:text-slate-100">Regulatory context:</strong>{' '}
+                                  <strong className="text-[#1B1E1C] dark:text-[#F2F5F2]">Regulatory context:</strong>{' '}
                                   {entry.regulatoryStatus}
                                 </p>
                                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                                  <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                  <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded bg-[#EEF3EE] dark:bg-[#1A2620] text-[#1B1E1C] dark:text-[#F2F5F2]">
                                     {entry.confidence}
                                   </span>
                                   {isSafeHttpUrl(entry.sourceUrl) && (
@@ -1181,7 +1181,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                                       href={entry.sourceUrl}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2563EB] dark:text-sky-400 hover:underline"
+                                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#12382A] dark:text-[#34D399] hover:underline"
                                     >
                                       <span>{entry.sourceTitle}</span>
                                       <ExternalLink className="w-3 h-3 shrink-0" />
@@ -1197,7 +1197,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                   )}
 
                   {ingredientAnalysis.unmatchedCount > 0 && (
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="text-[11px] text-[#565E59] dark:text-[#9CAE9E]">
                       Unmatched whole-food / proprietary terms ({ingredientAnalysis.unmatchedCount} shown as-is without guessing):{' '}
                       <span className="font-mono">
                         {ingredientAnalysis.unmatchedTerms.slice(0, 8).join(', ')}
@@ -1210,16 +1210,16 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
 
               {/* Transparent Multi-Factor Quality Indicators */}
               {packagedIndicators && (
-                <div className="rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700 p-3.5 space-y-2.5">
+                <div className="rounded-xl bg-[#FAF8F4] dark:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] p-3.5 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold text-[#1E293B] dark:text-slate-100 inline-flex items-center gap-1.5">
-                      <Gauge className="w-4 h-4 text-[#2563EB] dark:text-sky-400" />
+                    <span className="font-bold text-[#1B1E1C] dark:text-[#F2F5F2] inline-flex items-center gap-1.5">
+                      <Gauge className="w-4 h-4 text-[#12382A] dark:text-[#34D399]" />
                       <span>{packagedIndicators.heading}</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowFormulaBreakdown((v) => !v)}
-                      className="text-[11px] font-semibold text-[#087F5B] dark:text-emerald-400 hover:underline cursor-pointer"
+                      className="text-[11px] font-semibold text-[#12382A] dark:text-[#34D399] hover:underline cursor-pointer"
                     >
                       {showFormulaBreakdown ? 'Hide formulas' : 'How calculated'}
                     </button>
@@ -1229,33 +1229,33 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                     {packagedIndicators.indicators.map((ind) => (
                       <div key={ind.id} className="space-y-1">
                         <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <span className="font-semibold text-[#1E293B] dark:text-slate-200">
+                          <span className="font-semibold text-[#1B1E1C] dark:text-[#F2F5F2]">
                             {ind.label}
                           </span>
-                          <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
+                          <span className="font-mono font-bold text-[#565E59] dark:text-[#9CAE9E]">
                             {ind.valueLabel}
                           </span>
                         </div>
                         {ind.score !== null && (
-                          <div className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                          <div className="h-1.5 rounded-full bg-[#E3E6DF] dark:bg-[#26352D] overflow-hidden">
                             <div
                               className={`h-full rounded-full ${
                                 ind.tone === 'emerald'
-                                  ? 'bg-[#087F5B]'
+                                  ? 'bg-[#15803D]'
                                   : ind.tone === 'amber'
-                                    ? 'bg-[#EA7317]'
+                                    ? 'bg-[#B45309]'
                                     : ind.tone === 'rose'
-                                      ? 'bg-[#DC2626]'
+                                      ? 'bg-[#B91C1C]'
                                       : ind.tone === 'blue'
-                                        ? 'bg-[#2563EB]'
-                                        : 'bg-slate-400'
+                                        ? 'bg-[#12382A]'
+                                        : 'bg-[#565E59]'
                               }`}
                               style={{ width: `${Math.max(4, Math.min(100, ind.score))}%` }}
                             />
                           </div>
                         )}
                         {showFormulaBreakdown && (
-                          <div className="text-[10px] text-slate-500 dark:text-slate-400 space-y-0.5">
+                          <div className="text-[10px] text-[#565E59] dark:text-[#9CAE9E] space-y-0.5">
                             <p className="font-mono">Formula: {ind.formula}</p>
                             <p>{ind.explanation}</p>
                           </div>
@@ -1264,81 +1264,81 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                     ))}
                   </div>
 
-                  <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                  <p className="text-[11px] text-[#B45309] dark:text-amber-300">
                     {packagedIndicators.screeningNotice}
                   </p>
                 </div>
               )}
 
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">{s.communitySourceNote}</p>
+              <p className="text-[11px] text-[#565E59] dark:text-[#9CAE9E]">{s.communitySourceNote}</p>
             </div>
 
             {/* Printed Package Date Review & Confirmation Banner */}
-            <div className="rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700 p-3.5 space-y-2.5 text-xs">
+            <div className="rounded-xl bg-[#FAF8F4] dark:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] p-3.5 space-y-2.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-bold text-[#1E293B] dark:text-slate-100">
+                <span className="font-bold text-[#1B1E1C] dark:text-[#F2F5F2]">
                   {dateConfirmCopy.bannerTitle}
                 </span>
                 <span
                   className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded ${
                     userDateConfirmed
-                      ? 'bg-emerald-100 dark:bg-emerald-900/60 text-[#066346] dark:text-emerald-300'
-                      : 'bg-amber-100 dark:bg-amber-900/60 text-[#9A4600] dark:text-amber-300'
+                      ? 'bg-[#EEF3EE] dark:bg-[#121B16] text-[#15803D] dark:text-[#34D399]'
+                      : 'bg-amber-100 dark:bg-amber-900/60 text-[#B45309] dark:text-amber-300'
                   }`}
                 >
                   {userDateConfirmed ? dateConfirmCopy.confirmedTag : dateConfirmCopy.needsConfirmTag}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-600 dark:text-slate-300">{dateConfirmCopy.bannerHint}</p>
+              <p className="text-[11px] text-[#565E59] dark:text-[#9CAE9E]">{dateConfirmCopy.bannerHint}</p>
               {rawExpiryText && (
-                <p className="font-mono text-[11px] text-slate-700 dark:text-slate-200">
+                <p className="font-mono text-[11px] text-[#1B1E1C] dark:text-[#F2F5F2]">
                   {dateConfirmCopy.detectedTextLabel}: &ldquo;{rawExpiryText}&rdquo;
                 </p>
               )}
               {dateAmbiguousNotice && (
-                <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                <p className="text-[11px] font-semibold text-[#B45309] dark:text-amber-300">
                   DD/MM vs MM/DD could be ambiguous for this printed date — please confirm the exact day and month below.
                 </p>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                <label className="block text-[11px] font-semibold text-[#565E59] dark:text-[#9CAE9E]">
                   {dateConfirmCopy.dateTypeLabel}
                   <select
                     value={confirmDateType}
                     onChange={(e) => setConfirmDateType(e.target.value as FoodDateType)}
-                    className="mt-1 w-full min-h-[38px] px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-[#1E293B] dark:text-slate-100"
+                    className="mt-1 w-full min-h-[38px] px-2.5 rounded-lg bg-white dark:bg-[#121B16] border border-[#E3E6DF] dark:border-[#26352D] text-xs text-[#1B1E1C] dark:text-[#F2F5F2] focus:outline-none focus:border-[#12382A]"
                   >
                     <option value="best_before">{dateTypesCopy.best_before}</option>
                     <option value="expiry">{dateTypesCopy.expiry}</option>
                     <option value="use_by">{dateTypesCopy.use_by}</option>
                   </select>
                 </label>
-                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                <label className="block text-[11px] font-semibold text-[#565E59] dark:text-[#9CAE9E]">
                   {dateConfirmCopy.dateValueLabel}
                   <input
                     type="date"
                     value={confirmExpiryDate}
                     onChange={(e) => setConfirmExpiryDate(e.target.value)}
-                    className="mt-1 w-full min-h-[38px] px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-[#1E293B] dark:text-slate-100"
+                    className="mt-1 w-full min-h-[38px] px-2.5 rounded-lg bg-white dark:bg-[#121B16] border border-[#E3E6DF] dark:border-[#26352D] text-xs text-[#1B1E1C] dark:text-[#F2F5F2] focus:outline-none focus:border-[#12382A]"
                   />
                 </label>
               </div>
-              <label className="flex items-center gap-2 cursor-pointer text-[11px] font-medium text-slate-700 dark:text-slate-200">
+              <label className="flex items-center gap-2 cursor-pointer text-[11px] font-medium text-[#1B1E1C] dark:text-[#F2F5F2]">
                 <input
                   type="checkbox"
                   checked={userDateConfirmed}
                   onChange={(e) => setUserDateConfirmed(e.target.checked)}
-                  className="w-4 h-4 accent-[#087F5B]"
+                  className="w-4 h-4 accent-[#12382A]"
                 />
                 <span>{dateConfirmCopy.confirmCheckboxLabel}</span>
               </label>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[#E3E6DF] dark:border-[#26352D]">
               <button
                 type="button"
                 onClick={handleSaveToPantry}
-                className="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-[#12382A] hover:bg-[#0B261C] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {savedFlag ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
                 <span>{savedFlag ? s.savedToPantry : s.saveToPantry}</span>
@@ -1348,7 +1348,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                   href={product.sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-[#2563EB] dark:text-sky-400 inline-flex items-center gap-1.5"
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] text-xs font-semibold text-[#12382A] dark:text-[#34D399] inline-flex items-center gap-1.5"
                 >
                   <span>{s.viewOnOff}</span>
                   <ExternalLink className="w-3.5 h-3.5" />

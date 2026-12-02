@@ -86,26 +86,26 @@ export const MovingBorderButton: React.FC<MovingBorderButtonProps> = ({
       whileHover={shouldReduceMotion ? undefined : { y: -2 }}
       whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
       transition={SPRING_SNAPPY}
-      className={`relative inline-flex rounded-[14px] p-[1.5px] overflow-hidden shadow-[0_12px_28px_-10px_rgba(8,127,91,0.58)] ${containerClassName}`}
+      className={`relative inline-flex rounded-[14px] p-[1.5px] overflow-hidden shadow-[0_12px_28px_-10px_rgba(18,56,42,0.52)] ${containerClassName}`}
     >
       {/* Rotating gradient perimeter */}
       <span
         aria-hidden="true"
         className={`pointer-events-none absolute -inset-[100%] ${
-          shouldReduceMotion ? 'bg-[#22C55E]' : 'bv-moving-border-spin'
+          shouldReduceMotion ? 'bg-[#34D399]' : 'bv-moving-border-spin'
         }`}
         style={
           shouldReduceMotion
             ? undefined
             : {
                 background:
-                  'conic-gradient(from 0deg, transparent 0deg 230deg, #22C55E 280deg, #BEF264 325deg, transparent 360deg)',
+                  'conic-gradient(from 0deg, transparent 0deg 230deg, #15803D 280deg, #34D399 325deg, transparent 360deg)',
               }
         }
       />
       <button
         {...props}
-        className={`relative z-10 bv-btn-sheen min-h-[48px] px-6 py-3 rounded-[12.5px] bg-[#087F5B] hover:bg-[#066346] text-white font-semibold text-sm sm:text-base inline-flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087F5B] ${innerClassName} ${className}`}
+        className={`relative z-10 bv-btn-sheen min-h-[48px] px-6 py-3 rounded-[12.5px] bg-[#12382A] hover:bg-[#0B261C] dark:bg-[#15803D] dark:hover:bg-[#166534] text-white font-semibold text-sm sm:text-base inline-flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12382A] ${innerClassName} ${className}`}
       >
         {children}
       </button>
@@ -134,7 +134,7 @@ export const MovingBorderFrame: React.FC<{
             'conic-gradient(from 90deg, rgba(148,163,184,0.18) 0deg 250deg, rgba(34,197,94,0.75) 300deg, rgba(190,242,100,0.9) 335deg, rgba(148,163,184,0.18) 360deg)',
         }}
       />
-      <div className="relative z-10 rounded-[24px] overflow-hidden bg-[#101828] h-full w-full">
+      <div className="relative z-10 rounded-[24px] overflow-hidden bg-[#0B110E] h-full w-full">
         {children}
       </div>
     </div>
@@ -150,7 +150,7 @@ export const TextRoll: React.FC<{
   children: string;
   className?: string;
   accentClassName?: string;
-}> = ({ children, className = '', accentClassName = 'text-[#087F5B] dark:text-[#22C55E]' }) => {
+}> = ({ children, className = '', accentClassName = 'text-[#12382A] dark:text-[#34D399]' }) => {
   const shouldReduceMotion = useReducedMotion();
   if (shouldReduceMotion) {
     return <span className={className}>{children}</span>;

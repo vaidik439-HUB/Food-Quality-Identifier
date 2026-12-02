@@ -34,6 +34,7 @@ import {
   Microscope,
 } from 'lucide-react';
 import { EASE_OUT_EXPO, SPRING_SNAPPY } from '../utils/motionPresets';
+import scannerProduceImg from '../assets/images/scanner_produce_specimen_1796216902301.jpg';
 import type {
   AnalysisEngine,
   EnginePreference,
@@ -703,79 +704,80 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   };
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-5">
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2937] dark:text-white">
-            {t.scanner.title}
-          </h2>
-          <p className="text-sm text-[#4B5563] dark:text-slate-300 mt-1">{t.scanner.subtitle}</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{extra.trustLine}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Scanner Mode Tabs: Food Photo AI vs Barcode & Packaged Food */}
-          <div className="flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-900/90 border border-transparent dark:border-slate-800 rounded-xl">
-            <button
-              type="button"
-              onClick={() => setScannerMode('photo')}
-              className={`relative min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                scannerMode === 'photo'
-                  ? 'text-[#1F2937] dark:text-slate-100'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#1F2937] dark:hover:text-slate-100'
-              }`}
-            >
-              {scannerMode === 'photo' && (
-                <motion.span
-                  layoutId="scannerModePill"
-                  transition={SPRING_SNAPPY}
-                  className="absolute inset-0 rounded-lg bg-white dark:bg-slate-800 shadow-sm -z-0"
-                  aria-hidden="true"
-                />
-              )}
-              <ScanLine className="relative z-10 w-3.5 h-3.5 text-[#087F5B] dark:text-[#22C55E]" />
-              <span className="relative z-10">{v2.scannerModes.photoTab}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                stopCamera();
-                setScannerMode('barcode');
-              }}
-              className={`relative min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                scannerMode === 'barcode'
-                  ? 'text-[#1F2937] dark:text-slate-100'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#1F2937] dark:hover:text-slate-100'
-              }`}
-            >
-              {scannerMode === 'barcode' && (
-                <motion.span
-                  layoutId="scannerModePill"
-                  transition={SPRING_SNAPPY}
-                  className="absolute inset-0 rounded-lg bg-white dark:bg-slate-800 shadow-sm -z-0"
-                  aria-hidden="true"
-                />
-              )}
-              <Barcode className="relative z-10 w-3.5 h-3.5 text-[#2563EB] dark:text-sky-400" />
-              <span className="relative z-10">{v2.scannerModes.barcodeTab}</span>
-            </button>
-          </div>
-
-          <div className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/50 text-xs font-semibold text-[#066346] dark:text-emerald-300">
-            <Cpu className="w-3.5 h-3.5 shrink-0" />
-            <span>{upg.engine.badgeGemini}</span>
+    <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-5">
+      <div className="fqi-card overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        <div className="lg:col-span-8 p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div>
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#15803D] dark:text-[#34D399]">
+              Optical &amp; Label Screening
+            </p>
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#1B1E1C] dark:text-[#F2F5F2] mt-1">
+              {t.scanner.title}
+            </h1>
+            <p className="text-sm text-[#565E59] dark:text-[#9CAE9E] mt-1">{t.scanner.subtitle}</p>
+            <p className="text-xs text-[#565E59] dark:text-[#9CAE9E] mt-1">{extra.trustLine}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            {/* Scanner Mode Tabs: Food Photo AI vs Barcode & Packaged Food */}
+            <div className="flex items-center gap-1 p-1 bg-[#EEF3EE] dark:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] rounded-xl">
+              <button
+                type="button"
+                onClick={() => setScannerMode('photo')}
+                className={`relative min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  scannerMode === 'photo'
+                    ? 'bg-white dark:bg-[#121B16] text-[#12382A] dark:text-[#34D399] shadow-xs'
+                    : 'text-[#565E59] dark:text-[#9CAE9E] hover:text-[#1B1E1C] dark:hover:text-[#F2F5F2]'
+                }`}
+              >
+                <ScanLine className="w-3.5 h-3.5 text-[#12382A] dark:text-[#34D399]" />
+                <span>{v2.scannerModes.photoTab}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  stopCamera();
+                  setScannerMode('barcode');
+                }}
+                className={`relative min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  scannerMode === 'barcode'
+                    ? 'bg-white dark:bg-[#121B16] text-[#12382A] dark:text-[#34D399] shadow-xs'
+                    : 'text-[#565E59] dark:text-[#9CAE9E] hover:text-[#1B1E1C] dark:hover:text-[#F2F5F2]'
+                }`}
+              >
+                <Barcode className="w-3.5 h-3.5 text-[#12382A] dark:text-[#34D399]" />
+                <span>{v2.scannerModes.barcodeTab}</span>
+              </button>
+            </div>
+
+            <div className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-lg bg-[#EEF3EE] dark:bg-[#34D399]/12 border border-[#E3E6DF] dark:border-[#26352D] text-xs font-semibold text-[#12382A] dark:text-[#34D399]">
+              <Cpu className="w-3.5 h-3.5 shrink-0" />
+              <span>{upg.engine.badgeGemini}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-4 min-h-[160px] bg-[#121B16]">
+          <img
+            src={scannerProduceImg}
+            alt="Fresh mango, green apple, and blueberries arranged for surface quality inspection"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover"
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2">
-              <label htmlFor="food-category-hint" className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              <label htmlFor="food-category-hint" className="text-xs font-medium text-[#565E59] dark:text-[#9CAE9E]">
                 Category
               </label>
               <select
                 id="food-category-hint"
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#0F172A] dark:text-slate-100 focus:outline-none focus:border-[#087F5B]"
+                className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#121B16] border border-[#E3E6DF] dark:border-[#26352D] text-xs font-semibold text-[#1B1E1C] dark:text-[#F2F5F2] focus:outline-none focus:border-[#12382A] dark:focus:border-[#34D399]"
               >
                 {FOOD_CATEGORY_OPTIONS.map((catOpt) => (
                   <option key={catOpt} value={catOpt}>
@@ -786,7 +788,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
             </div>
 
             <div className="flex items-center gap-2">
-              <label htmlFor="storage-condition" className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              <label htmlFor="storage-condition" className="text-xs font-medium text-[#565E59] dark:text-[#9CAE9E]">
                 {t.scanner.storageLabel}
               </label>
               <select
@@ -794,7 +796,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 disabled={isRecalibrating}
                 value={storageCondition}
                 onChange={(e) => handleStorageChange(e.target.value as StorageCondition)}
-                className="min-h-[40px] px-3 py-1.5 rounded-lg bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#0F172A] dark:text-slate-100 focus:outline-none focus:border-[#087F5B] disabled:opacity-60"
+                className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#121B16] border border-[#E3E6DF] dark:border-[#26352D] text-xs font-semibold text-[#1B1E1C] dark:text-[#F2F5F2] focus:outline-none focus:border-[#12382A] dark:focus:border-[#34D399] disabled:opacity-60"
               >
                 {STORAGE_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
@@ -803,10 +805,9 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 ))}
               </select>
               {isRecalibrating && (
-                <Loader2 className="w-4 h-4 text-[#087F5B] dark:text-emerald-400 animate-spin" aria-label={t.scanner.updating} />
+                <Loader2 className="w-4 h-4 text-[#12382A] dark:text-[#34D399] animate-spin" aria-label={t.scanner.updating} />
               )}
             </div>
-          </div>
         </div>
       </div>
 
@@ -867,19 +868,19 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               aria-label={wsStrings.dropzoneTitle}
               className={`rounded-2xl border-2 border-dashed px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all cursor-pointer ${
                 isDraggingOver
-                  ? 'border-[#087F5B] bg-[#087F5B]/10 dark:bg-[#22C55E]/15 scale-[1.005]'
-                  : 'border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-900/70 hover:border-[#087F5B] dark:hover:border-[#22C55E]'
+                  ? 'border-[#12382A] bg-[#12382A]/10 dark:bg-[#34D399]/15 scale-[1.005]'
+                  : 'border-[#E3E6DF] dark:border-[#26352D] bg-white dark:bg-[#121B16] hover:border-[#12382A] dark:hover:border-[#34D399]'
               }`}
             >
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-11 h-11 rounded-xl bg-[#087F5B]/10 dark:bg-[#22C55E]/15 flex items-center justify-center shrink-0">
-                  <Upload className="w-5 h-5 text-[#087F5B] dark:text-[#22C55E]" />
+                <div className="w-11 h-11 rounded-xl bg-[#EEF3EE] dark:bg-[#34D399]/15 flex items-center justify-center shrink-0">
+                  <Upload className="w-5 h-5 text-[#12382A] dark:text-[#34D399]" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-[#1F2937] dark:text-white truncate">
+                  <p className="text-sm font-bold text-[#1B1E1C] dark:text-[#F2F5F2] truncate">
                     {wsStrings.dropzoneTitle}
                   </p>
-                  <p className="text-xs text-[#4B5563] dark:text-slate-400 truncate">
+                  <p className="text-xs text-[#565E59] dark:text-[#9CAE9E] truncate">
                     {wsStrings.dropzoneHint}
                   </p>
                 </div>
@@ -888,7 +889,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 <button
                   type="button"
                   onClick={() => fileInputTriggerRef.current?.click()}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#12382A] hover:bg-[#0B261C] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   <span>{wsStrings.dropzoneBrowse}</span>
@@ -896,9 +897,9 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 <button
                   type="button"
                   onClick={isCameraActive ? stopCamera : startCamera}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[#1F2937] dark:text-slate-100 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] text-[#1B1E1C] dark:text-[#F2F5F2] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Camera className="w-3.5 h-3.5 text-[#087F5B] dark:text-[#22C55E]" />
+                  <Camera className="w-3.5 h-3.5 text-[#12382A] dark:text-[#34D399]" />
                   <span>{wsStrings.dropzoneCamera}</span>
                 </button>
               </div>
@@ -914,7 +915,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 setIsDraggingOver(false);
                 handleDrop(e);
               }}
-              className={`relative rounded-[24px] overflow-hidden bg-[#101828] border border-slate-200 dark:border-slate-700/80 shadow-sm aspect-[4/3] w-full ${
+              className={`relative rounded-[20px] overflow-hidden bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] shadow-sm aspect-[4/3] w-full ${
                 spectralMode ? 'cursor-crosshair' : ''
               }`}
             >
@@ -940,15 +941,15 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               )}
 
               <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 z-10">
-                <div className="bv-glass-panel rounded-lg px-3 py-1.5 flex items-center gap-2 text-xs font-medium text-[#0F172A] dark:text-slate-100">
-                  <span className="font-mono font-semibold text-[#066346] dark:text-emerald-300 tabular-nums">
+                <div className="bv-glass-panel rounded-lg px-3 py-1.5 flex items-center gap-2 text-xs font-medium text-[#1B1E1C] dark:text-[#F2F5F2]">
+                  <span className="font-mono font-semibold text-[#12382A] dark:text-[#34D399] tabular-nums">
                     {isCameraActive
                       ? t.scanner.liveFeed
                       : activeItem.isLiveAiScan
                         ? t.scanner.aiChecked
                         : t.scanner.sampleTag}
                   </span>
-                  <span className="text-slate-400 dark:text-slate-500" aria-hidden="true">·</span>
+                  <span className="text-[#565E59] dark:text-[#9CAE9E]" aria-hidden="true">·</span>
                   <span className="truncate max-w-[140px] sm:max-w-xs">
                     {isCameraActive ? t.scanner.readyToSnap : diag.itemName}
                   </span>
@@ -961,8 +962,8 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                     aria-pressed={spectralMode}
                     className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                       spectralMode
-                        ? 'bg-[#2563EB] text-white'
-                        : 'bg-white/95 dark:bg-[#0F172A]/95 text-[#0F172A] dark:text-slate-100 border border-slate-200 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800'
+                        ? 'bg-[#12382A] text-white'
+                        : 'bg-white/95 dark:bg-[#121B16]/95 text-[#1B1E1C] dark:text-[#F2F5F2] border border-[#E3E6DF] dark:border-[#26352D] hover:bg-white dark:hover:bg-[#1A2620]'
                     }`}
                   >
                     <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -975,8 +976,8 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                     aria-label={t.scanner.toggleGrid}
                     className={`min-h-[36px] min-w-[36px] px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
                       showGrid
-                        ? 'bg-[#0F172A]/90 dark:bg-emerald-500/20 border border-slate-700 dark:border-emerald-400/40 text-white dark:text-emerald-200'
-                        : 'bg-white/95 dark:bg-[#0F172A]/95 text-[#0F172A] dark:text-slate-100 border border-slate-200 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800'
+                        ? 'bg-[#12382A] dark:bg-[#34D399]/20 border border-[#12382A] dark:border-[#34D399]/40 text-white dark:text-[#34D399]'
+                        : 'bg-white/95 dark:bg-[#121B16]/95 text-[#1B1E1C] dark:text-[#F2F5F2] border border-[#E3E6DF] dark:border-[#26352D] hover:bg-white dark:hover:bg-[#1A2620]'
                     }`}
                   >
                     <Grid3X3 className="w-3.5 h-3.5" />
@@ -993,10 +994,10 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                     transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
                     className="pointer-events-none absolute inset-5 sm:inset-8"
                   >
-                    <div className="absolute top-0 left-0 w-7 h-7 border-t-[3px] border-l-[3px] border-[#087F5B] rounded-tl-xl" />
-                    <div className="absolute top-0 right-0 w-7 h-7 border-t-[3px] border-r-[3px] border-[#087F5B] rounded-tr-xl" />
-                    <div className="absolute bottom-0 left-0 w-7 h-7 border-b-[3px] border-l-[3px] border-[#087F5B] rounded-bl-xl" />
-                    <div className="absolute bottom-0 right-0 w-7 h-7 border-b-[3px] border-r-[3px] border-[#087F5B] rounded-br-xl" />
+                    <div className="absolute top-0 left-0 w-7 h-7 border-t-[3px] border-l-[3px] border-[#12382A] dark:border-[#34D399] rounded-tl-xl" />
+                    <div className="absolute top-0 right-0 w-7 h-7 border-t-[3px] border-r-[3px] border-[#12382A] dark:border-[#34D399] rounded-tr-xl" />
+                    <div className="absolute bottom-0 left-0 w-7 h-7 border-b-[3px] border-l-[3px] border-[#12382A] dark:border-[#34D399] rounded-bl-xl" />
+                    <div className="absolute bottom-0 right-0 w-7 h-7 border-b-[3px] border-r-[3px] border-[#12382A] dark:border-[#34D399] rounded-br-xl" />
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -1008,7 +1009,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
-                    className="absolute inset-0 bg-[#090D16]/45 backdrop-blur-[2px] flex flex-col items-center justify-center z-20 p-4"
+                    className="absolute inset-0 bg-[#0B110E]/50 backdrop-blur-[2px] flex flex-col items-center justify-center z-20 p-4"
                   >
                     <motion.div
                       initial={{ opacity: 0, scale: 0.95, y: 8 }}
@@ -1023,12 +1024,12 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                             aria-hidden="true"
                             animate={{ scale: [1, 1.35, 1], opacity: [0.45, 0, 0.45] }}
                             transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
-                            className="absolute inset-0 rounded-full border border-[#087F5B] dark:border-emerald-400"
+                            className="absolute inset-0 rounded-full border border-[#12382A] dark:border-[#34D399]"
                           />
-                          <Loader2 className="w-5 h-5 text-[#066346] dark:text-emerald-400 animate-spin" />
+                          <Loader2 className="w-5 h-5 text-[#12382A] dark:text-[#34D399] animate-spin" />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-bold text-[#1E293B] dark:text-slate-100">{t.scanner.analyzingTitle}</p>
+                          <p className="text-sm font-bold text-[#1B1E1C] dark:text-[#F2F5F2]">{t.scanner.analyzingTitle}</p>
                           <AnimatePresence mode="wait">
                             <motion.p
                               key={loaderStep}
@@ -1036,7 +1037,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                               animate={{ opacity: 1, y: 0 }}
                               exit={{ opacity: 0, y: -4 }}
                               transition={{ duration: 0.18 }}
-                              className="text-xs text-slate-600 dark:text-slate-300 truncate"
+                              className="text-xs text-[#565E59] dark:text-[#9CAE9E] truncate"
                             >
                               {loaderMessages[loaderStep]}
                             </motion.p>
@@ -1048,7 +1049,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                           <div
                             key={msg}
                             className={`h-1.5 rounded-full transition-colors duration-300 ${
-                              idx <= loaderStep ? 'bg-[#087F5B]' : 'bg-slate-200 dark:bg-slate-700'
+                              idx <= loaderStep ? 'bg-[#12382A] dark:bg-[#34D399]' : 'bg-[#E3E6DF] dark:bg-[#26352D]'
                             }`}
                           />
                         ))}
@@ -1062,17 +1063,17 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 <div className="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between gap-3">
                   <div className="bv-glass-panel rounded-2xl px-3.5 py-2 flex items-center justify-between gap-4 w-full">
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-[#1E293B] dark:text-slate-100 truncate">
+                      <p className="text-xs font-semibold text-[#1B1E1C] dark:text-[#F2F5F2] truncate">
                         {isCameraActive
                           ? t.scanner.cameraPrompt
                           : `${diag.itemName} · ${diag.shelfLifeEstimate}`}
                       </p>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                      <p className="text-[11px] text-[#565E59] dark:text-[#9CAE9E] truncate">
                         {isCameraActive ? t.scanner.cameraHint : t.scanner.dropHint}
                       </p>
                     </div>
                     {!isCameraActive && (
-                      <span className="font-mono text-xs font-bold tabular-nums text-[#066346] dark:text-emerald-300 shrink-0">
+                      <span className="font-mono text-xs font-bold tabular-nums text-[#12382A] dark:text-[#34D399] shrink-0">
                         {diag.freshnessScore}/100
                       </span>
                     )}
@@ -1082,8 +1083,8 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
             </div>
 
             {detectedPhotoBarcode && (
-              <div className="rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-500/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#003EA8] dark:text-sky-200">
+              <div className="rounded-xl bg-[#EEF3EE] dark:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#12382A] dark:text-[#34D399]">
                   <Barcode className="w-4 h-4 shrink-0" />
                   <span>#{detectedPhotoBarcode}</span>
                 </div>
@@ -1094,7 +1095,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                     setHandoffBarcode(detectedPhotoBarcode);
                     setScannerMode('barcode');
                   }}
-                  className="min-h-[34px] px-3 py-1 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[34px] px-3 py-1 rounded-lg bg-[#12382A] hover:bg-[#0B261C] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>{v2.barcode.lookupBtn}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -1107,7 +1108,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 role="alert"
                 className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/35 px-4 py-3 text-xs text-rose-900 dark:text-rose-200 flex items-start gap-2.5"
               >
-                <AlertTriangle className="w-4 h-4 text-[#E11D48] dark:text-rose-400 shrink-0 mt-0.5" />
+                <AlertTriangle className="w-4 h-4 text-[#B91C1C] dark:text-rose-400 shrink-0 mt-0.5" />
                 <span>{errorMessage || cameraError}</span>
               </div>
             )}
@@ -1120,7 +1121,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 transition={SPRING_SNAPPY}
                 disabled={isAnalyzing}
                 onClick={handleAnalyzeActiveOrCamera}
-                className="bv-btn-sheen sm:col-span-6 min-h-[48px] px-5 py-3 rounded-xl bg-[#087F5B] hover:bg-[#066346] disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_8px_20px_-6px_rgba(8,127,91,0.45)] transition-colors duration-150 cursor-pointer"
+                className="bv-btn-sheen sm:col-span-6 min-h-[48px] px-5 py-3 rounded-xl bg-[#12382A] hover:bg-[#0B261C] disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_8px_20px_-6px_rgba(18,56,42,0.4)] transition-colors duration-150 cursor-pointer"
               >
                 <Sparkles className="w-4 h-4 text-[#BEF264]" />
                 <span>{isCameraActive ? t.scanner.snapAndCheck : t.scanner.analyzeWithAi}</span>
@@ -1129,12 +1130,12 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               <button
                 type="button"
                 onClick={isCameraActive ? stopCamera : startCamera}
-                className="sm:col-span-3 min-h-[48px] px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900/90 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-[#1E293B] dark:text-slate-100 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="sm:col-span-3 min-h-[48px] px-4 py-2.5 rounded-xl bg-white dark:bg-[#121B16] hover:bg-[#EEF3EE] dark:hover:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] text-[#1B1E1C] dark:text-[#F2F5F2] font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 {isCameraActive ? (
-                  <VideoOff className="w-4 h-4 text-slate-600 dark:text-slate-300" />
+                  <VideoOff className="w-4 h-4 text-[#565E59] dark:text-[#9CAE9E]" />
                 ) : (
-                  <Camera className="w-4 h-4 text-[#087F5B] dark:text-emerald-400" />
+                  <Camera className="w-4 h-4 text-[#12382A] dark:text-[#34D399]" />
                 )}
                 <span>{isCameraActive ? t.scanner.stopCamera : t.scanner.liveCamera}</span>
               </button>
@@ -1142,9 +1143,9 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputTriggerRef.current?.click()}
-                className="sm:col-span-3 min-h-[48px] px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900/90 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-[#1E293B] dark:text-slate-100 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="sm:col-span-3 min-h-[48px] px-4 py-2.5 rounded-xl bg-white dark:bg-[#121B16] hover:bg-[#EEF3EE] dark:hover:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] text-[#1B1E1C] dark:text-[#F2F5F2] font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <Upload className="w-4 h-4 text-[#2563EB] dark:text-sky-400" />
+                <Upload className="w-4 h-4 text-[#15803D] dark:text-[#34D399]" />
                 <span>{t.scanner.uploadPhoto}</span>
               </button>
 
@@ -1159,19 +1160,19 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#565E59] dark:text-[#9CAE9E]">
               <p className="inline-flex items-center gap-1.5">
-                <Lock className="w-3 h-3 text-[#087F5B] dark:text-emerald-400 shrink-0" />
+                <Lock className="w-3 h-3 text-[#12382A] dark:text-[#34D399] shrink-0" />
                 <span>{extra.photoPrivacyNote}</span>
               </p>
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <span className="text-xs font-semibold text-[#565E59] dark:text-[#9CAE9E]">
                   {t.scanner.examplesHeading}
                 </span>
-                <span className="text-xs text-slate-500 dark:text-slate-400">{t.scanner.examplesHint}</span>
+                <span className="text-xs text-[#565E59] dark:text-[#9CAE9E]">{t.scanner.examplesHint}</span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {samples.map((rawSample) => {
@@ -1195,21 +1196,21 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                       }}
                       className={`w-full group text-left rounded-xl p-2 border transition-colors cursor-pointer ${
                         isSelected
-                          ? 'bg-white dark:bg-[#0F172A] border-[#087F5B] dark:border-emerald-400 ring-1 ring-[#087F5B]/25 dark:ring-emerald-400/25'
-                          : 'bg-white dark:bg-[#0F172A] border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                          ? 'bg-white dark:bg-[#121B16] border-[#12382A] dark:border-[#34D399] ring-1 ring-[#12382A]/25 dark:ring-[#34D399]/25'
+                          : 'bg-white dark:bg-[#121B16] border-[#E3E6DF] dark:border-[#26352D] hover:border-[#12382A]/40 dark:hover:border-[#34D399]/40'
                       }`}
                     >
-                      <div className="aspect-[4/3] rounded-lg overflow-hidden mb-2 bg-slate-100 dark:bg-slate-800">
+                      <div className="aspect-[4/3] rounded-lg overflow-hidden mb-2 bg-[#EEF3EE] dark:bg-[#1A2620]">
                         <ProduceImage
                           src={sample.imageUrl}
                           alt={sample.diagnostic.itemName}
                           className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                         />
                       </div>
-                      <p className="text-xs font-semibold text-[#0F172A] dark:text-slate-100 truncate">
+                      <p className="text-xs font-semibold text-[#1B1E1C] dark:text-[#F2F5F2] truncate">
                         {sample.diagnostic.itemName}
                       </p>
-                      <p className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                      <p className="font-mono text-[11px] tabular-nums text-[#565E59] dark:text-[#9CAE9E] mt-0.5 truncate">
                         {sample.diagnostic.freshnessScore}% · {sampleVerdict}
                       </p>
                     </button>
@@ -1226,9 +1227,9 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 role="status"
                 className="rounded-2xl bg-amber-50 dark:bg-amber-950/45 border border-amber-300 dark:border-amber-500/40 p-4 shadow-sm flex items-start gap-3"
               >
-                <HelpCircle className="w-5 h-5 text-[#EA7317] dark:text-amber-400 shrink-0 mt-0.5" />
+                <HelpCircle className="w-5 h-5 text-[#B45309] dark:text-amber-400 shrink-0 mt-0.5" />
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-sm font-bold text-[#602A00] dark:text-amber-100">
+                  <h2 className="text-sm font-bold text-[#78350F] dark:text-amber-100">
                     {v2.safety.inconclusiveTitle}
                   </h2>
                   <p className="text-xs text-[#78350F] dark:text-amber-200/90 mt-1 leading-relaxed">
@@ -1244,17 +1245,17 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 className="rounded-2xl bg-[#FEF2F2] dark:bg-rose-950/45 border border-[#FECDD3] dark:border-rose-500/35 p-4 shadow-sm"
               >
                 <div className="flex items-start gap-3">
-                  <ShieldAlert className="w-5 h-5 text-[#E11D48] dark:text-rose-400 shrink-0 mt-0.5" />
+                  <ShieldAlert className="w-5 h-5 text-[#B91C1C] dark:text-rose-400 shrink-0 mt-0.5" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <h2 className="text-sm font-bold text-[#1E293B] dark:text-rose-100">
+                      <h2 className="text-sm font-bold text-[#1B1E1C] dark:text-rose-100">
                         {t.scanner.spoilageAlertTitle}
                       </h2>
-                      <span className="font-mono text-[11px] font-semibold text-[#BA1A1A] dark:text-rose-300 uppercase">
+                      <span className="font-mono text-[11px] font-semibold text-[#B91C1C] dark:text-rose-300 uppercase">
                         {t.scanner.highRisk}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-700 dark:text-rose-200/90 mt-1 leading-relaxed">
+                    <p className="text-xs text-[#565E59] dark:text-rose-200/90 mt-1 leading-relaxed">
                       {diag.microbialSummary}
                     </p>
                     {diag.spoilageFlags.length > 0 && (
@@ -1271,15 +1272,15 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onResolveSpoilage(activeItem.id, 'composted')}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900/90 hover:bg-rose-100/60 dark:hover:bg-slate-800 border border-rose-200 dark:border-rose-500/35 text-xs font-semibold text-[#1E293B] dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#121B16] hover:bg-rose-100/60 dark:hover:bg-[#1A2620] border border-rose-200 dark:border-rose-500/35 text-xs font-semibold text-[#1B1E1C] dark:text-[#F2F5F2] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
-                        <Recycle className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400" />
+                        <Recycle className="w-3.5 h-3.5 text-[#12382A] dark:text-[#34D399]" />
                         <span>{t.scanner.markComposted}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => onResolveSpoilage(activeItem.id, 'discarded')}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#E11D48] hover:bg-[#BA1A1A] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>{t.scanner.throwAwaySafely}</span>
@@ -1290,13 +1291,13 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               </div>
             )}
 
-            <div className="bv-card rounded-2xl p-5 sm:p-6 flex-1 flex flex-col justify-between">
+            <div className="fqi-card rounded-2xl p-5 sm:p-6 flex-1 flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 mb-3">
+                  <div className="flex items-center justify-between gap-2 text-xs text-[#565E59] dark:text-[#9CAE9E] mb-3">
                     <div className="flex items-center gap-2 truncate">
                       <span
                         title={v2.safety.uncalibratedNote}
-                        className="font-mono font-semibold text-slate-700 dark:text-slate-200 tabular-nums"
+                        className="font-mono font-semibold text-[#1B1E1C] dark:text-[#F2F5F2] tabular-nums"
                       >
                         {diag.confidence.toFixed(0)}% {t.scanner.confidence}
                       </span>
@@ -1311,8 +1312,8 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                       }}
                       className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
                         isResultSpeaking
-                          ? 'bg-[#1E293B] dark:bg-emerald-500 text-white'
-                          : 'bg-[#087F5B]/10 dark:bg-emerald-500/15 hover:bg-[#087F5B]/20 dark:hover:bg-emerald-500/25 text-[#066346] dark:text-emerald-300'
+                          ? 'bg-[#12382A] dark:bg-[#34D399] text-white dark:text-[#0B110E]'
+                          : 'bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] text-[#12382A] dark:text-[#34D399]'
                       }`}
                     >
                       {isResultLoading ? (
@@ -1337,79 +1338,79 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                     <span
                       className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
                         activeItem.analysisEngine === 'edge-offline'
-                          ? 'bg-amber-50 dark:bg-amber-950/50 text-[#9A4600] dark:text-amber-300 border border-amber-200 dark:border-amber-500/35'
+                          ? 'bg-amber-50 dark:bg-amber-950/50 text-[#B45309] dark:text-amber-300 border border-amber-200 dark:border-amber-500/35'
                           : activeItem.isLiveAiScan
-                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-[#066346] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/35'
-                            : 'bg-slate-100 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                            ? 'bg-[#EEF3EE] dark:bg-[#1A2620] text-[#12382A] dark:text-[#34D399] border border-[#E3E6DF] dark:border-[#26352D]'
+                            : 'bg-[#FAF8F4] dark:bg-[#1A2620] text-[#565E59] dark:text-[#9CAE9E] border border-[#E3E6DF] dark:border-[#26352D]'
                       }`}
                     >
                       <Cpu className="w-3 h-3 shrink-0" />
                       <span>{engineBadgeLabel}</span>
                     </span>
                     {cacheHitNotice && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-50 dark:bg-sky-950/50 text-[#003EA8] dark:text-sky-300 border border-blue-200 dark:border-sky-500/35">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#EEF3EE] dark:bg-[#1A2620] text-[#15803D] dark:text-[#34D399] border border-[#E3E6DF] dark:border-[#26352D]">
                         <Zap className="w-3 h-3 shrink-0" />
                         <span>{upg.engine.cachedInstant}</span>
                       </span>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-5 pb-5 border-b border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center gap-5 pb-5 border-b border-[#E3E6DF] dark:border-[#26352D]">
                     <FreshnessRing score={diag.freshnessScore} size={96} strokeWidth={8} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 mb-1">
                         {isInconclusive ? (
-                          <HelpCircle className="w-4 h-4 text-[#EA7317] dark:text-amber-400 shrink-0" />
+                          <HelpCircle className="w-4 h-4 text-[#B45309] dark:text-amber-400 shrink-0" />
                         ) : isSpoiled ? (
-                          <ShieldAlert className="w-4 h-4 text-[#E11D48] dark:text-rose-400 shrink-0" />
+                          <ShieldAlert className="w-4 h-4 text-[#B91C1C] dark:text-rose-400 shrink-0" />
                         ) : isWarning ? (
-                          <Clock className="w-4 h-4 text-[#EA7317] dark:text-amber-400 shrink-0" />
+                          <Clock className="w-4 h-4 text-[#B45309] dark:text-amber-400 shrink-0" />
                         ) : (
-                          <ShieldCheck className="w-4 h-4 text-[#087F5B] dark:text-emerald-400 shrink-0" />
+                          <ShieldCheck className="w-4 h-4 text-[#15803D] dark:text-[#34D399] shrink-0" />
                         )}
                         <span
                           className={`text-xs font-bold uppercase tracking-wide font-mono ${
                             isInconclusive
-                              ? 'text-[#9A4600] dark:text-amber-300'
+                              ? 'text-[#B45309] dark:text-amber-300'
                               : isSpoiled
-                                ? 'text-[#BA1A1A] dark:text-rose-400'
+                                ? 'text-[#B91C1C] dark:text-rose-400'
                                 : isWarning
-                                  ? 'text-[#9A4600] dark:text-amber-300'
-                                  : 'text-[#066346] dark:text-emerald-400'
+                                  ? 'text-[#B45309] dark:text-amber-300'
+                                  : 'text-[#15803D] dark:text-[#34D399]'
                           }`}
                         >
                           {diag.verdictAction}
                         </span>
                       </div>
-                      <h2 className="text-xl sm:text-2xl font-extrabold text-[#1E293B] dark:text-slate-100 leading-tight">
+                      <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#1B1E1C] dark:text-[#F2F5F2] leading-tight">
                         {verdictLabel}
                       </h2>
-                      <p className="text-sm font-semibold text-slate-700 dark:text-slate-300 mt-0.5 truncate">
+                      <p className="text-sm font-semibold text-[#565E59] dark:text-[#9CAE9E] mt-0.5 truncate">
                         {diag.itemName}
                       </p>
                     </div>
                   </div>
 
-                  <div className="py-4 border-b border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="py-4 border-b border-[#E3E6DF] dark:border-[#26352D] grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      <p className="text-[11px] font-mono uppercase tracking-wider text-[#565E59] dark:text-[#9CAE9E]">
                         {t.scanner.shelfLifeLabel}
                       </p>
-                      <p className="text-sm font-semibold text-[#1E293B] dark:text-slate-100 mt-0.5">
+                      <p className="text-sm font-semibold text-[#1B1E1C] dark:text-[#F2F5F2] mt-0.5">
                         {isRecalibrating ? t.scanner.updating : diag.shelfLifeEstimate}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      <p className="text-[11px] font-mono uppercase tracking-wider text-[#565E59] dark:text-[#9CAE9E]">
                         {t.scanner.vitaminsLabel}
                       </p>
-                      <p className="text-sm font-semibold text-[#1E293B] dark:text-slate-100 mt-0.5">
+                      <p className="text-sm font-semibold text-[#1B1E1C] dark:text-[#F2F5F2] mt-0.5">
                         {diag.nutritionalRetention}
                       </p>
                     </div>
                   </div>
 
-                  <div className="py-4 border-b border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+                  <div className="py-4 border-b border-[#E3E6DF] dark:border-[#26352D] divide-y divide-[#E3E6DF] dark:divide-[#26352D]">
                     <SegmentedMeter
                       label={t.scanner.firmnessLabel}
                       score={diag.surfaceTextureScore}
@@ -1428,27 +1429,27 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                   </div>
 
                   {diag.defectIndicators && diag.defectIndicators.length > 0 && (
-                    <div className="py-3.5 border-b border-slate-100 dark:border-slate-800 space-y-2">
-                      <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <div className="py-3.5 border-b border-[#E3E6DF] dark:border-[#26352D] space-y-2">
+                      <p className="text-[11px] font-mono uppercase tracking-wider text-[#565E59] dark:text-[#9CAE9E]">
                         {v2.defects.heading}
                       </p>
                       <div className="grid grid-cols-2 gap-2">
                         {diag.defectIndicators.map((ind) => (
                           <div
                             key={ind.type}
-                            className="rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-100 dark:border-slate-800 px-2.5 py-2 text-xs"
+                            className="rounded-xl bg-[#FAF8F4] dark:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] px-2.5 py-2 text-xs"
                           >
                             <div className="flex items-center justify-between gap-1">
-                              <span className="font-semibold text-[#1E293B] dark:text-slate-200 truncate">
+                              <span className="font-semibold text-[#1B1E1C] dark:text-[#F2F5F2] truncate">
                                 {defectTitleMap[ind.type] || ind.type}
                               </span>
                               <span
                                 className={`font-mono text-[10px] font-bold uppercase ${
                                   ind.level === 'severe'
-                                    ? 'text-[#BA1A1A] dark:text-rose-400'
+                                    ? 'text-[#B91C1C] dark:text-rose-400'
                                     : ind.level === 'moderate' || ind.level === 'mild'
-                                      ? 'text-[#9A4600] dark:text-amber-300'
-                                      : 'text-[#066346] dark:text-emerald-400'
+                                      ? 'text-[#B45309] dark:text-amber-300'
+                                      : 'text-[#15803D] dark:text-[#34D399]'
                                 }`}
                               >
                                 {defectLevelLabel(ind.level)}
@@ -1462,46 +1463,46 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
 
                   <div className="py-4 space-y-3">
                     <div>
-                      <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                      <p className="text-[11px] font-mono uppercase tracking-wider text-[#565E59] dark:text-[#9CAE9E] mb-1">
                         {t.scanner.bestStorageLabel} ({translateStorageLabel(storageCondition, language)})
                       </p>
-                      <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                      <p className="text-xs sm:text-sm text-[#1B1E1C] dark:text-[#F2F5F2] leading-relaxed">
                         {diag.storageRecommendation}
                       </p>
                     </div>
 
-                    <div className="rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 px-3 py-2 text-[11px] text-slate-600 dark:text-slate-400 flex items-start gap-2">
-                      <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                    <div className="rounded-xl bg-[#FAF8F4] dark:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] px-3 py-2 text-[11px] text-[#565E59] dark:text-[#9CAE9E] flex items-start gap-2">
+                      <AlertTriangle className="w-3.5 h-3.5 text-[#B45309] dark:text-amber-400 shrink-0 mt-0.5" />
                       <span>{diag.visualDisclaimer || v2.safety.visualDisclaimer}</span>
                     </div>
 
                     {(() => {
                       const visualReport = computeVisualScreeningIndicators(viewItem);
                       return (
-                        <details className="rounded-xl bg-slate-50 dark:bg-[#07090E] border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs group">
-                          <summary className="cursor-pointer font-semibold text-[#0F172A] dark:text-slate-200 flex items-center justify-between gap-2 list-none">
+                        <details className="rounded-xl bg-[#FAF8F4] dark:bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] px-3 py-2 text-xs group">
+                          <summary className="cursor-pointer font-semibold text-[#1B1E1C] dark:text-[#F2F5F2] flex items-center justify-between gap-2 list-none">
                             <span>{visualReport.heading} · How indicators are calculated</span>
-                            <span className="font-mono text-[10px] text-[#087F5B] dark:text-emerald-400">
+                            <span className="font-mono text-[10px] text-[#12382A] dark:text-[#34D399]">
                               View formulas
                             </span>
                           </summary>
-                          <div className="pt-2.5 mt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
+                          <div className="pt-2.5 mt-2 border-t border-[#E3E6DF] dark:border-[#26352D] space-y-2">
                             {visualReport.indicators.map((ind) => (
                               <div key={ind.id} className="space-y-0.5 text-[11px]">
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="font-semibold text-[#0F172A] dark:text-slate-200">
+                                  <span className="font-semibold text-[#1B1E1C] dark:text-[#F2F5F2]">
                                     {ind.label}
                                   </span>
-                                  <span className="font-mono font-bold tabular-nums text-slate-700 dark:text-slate-300">
+                                  <span className="font-mono font-bold tabular-nums text-[#565E59] dark:text-[#9CAE9E]">
                                     {ind.valueLabel}
                                   </span>
                                 </div>
-                                <p className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                                <p className="font-mono text-[10px] text-[#565E59] dark:text-[#9CAE9E]">
                                   {ind.formula}
                                 </p>
                               </div>
                             ))}
-                            <p className="text-[11px] text-amber-800 dark:text-amber-300 pt-1">
+                            <p className="text-[11px] text-[#B45309] dark:text-amber-300 pt-1">
                               {visualReport.screeningNotice}
                             </p>
                           </div>
@@ -1510,20 +1511,20 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                     })()}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
-                      <div className="rounded-xl bg-slate-50 dark:bg-[#07090E] border border-slate-200 dark:border-slate-800 p-3 space-y-1">
-                        <p className="font-mono font-semibold uppercase tracking-wider text-[#066346] dark:text-emerald-400">
+                      <div className="rounded-xl bg-[#FAF8F4] dark:bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] p-3 space-y-1">
+                        <p className="font-mono font-semibold uppercase tracking-wider text-[#12382A] dark:text-[#34D399]">
                           Observable Surface Cues
                         </p>
-                        <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                        <p className="text-[#565E59] dark:text-[#9CAE9E] leading-relaxed">
                           Pigment maturity, surface bruising, wilt hydration, visible fungal spores, and printed label OCR.
                         </p>
                       </div>
-                      <div className="rounded-xl bg-slate-50 dark:bg-[#07090E] border border-slate-200 dark:border-slate-800 p-3 space-y-1">
-                        <p className="font-mono font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-1">
+                      <div className="rounded-xl bg-[#FAF8F4] dark:bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] p-3 space-y-1">
+                        <p className="font-mono font-semibold uppercase tracking-wider text-[#B45309] dark:text-amber-300 flex items-center gap-1">
                           <Microscope className="w-3 h-3 shrink-0" />
                           <span>Requires Lab Testing</span>
                         </p>
-                        <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                        <p className="text-[#565E59] dark:text-[#9CAE9E] leading-relaxed">
                           Bacteria (Salmonella/Listeria), pesticides, aflatoxins, heavy metals, and chemical adulterants cannot be measured by photo.
                         </p>
                       </div>
@@ -1534,7 +1535,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setShowFlagModal((v) => !v)}
-                          className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#EA7317]/10 dark:bg-amber-500/15 border-[1.5px] border-[#EA7317] dark:border-amber-400/70 text-xs font-semibold text-[#9A4600] dark:text-amber-300 hover:bg-[#EA7317]/15 dark:hover:bg-amber-500/25 transition-colors cursor-pointer"
+                          className="min-h-[40px] px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-[#B45309]/40 dark:border-amber-400/70 text-xs font-semibold text-[#B45309] dark:text-amber-300 hover:bg-amber-100/70 dark:hover:bg-amber-500/25 transition-colors cursor-pointer"
                         >
                           {showFlagModal
                             ? t.scanner.hideProblemSpots
@@ -1546,7 +1547,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                         <button
                           type="button"
                           onClick={onOpenRescueRecipes}
-                          className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#087F5B]/10 dark:bg-emerald-500/15 hover:bg-[#087F5B]/20 dark:hover:bg-emerald-500/25 text-xs font-semibold text-[#066346] dark:text-emerald-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                          className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] text-xs font-semibold text-[#12382A] dark:text-[#34D399] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <Utensils className="w-3.5 h-3.5" />
                           <span>{t.scanner.findRecipes}</span>
@@ -1557,7 +1558,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                         type="button"
                         disabled={safetyLoading}
                         onClick={() => void handleSafetySearch()}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#2563EB]/10 dark:bg-sky-500/15 hover:bg-[#2563EB]/15 dark:hover:bg-sky-500/25 disabled:opacity-60 text-xs font-semibold text-[#003EA8] dark:text-sky-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] disabled:opacity-60 text-xs font-semibold text-[#12382A] dark:text-[#34D399] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         {safetyLoading ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1594,7 +1595,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                     )}
 
                     {isWarning && showFlagModal && diag.spoilageFlags.length > 0 && (
-                      <ul className="space-y-1.5 text-xs text-[#602A00] dark:text-amber-200 bg-amber-50/70 dark:bg-amber-950/45 border border-amber-200 dark:border-amber-500/35 rounded-xl p-3">
+                      <ul className="space-y-1.5 text-xs text-[#78350F] dark:text-amber-200 bg-amber-50/70 dark:bg-amber-950/45 border border-amber-200 dark:border-amber-500/35 rounded-xl p-3">
                         {diag.spoilageFlags.map((flag, idx) => (
                           <li key={idx} className="flex items-start gap-2">
                             <span aria-hidden="true">•</span>
@@ -1605,18 +1606,18 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                     )}
 
                     {safetyError && (
-                      <div
+                              <div
                         role="alert"
                         className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/35 px-3.5 py-2.5 text-xs text-rose-900 dark:text-rose-200 flex items-start justify-between gap-2.5"
                       >
                         <div className="flex items-start gap-2">
-                          <AlertTriangle className="w-4 h-4 text-[#E11D48] dark:text-rose-400 shrink-0 mt-0.5" />
+                          <AlertTriangle className="w-4 h-4 text-[#B91C1C] dark:text-rose-400 shrink-0 mt-0.5" />
                           <span>{safetyError}</span>
                         </div>
                         <button
                           type="button"
                           onClick={() => void handleSafetySearch()}
-                          className="font-semibold text-[#BA1A1A] dark:text-rose-300 hover:underline shrink-0 cursor-pointer"
+                          className="font-semibold text-[#B91C1C] dark:text-rose-300 hover:underline shrink-0 cursor-pointer"
                         >
                           {t.scanner.retry}
                         </button>
@@ -1624,9 +1625,9 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                     )}
 
                     {safetySummary && (
-                      <div className="rounded-xl bg-slate-50 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 p-3.5 space-y-2.5">
+                      <div className="rounded-xl bg-[#FAF8F4] dark:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] p-3.5 space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="font-mono text-[10px] uppercase tracking-wider text-[#2563EB] dark:text-sky-400 font-semibold">
+                          <p className="font-mono text-[10px] uppercase tracking-wider text-[#12382A] dark:text-[#34D399] font-semibold">
                             {t.scanner.recallHeading} · {diag.itemName}
                           </p>
                           <button
@@ -1637,8 +1638,8 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                             }}
                             className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
                               isSafetySpeaking
-                                ? 'bg-[#1E293B] dark:bg-sky-500 text-white'
-                                : 'bg-[#2563EB]/10 dark:bg-sky-500/15 hover:bg-[#2563EB]/20 dark:hover:bg-sky-500/25 text-[#003EA8] dark:text-sky-300'
+                                ? 'bg-[#12382A] dark:bg-[#34D399] text-white dark:text-[#0B110E]'
+                                : 'bg-[#EEF3EE] dark:bg-[#121B16] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] text-[#12382A] dark:text-[#34D399]'
                             }`}
                           >
                             {isSafetyLoading ? (
@@ -1653,11 +1654,11 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                             </span>
                           </button>
                         </div>
-                        <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
+                        <p className="text-xs text-[#1B1E1C] dark:text-[#F2F5F2] leading-relaxed whitespace-pre-wrap">
                           {safetySummary}
                         </p>
                         {safetySources.filter((src) => isSafeHttpUrl(src.uri)).length > 0 && (
-                          <div className="pt-2 border-t border-slate-200 dark:border-slate-700/80 flex flex-col gap-1">
+                          <div className="pt-2 border-t border-[#E3E6DF] dark:border-[#26352D] flex flex-col gap-1">
                             {safetySources
                               .filter((src) => isSafeHttpUrl(src.uri))
                               .map((src, i) => (
@@ -1666,7 +1667,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                                   href={src.uri}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#2563EB] dark:text-sky-400 hover:underline truncate"
+                                  className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#12382A] dark:text-[#34D399] hover:underline truncate"
                                 >
                                   <ExternalLink className="w-3 h-3 shrink-0" />
                                   <span className="truncate">{src.title || src.uri}</span>
@@ -1684,7 +1685,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                     <button
                       type="button"
                       onClick={handleLogClick}
-                      className="flex-1 min-h-[48px] px-5 py-3 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98] cursor-pointer"
+                      className="flex-1 min-h-[48px] px-5 py-3 rounded-xl bg-[#12382A] hover:bg-[#0B261C] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98] cursor-pointer"
                     >
                       {justLoggedId === activeItem.id || (isSignedIn && isLoggedInPantry) ? (
                         <>
@@ -1704,25 +1705,25 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                     <button
                       type="button"
                       onClick={onOpenDetails}
-                      className="min-h-[48px] px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800/85 hover:bg-slate-200/80 dark:hover:bg-slate-700/85 text-[#1E293B] dark:text-slate-100 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      className="min-h-[48px] px-4 py-3 rounded-xl bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] text-[#1B1E1C] dark:text-[#F2F5F2] text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <span>{t.scanner.moreDetails}</span>
-                      <ArrowRight className="w-4 h-4 text-slate-600 dark:text-slate-300" />
+                      <ArrowRight className="w-4 h-4 text-[#565E59] dark:text-[#9CAE9E]" />
                     </button>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5 text-xs">
+                  <div className="pt-3 border-t border-[#E3E6DF] dark:border-[#26352D] space-y-2.5 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={() => void handleShareResult()}
-                          className="min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-[#0F172A] dark:text-slate-100 font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                          className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] text-[#1B1E1C] dark:text-[#F2F5F2] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                         >
                           {shareCopied ? (
-                            <Check className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400" />
+                            <Check className="w-3.5 h-3.5 text-[#12382A] dark:text-[#34D399]" />
                           ) : (
-                            <Share2 className="w-3.5 h-3.5 text-[#2563EB] dark:text-sky-400" />
+                            <Share2 className="w-3.5 h-3.5 text-[#12382A] dark:text-[#34D399]" />
                           )}
                           <span>{shareCopied ? extra.shareCopied : extra.shareBtn}</span>
                         </button>
@@ -1730,28 +1731,28 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                         <button
                           type="button"
                           onClick={() => exportSingleDiagnosticPdf(viewItem)}
-                          className="min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-[#0F172A] dark:text-slate-100 font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                          className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] text-[#1B1E1C] dark:text-[#F2F5F2] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                         >
-                          <Download className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400" />
+                          <Download className="w-3.5 h-3.5 text-[#12382A] dark:text-[#34D399]" />
                           <span>Export PDF</span>
                         </button>
                       </div>
 
                       {feedbackSent ? (
-                        <span className="text-[#066346] dark:text-emerald-400 font-semibold inline-flex items-center gap-1">
+                        <span className="text-[#15803D] dark:text-[#34D399] font-semibold inline-flex items-center gap-1">
                           <Check className="w-3.5 h-3.5" />
                           <span>{extra.feedbackThanks}</span>
                         </span>
                       ) : (
                         <div className="flex items-center gap-1.5">
-                          <span className="text-slate-500 dark:text-slate-400">{extra.feedbackQuestion}</span>
+                          <span className="text-[#565E59] dark:text-[#9CAE9E]">{extra.feedbackQuestion}</span>
                           <button
                             type="button"
                             onClick={() => handleSelectFeedbackRating('helpful')}
                             className={`min-h-[34px] px-2.5 py-1 rounded-lg font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                               feedbackChoice === 'helpful'
-                                ? 'bg-[#087F5B] text-white'
-                                : 'bg-slate-100 dark:bg-slate-800 hover:bg-[#087F5B]/15 dark:hover:bg-emerald-500/20 hover:text-[#066346] dark:hover:text-emerald-300 text-slate-700 dark:text-slate-300'
+                                ? 'bg-[#12382A] text-white'
+                                : 'bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#12382A]/15 dark:hover:bg-[#34D399]/20 hover:text-[#12382A] dark:hover:text-[#34D399] text-[#565E59] dark:text-[#9CAE9E]'
                             }`}
                           >
                             <ThumbsUp className="w-3 h-3" />
@@ -1762,8 +1763,8 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                             onClick={() => handleSelectFeedbackRating('needs_work')}
                             className={`min-h-[34px] px-2.5 py-1 rounded-lg font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                               feedbackChoice === 'needs_work'
-                                ? 'bg-[#EA7317] text-white'
-                                : 'bg-slate-100 dark:bg-slate-800 hover:bg-amber-100/70 dark:hover:bg-amber-500/20 hover:text-[#9A4600] dark:hover:text-amber-300 text-slate-700 dark:text-slate-300'
+                                ? 'bg-[#B45309] text-white'
+                                : 'bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-amber-100/70 dark:hover:bg-amber-500/20 hover:text-[#B45309] dark:hover:text-amber-300 text-[#565E59] dark:text-[#9CAE9E]'
                             }`}
                           >
                             <ThumbsDown className="w-3 h-3" />
@@ -1781,11 +1782,11 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                           onChange={(e) => setFeedbackComment(e.target.value)}
                           placeholder={adminStr.feedbackCommentPlaceholder}
                           aria-label={adminStr.feedbackCommentPlaceholder}
-                          className="flex-1 min-h-[36px] px-3 py-1 rounded-lg bg-slate-50 dark:bg-[#07090E] border border-slate-200 dark:border-slate-700 text-xs text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#087F5B]"
+                          className="flex-1 min-h-[36px] px-3 py-1 rounded-lg bg-[#FAF8F4] dark:bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] text-xs text-[#1B1E1C] dark:text-[#F2F5F2] placeholder:text-[#565E59] dark:placeholder:text-[#9CAE9E] focus:outline-none focus:border-[#12382A] dark:focus:border-[#34D399]"
                         />
                         <button
                           type="submit"
-                          className="min-h-[36px] px-3.5 py-1 rounded-lg bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold shrink-0 cursor-pointer"
+                          className="min-h-[36px] px-3.5 py-1 rounded-lg bg-[#12382A] hover:bg-[#0B261C] text-white text-xs font-semibold shrink-0 cursor-pointer"
                         >
                           {adminStr.feedbackSendBtn}
                         </button>

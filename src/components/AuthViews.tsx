@@ -205,22 +205,22 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
   };
 
   return (
-    <section className="max-w-lg mx-auto px-4 sm:px-6 py-10 sm:py-14">
-      <div className="bv-card rounded-2xl p-6 sm:p-8 space-y-5">
-        <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-[#087F5B] dark:text-[#22C55E]">
+    <section className="max-w-lg mx-auto px-4 sm:px-6 py-10 sm:py-16">
+      <div className="fqi-card p-6 sm:p-8 space-y-5">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#15803D] dark:text-[#34D399]">
             {mode === 'register' ? (
-              <UserPlus className="w-4 h-4" />
+              <UserPlus className="w-3.5 h-3.5" />
             ) : mode === 'forgot-password' ? (
-              <KeyRound className="w-4 h-4" />
+              <KeyRound className="w-3.5 h-3.5" />
             ) : mode === 'verify-email' ? (
-              <MailCheck className="w-4 h-4" />
+              <MailCheck className="w-3.5 h-3.5" />
             ) : (
-              <LogIn className="w-4 h-4" />
+              <LogIn className="w-3.5 h-3.5" />
             )}
             <span>Food Quality Identifier</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#1F2937] dark:text-slate-100">
+          <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--fqi-ink)]">
             {mode === 'register'
               ? copy.registerTitle
               : mode === 'forgot-password'
@@ -229,7 +229,7 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
                   ? copy.verifyTitle
                   : copy.loginTitle}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          <p className="text-xs sm:text-sm text-[var(--fqi-ink-muted)] leading-relaxed">
             {mode === 'register'
               ? copy.registerSubtitle
               : mode === 'forgot-password'
@@ -245,7 +245,7 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
             role="alert"
             className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/35 p-3.5 text-xs text-rose-900 dark:text-rose-200 flex items-start gap-2"
           >
-            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-[#DC2626]" />
+            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-[#B91C1C]" />
             <span>{errorMsg}</span>
           </div>
         )}
@@ -253,9 +253,9 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
         {infoMsg && (
           <div
             role="status"
-            className="rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-500/35 p-3.5 text-xs text-[#066346] dark:text-emerald-200 flex items-start gap-2"
+            className="rounded-xl bg-[var(--fqi-surface-subtle)] border border-[var(--fqi-border)] p-3.5 text-xs text-[#12382A] dark:text-[#6EE7B7] flex items-start gap-2"
           >
-            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#087F5B]" />
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#15803D]" />
             <span>{infoMsg}</span>
           </div>
         )}
@@ -263,7 +263,7 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
         {mode === 'verify-email' && (
           <div className="space-y-3">
             {user?.email && (
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 p-3 text-xs font-mono text-slate-700 dark:text-slate-300">
+              <div className="rounded-xl bg-[var(--fqi-surface-subtle)] border border-[var(--fqi-border)] p-3 text-xs font-mono text-[var(--fqi-ink)]">
                 {user.email}
               </div>
             )}
@@ -271,7 +271,7 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
               type="button"
               disabled={busy}
               onClick={() => void handleRefreshVerification()}
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#087F5B] hover:bg-[#066346] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#12382A] hover:bg-[#0B261C] dark:bg-[#15803D] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
               <span>{copy.refreshVerifyBtn}</span>
@@ -280,7 +280,7 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
               type="button"
               disabled={busy || !user}
               onClick={() => void handleResendVerification()}
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-[#1F2937] dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[var(--fqi-surface)] border border-[var(--fqi-border)] text-xs sm:text-sm font-semibold text-[var(--fqi-ink)] hover:bg-[var(--fqi-surface-subtle)] transition-colors cursor-pointer"
             >
               {copy.resendVerifyBtn}
             </button>
@@ -288,14 +288,14 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
               <button
                 type="button"
                 onClick={() => void onSignOut()}
-                className="font-semibold text-slate-600 dark:text-slate-400 hover:underline cursor-pointer"
+                className="font-semibold text-[var(--fqi-ink-muted)] hover:underline cursor-pointer"
               >
                 {copy.signOutBtn}
               </button>
               <button
                 type="button"
                 onClick={() => onNavigatePage('landing')}
-                className="font-semibold text-[#087F5B] dark:text-emerald-400 hover:underline cursor-pointer"
+                className="font-semibold text-[#12382A] dark:text-[#34D399] hover:underline cursor-pointer"
               >
                 {copy.backToLogin}
               </button>
@@ -306,7 +306,7 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
         {mode === 'forgot-password' && (
           <form onSubmit={handleResetSubmit} className="space-y-4">
             <div>
-              <label htmlFor="auth-reset-email" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              <label htmlFor="auth-reset-email" className="block text-xs font-semibold text-[var(--fqi-ink-muted)] mb-1">
                 {copy.emailLabel}
               </label>
               <input
@@ -315,13 +315,13 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1F2937] dark:text-slate-100"
+                className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--fqi-canvas)] border border-[var(--fqi-border)] focus:border-[#12382A] focus:outline-none text-sm text-[var(--fqi-ink)]"
               />
             </div>
             <button
               type="submit"
               disabled={busy}
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#087F5B] hover:bg-[#066346] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#12382A] hover:bg-[#0B261C] dark:bg-[#15803D] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               {busy && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{copy.sendResetBtn}</span>
@@ -329,7 +329,7 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
             <button
               type="button"
               onClick={() => onNavigatePage('login')}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#087F5B] dark:text-emerald-400 hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#12382A] dark:text-[#34D399] hover:underline cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>{copy.backToLogin}</span>
@@ -345,7 +345,7 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
             >
               {mode === 'register' && (
                 <div>
-                  <label htmlFor="auth-name" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label htmlFor="auth-name" className="block text-xs font-semibold text-[var(--fqi-ink-muted)] mb-1">
                     {copy.nameLabel}
                   </label>
                   <input
@@ -354,13 +354,13 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1F2937] dark:text-slate-100"
+                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--fqi-canvas)] border border-[var(--fqi-border)] focus:border-[#12382A] focus:outline-none text-sm text-[var(--fqi-ink)]"
                   />
                 </div>
               )}
 
               <div>
-                <label htmlFor="auth-email" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="auth-email" className="block text-xs font-semibold text-[var(--fqi-ink-muted)] mb-1">
                   {copy.emailLabel}
                 </label>
                 <input
@@ -369,20 +369,20 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1F2937] dark:text-slate-100"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--fqi-canvas)] border border-[var(--fqi-border)] focus:border-[#12382A] focus:outline-none text-sm text-[var(--fqi-ink)]"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label htmlFor="auth-password" className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <label htmlFor="auth-password" className="text-xs font-semibold text-[var(--fqi-ink-muted)]">
                     {copy.passwordLabel}
                   </label>
                   {mode === 'login' && (
                     <button
                       type="button"
                       onClick={() => onNavigatePage('forgot-password')}
-                      className="text-xs font-semibold text-[#087F5B] dark:text-emerald-400 hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#15803D] dark:text-[#34D399] hover:underline cursor-pointer"
                     >
                       {copy.forgotLink}
                     </button>
@@ -395,13 +395,13 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
                   minLength={8}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1F2937] dark:text-slate-100"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--fqi-canvas)] border border-[var(--fqi-border)] focus:border-[#12382A] focus:outline-none text-sm text-[var(--fqi-ink)]"
                 />
               </div>
 
               {mode === 'register' && (
                 <div>
-                  <label htmlFor="auth-confirm-pw" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label htmlFor="auth-confirm-pw" className="block text-xs font-semibold text-[var(--fqi-ink-muted)] mb-1">
                     {copy.confirmPasswordLabel}
                   </label>
                   <input
@@ -411,7 +411,7 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
                     minLength={8}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1F2937] dark:text-slate-100"
+                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-[var(--fqi-canvas)] border border-[var(--fqi-border)] focus:border-[#12382A] focus:outline-none text-sm text-[var(--fqi-ink)]"
                   />
                 </div>
               )}
@@ -419,7 +419,7 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#087F5B] hover:bg-[#066346] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#12382A] hover:bg-[#0B261C] dark:bg-[#15803D] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 {busy && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>{mode === 'register' ? copy.createAccountBtn : copy.signInBtn}</span>
@@ -427,11 +427,11 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
             </form>
 
             <div className="relative py-1 flex items-center justify-center">
-              <div className="border-t border-slate-200 dark:border-slate-800 w-full" />
-              <span className="bg-white dark:bg-[#101828] px-3 text-[11px] font-mono uppercase text-slate-500 dark:text-slate-400">
+              <div className="border-t border-[var(--fqi-border)] w-full" />
+              <span className="bg-[var(--fqi-surface)] px-3 text-[11px] font-mono uppercase text-[var(--fqi-ink-muted)]">
                 {copy.orDivider}
               </span>
-              <div className="border-t border-slate-200 dark:border-slate-800 w-full" />
+              <div className="border-t border-[var(--fqi-border)] w-full" />
             </div>
 
             <div className="space-y-2.5">
@@ -439,9 +439,9 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
                 type="button"
                 disabled={busy}
                 onClick={() => void handleGoogle()}
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-[#1F2937] dark:text-slate-100 inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[var(--fqi-surface)] hover:bg-[var(--fqi-surface-subtle)] border border-[var(--fqi-border)] text-xs sm:text-sm font-semibold text-[var(--fqi-ink)] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <LogIn className="w-4 h-4 text-[#087F5B] dark:text-emerald-400" />
+                <LogIn className="w-4 h-4 text-[#12382A] dark:text-[#34D399]" />
                 <span>{copy.googleBtn}</span>
               </button>
 
@@ -451,9 +451,9 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
                 onClick={() => {
                   void onGuestSignIn().then(() => onVerifiedSuccess());
                 }}
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[var(--fqi-surface-subtle)] hover:bg-[#E6EFE8] dark:hover:bg-[#1A2620] border border-[var(--fqi-border)] text-xs font-semibold text-[var(--fqi-ink)] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <Sparkles className="w-4 h-4 text-[#087F5B] dark:text-[#BEF264]" />
+                <Sparkles className="w-4 h-4 text-[#15803D] dark:text-[#6EE7B7]" />
                 <span>{copy.guestBtn}</span>
               </button>
             </div>
@@ -463,7 +463,7 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigatePage('register')}
-                  className="font-semibold text-[#087F5B] dark:text-emerald-400 hover:underline cursor-pointer"
+                  className="font-semibold text-[#12382A] dark:text-[#34D399] hover:underline cursor-pointer"
                 >
                   {copy.noAccountLink}
                 </button>
@@ -471,7 +471,7 @@ export const AuthViews: React.FC<AuthViewsProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigatePage('login')}
-                  className="font-semibold text-[#087F5B] dark:text-emerald-400 hover:underline cursor-pointer"
+                  className="font-semibold text-[#12382A] dark:text-[#34D399] hover:underline cursor-pointer"
                 >
                   {copy.hasAccountLink}
                 </button>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Archive, FlaskConical, Home, LayoutDashboard, ScanLine } from 'lucide-react';
+import { Archive, FlaskConical, History, Home, ScanLine } from 'lucide-react';
 import type { AppPage } from '../types/bioveritas';
 import { APP20_STRINGS } from '../i18n/app20Strings';
 import type { SupportedLanguage } from '../i18n/translations';
@@ -15,7 +15,6 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   currentPage,
   onNavigatePage,
   language,
-  unreadSupportCount = 0,
 }) => {
   const routes = APP20_STRINGS[language].routes;
 
@@ -24,24 +23,18 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     label: string;
     icon: React.ComponentType<{ className?: string }>;
     activeMatch?: AppPage[];
-    badge?: number;
   }> = [
-    { page: 'landing', label: routes.home, icon: Home },
-    { page: 'scanner', label: routes.scanner, icon: ScanLine, activeMatch: ['scanner', 'results'] },
-    { page: 'ingredients', label: routes.ingredients, icon: FlaskConical },
-    { page: 'inventory', label: routes.inventory, icon: Archive, activeMatch: ['inventory', 'calendar'] },
-    {
-      page: 'dashboard',
-      label: routes.dashboard,
-      icon: LayoutDashboard,
-      badge: unreadSupportCount > 0 ? unreadSupportCount : undefined,
-    },
+    { page: 'landing', label: routes.home, icon: Home, activeMatch: ['landing', 'dashboard'] },
+    { page: 'scanner', label: 'Scan', icon: ScanLine, activeMatch: ['scanner', 'results'] },
+    { page: 'ingredients', label: 'Lab', icon: FlaskConical },
+    { page: 'inventory', label: 'Pantry', icon: Archive, activeMatch: ['inventory', 'calendar'] },
+    { page: 'history', label: 'History', icon: History },
   ];
 
   return (
     <nav
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 bv-obsidian-dock grid grid-cols-5 items-center px-1"
-      aria-label="Mobile Navigation"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-30 h-14 bv-obsidian-dock grid grid-cols-5 items-center px-1"
+      aria-label="Mobile Bottom Navigation"
     >
       {mobileRoutes.map((item) => {
         const Icon = item.icon;
@@ -54,20 +47,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             type="button"
             onClick={() => onNavigatePage(item.page)}
             aria-current={isActive ? 'page' : undefined}
-            className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer px-1 ${
+            className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer px-1 ${
               isActive
-                ? 'text-[#087F5B] dark:text-emerald-400 font-semibold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
+                ? 'text-[#14532D] dark:text-[#34D399] font-semibold'
+                : 'text-[#526056] dark:text-[#9CAE9E] hover:text-[#18201B] dark:hover:text-[#F2F5F2]'
             }`}
           >
-            <div className="relative">
-              <Icon className="w-4 h-4 shrink-0" />
-              {item.badge !== undefined && (
-                <span className="absolute -top-1 -right-2 min-w-[14px] h-[14px] px-0.5 rounded-sm bg-[#087F5B] text-white font-mono text-[9px] font-bold tabular-nums inline-flex items-center justify-center">
-                  {item.badge}
-                </span>
-              )}
-            </div>
+            <Icon className="w-4 h-4 shrink-0" />
             <span className="text-[10px] leading-none whitespace-nowrap truncate max-w-full">
               {item.label}
             </span>

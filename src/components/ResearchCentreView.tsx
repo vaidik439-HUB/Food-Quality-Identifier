@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ExternalLink,
   Microscope,
+  Search,
   ShieldCheck,
   Thermometer,
 } from 'lucide-react';
@@ -29,6 +30,15 @@ interface ResearchDossier {
   authorityName: string;
   authorityUrl: string;
 }
+
+const RESEARCH_CATEGORIES = [
+  'All',
+  'Fruit Ripening Chemistry',
+  'Analytical Chemistry Limits',
+  'Food Microbiology',
+  'Toxicology & Labeling',
+  'AI Safety Engineering',
+] as const;
 
 const RESEARCH_DOSSIERS: ResearchDossier[] = [
   {
@@ -127,22 +137,43 @@ export const ResearchCentreView: React.FC<ResearchCentreViewProps> = ({
   onNavigatePage,
   onOpenMethodology,
 }) => {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<string>('All');
   const [selectedId, setSelectedId] = useState<string>(RESEARCH_DOSSIERS[0].id);
+
+  const filteredDossiers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return RESEARCH_DOSSIERS.filter((item) => {
+      if (categoryFilter !== 'All' && item.category !== categoryFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        item.title.toLowerCase().includes(q) ||
+        item.summary.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q) ||
+        item.keyTakeaways.some((t) => t.toLowerCase().includes(q))
+      );
+    });
+  }, [searchQuery, categoryFilter]);
+
   const activeDossier =
-    RESEARCH_DOSSIERS.find((d) => d.id === selectedId) || RESEARCH_DOSSIERS[0];
+    filteredDossiers.find((d) => d.id === selectedId) ||
+    filteredDossiers[0] ||
+    RESEARCH_DOSSIERS[0];
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+    <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div className="space-y-2 max-w-3xl">
-          <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#087F5B] dark:text-emerald-400">
+        <div className="space-y-1.5 max-w-3xl">
+          <p className="font-mono text-xs font-medium uppercase tracking-wider text-[#14532D] dark:text-[#34D399]">
             Scientific Standards &amp; Boundaries
           </p>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A] dark:text-white">
+          <h1 className="text-2xl sm:text-3xl font-semibold text-[#18201B] dark:text-[#F2F5F2]">
             Food Safety &amp; Analytical Research Centre
           </h1>
-          <p className="text-sm text-[#475569] dark:text-slate-300 leading-relaxed">
-            Evidence-based documentation explaining what optical food screening can reliably indicate, where laboratory microbiology or chemical testing is mandatory, and how public food safety agencies regulate ripening and packaging.
+          <p className="text-sm text-[#526056] dark:text-[#9CAE9E] leading-relaxed">
+            Evidence-based documentation explaining what optical food screening can reliably indicate, where laboratory testing is mandatory, and how food safety agencies regulate ripening and labeling.
           </p>
         </div>
 
@@ -150,15 +181,15 @@ export const ResearchCentreView: React.FC<ResearchCentreViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigatePage('storage-guide')}
-            className="min-h-[40px] px-4 py-2 rounded-lg bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 hover:border-[#087F5B] text-xs font-semibold text-[#0F172A] dark:text-slate-100 inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 rounded-[10px] bg-white dark:bg-[#121B16] border border-[#DCE2D8] dark:border-[#26352D] hover:bg-[#EFF2EC] dark:hover:bg-[#1A2620] text-xs font-semibold text-[#18201B] dark:text-[#F2F5F2] inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <BookOpen className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400" />
-            <span>Cold-Chain Storage Guide</span>
+            <BookOpen className="w-3.5 h-3.5 text-[#14532D] dark:text-[#34D399]" />
+            <span>Storage Guide</span>
           </button>
           <button
             type="button"
             onClick={() => onNavigatePage('ingredients')}
-            className="min-h-[40px] px-4 py-2 rounded-lg bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 rounded-[10px] bg-[#14532D] hover:bg-[#0F3F22] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <span>Open Ingredient Lab</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -166,90 +197,143 @@ export const ResearchCentreView: React.FC<ResearchCentreViewProps> = ({
         </div>
       </div>
 
-      {/* Topic Selector Tabs + Detailed Dossier Split */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-4 space-y-2" role="tablist" aria-label="Research Dossiers">
-          {RESEARCH_DOSSIERS.map((dossier, idx) => {
-            const active = dossier.id === activeDossier.id;
+      {/* Search & Research Category Filter Bar */}
+      <div className="fqi-card p-4 space-y-3">
+        <div className="relative">
+          <Search className="w-4 h-4 text-[#526056] dark:text-[#9CAE9E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search research dossiers (e.g., calcium carbide, ethylene, 4°C, INS, confidence)..."
+            aria-label="Search research dossiers"
+            className="w-full min-h-[40px] pl-10 pr-3.5 rounded-[10px] bg-[#F7F8F5] dark:bg-[#0B110E] border border-[#DCE2D8] dark:border-[#26352D] text-xs sm:text-sm text-[#18201B] dark:text-[#F2F5F2] placeholder:text-[#526056] focus:outline-none focus:border-[#14532D] dark:focus:border-[#34D399]"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter research topics">
+          {RESEARCH_CATEGORIES.map((cat) => {
+            const active = categoryFilter === cat;
             return (
               <button
-                key={dossier.id}
+                key={cat}
                 type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setSelectedId(dossier.id)}
-                className={`w-full text-left rounded-xl p-4 border transition-colors cursor-pointer ${
+                onClick={() => setCategoryFilter(cat)}
+                className={`min-h-[34px] px-3 py-1 rounded-[8px] text-xs font-medium cursor-pointer transition-colors ${
                   active
-                    ? 'bg-[#087F5B]/8 dark:bg-emerald-500/12 border-[#087F5B] dark:border-emerald-400/60'
-                    : 'bg-white dark:bg-[#0F172A] border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                    ? 'bg-[#14532D] text-white font-semibold'
+                    : 'bg-[#EFF2EC] dark:bg-[#1A2620] text-[#526056] dark:text-[#9CAE9E] hover:text-[#18201B] dark:hover:text-[#F2F5F2]'
                 }`}
               >
-                <p className="font-mono text-[11px] font-semibold text-[#087F5B] dark:text-emerald-400">
-                  0{idx + 1}. {dossier.category}
-                </p>
-                <p className="text-sm font-bold text-[#0F172A] dark:text-white mt-1 leading-snug">
-                  {dossier.title}
-                </p>
+                {cat}
               </button>
             );
           })}
         </div>
+      </div>
 
-        <article className="lg:col-span-8 bv-card rounded-2xl p-6 sm:p-8 space-y-6">
-          <div className="space-y-2 pb-4 border-b border-slate-200 dark:border-slate-800">
-            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#087F5B] dark:text-emerald-400">
+      {/* Topic Selector Tabs + Detailed Dossier Split */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-4 space-y-2" role="tablist" aria-label="Research Dossiers">
+          {filteredDossiers.length === 0 ? (
+            <div className="fqi-card p-6 text-center space-y-2">
+              <p className="text-xs font-medium text-[#526056] dark:text-[#9CAE9E]">
+                No research dossiers matched your search.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setCategoryFilter('All');
+                }}
+                className="text-xs font-semibold text-[#14532D] dark:text-[#34D399] hover:underline cursor-pointer"
+              >
+                Reset Filters
+              </button>
+            </div>
+          ) : (
+            filteredDossiers.map((dossier, idx) => {
+              const active = dossier.id === activeDossier.id;
+              return (
+                <button
+                  key={dossier.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setSelectedId(dossier.id)}
+                  className={`w-full text-left rounded-[12px] p-4 border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#E8F3EC] dark:bg-[#34D399]/12 border-[#14532D] dark:border-[#34D399]/60'
+                      : 'bg-white dark:bg-[#121B16] border-[#DCE2D8] dark:border-[#26352D] hover:bg-[#EFF2EC]/70 dark:hover:bg-[#1A2620]/70'
+                  }`}
+                >
+                  <p className="font-mono text-[11px] font-semibold text-[#14532D] dark:text-[#34D399]">
+                    0{idx + 1}. {dossier.category}
+                  </p>
+                  <p className="text-sm font-semibold text-[#18201B] dark:text-[#F2F5F2] mt-1 leading-snug">
+                    {dossier.title}
+                  </p>
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        <article className="lg:col-span-8 fqi-card p-6 sm:p-8 space-y-6">
+          <div className="space-y-2 pb-4 border-b border-[#E8EDE5] dark:border-[#1C2922]">
+            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#14532D] dark:text-[#34D399]">
               {activeDossier.category}
             </p>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] dark:text-white">
+            <h2 className="text-xl sm:text-2xl font-semibold text-[#18201B] dark:text-[#F2F5F2]">
               {activeDossier.title}
             </h2>
-            <p className="text-sm text-[#475569] dark:text-slate-300 leading-relaxed pt-1">
+            <p className="text-sm text-[#526056] dark:text-[#9CAE9E] leading-relaxed pt-1">
               {activeDossier.summary}
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-xl bg-slate-50 dark:bg-[#07090E] border border-slate-200 dark:border-slate-800 p-4 space-y-2">
-              <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#066346] dark:text-emerald-400 flex items-center gap-1.5">
+            <div className="rounded-[12px] fqi-surface-subtle p-4 space-y-2">
+              <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#14532D] dark:text-[#34D399] flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>Visual Screening Scope</span>
               </p>
-              <p className="text-xs sm:text-sm text-[#334155] dark:text-slate-300 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#18201B] dark:text-[#F2F5F2] leading-relaxed">
                 {activeDossier.visualCanObserve}
               </p>
             </div>
 
-            <div className="rounded-xl bg-slate-50 dark:bg-[#07090E] border border-slate-200 dark:border-slate-800 p-4 space-y-2">
-              <p className="font-mono text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+            <div className="rounded-[12px] fqi-surface-subtle p-4 space-y-2">
+              <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#B45309] dark:text-[#FBBF24] flex items-center gap-1.5">
                 <Microscope className="w-4 h-4 shrink-0" />
                 <span>Laboratory Testing Boundary</span>
               </p>
-              <p className="text-xs sm:text-sm text-[#334155] dark:text-slate-300 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#18201B] dark:text-[#F2F5F2] leading-relaxed">
                 {activeDossier.labRequired}
               </p>
             </div>
           </div>
 
           <div className="space-y-2.5">
-            <h3 className="text-sm font-bold text-[#0F172A] dark:text-white">
+            <h3 className="text-sm font-semibold text-[#18201B] dark:text-[#F2F5F2]">
               Practical Food Safety Takeaways
             </h3>
-            <ul className="space-y-2 text-xs sm:text-sm text-[#475569] dark:text-slate-300">
+            <ul className="space-y-2 text-xs sm:text-sm text-[#526056] dark:text-[#9CAE9E]">
               {activeDossier.keyTakeaways.map((tip) => (
                 <li key={tip} className="flex items-start gap-2.5">
-                  <ShieldCheck className="w-4 h-4 text-[#087F5B] dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <ShieldCheck className="w-4 h-4 text-[#14532D] dark:text-[#34D399] shrink-0 mt-0.5" />
                   <span>{tip}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="pt-4 border-t border-[#E8EDE5] dark:border-[#1C2922] flex flex-wrap items-center justify-between gap-3 text-xs">
             <a
               href={activeDossier.authorityUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 font-semibold text-[#2563EB] dark:text-sky-400 hover:underline"
+              className="inline-flex items-center gap-1.5 font-semibold text-[#14532D] dark:text-[#34D399] hover:underline"
             >
               <span>{activeDossier.authorityName}</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -259,7 +343,7 @@ export const ResearchCentreView: React.FC<ResearchCentreViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenMethodology}
-                className="font-semibold text-[#087F5B] dark:text-emerald-400 hover:underline cursor-pointer"
+                className="font-semibold text-[#14532D] dark:text-[#34D399] hover:underline cursor-pointer"
               >
                 Open Full Verification &amp; Methodology Modal
               </button>
@@ -269,18 +353,18 @@ export const ResearchCentreView: React.FC<ResearchCentreViewProps> = ({
       </div>
 
       {/* Quick Verification Portals Strip */}
-      <div className="bv-card rounded-2xl p-6 space-y-4">
+      <div className="fqi-card p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-white">
+            <h2 className="text-base sm:text-lg font-semibold text-[#18201B] dark:text-[#F2F5F2]">
               Official Regulatory Verification Portals
             </h2>
-            <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-[#526056] dark:text-[#9CAE9E] mt-0.5">
               Always verify live business licences, recall notices, and laboratory rules through official government portals.
             </p>
           </div>
-          <div className="flex items-center gap-2 text-xs font-mono text-slate-500 dark:text-slate-400">
-            <Thermometer className="w-4 h-4 text-[#087F5B]" />
+          <div className="flex items-center gap-2 text-xs font-mono text-[#526056] dark:text-[#9CAE9E]">
+            <Thermometer className="w-4 h-4 text-[#14532D] dark:text-[#34D399]" />
             <span>Fridge standard: 4°C</span>
           </div>
         </div>
@@ -313,21 +397,21 @@ export const ResearchCentreView: React.FC<ResearchCentreViewProps> = ({
               href={portal.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-xl bg-slate-50 dark:bg-[#07090E] border border-slate-200 dark:border-slate-800 hover:border-[#087F5B] dark:hover:border-emerald-400/50 p-4 space-y-1 transition-colors"
+              className="rounded-[12px] fqi-surface-subtle hover:border-[#14532D] dark:hover:border-[#34D399]/60 p-4 space-y-1 transition-colors"
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-bold text-[#0F172A] dark:text-white">{portal.title}</p>
-                <ExternalLink className="w-3.5 h-3.5 text-[#2563EB] dark:text-sky-400 shrink-0" />
+                <p className="text-xs font-semibold text-[#18201B] dark:text-[#F2F5F2]">{portal.title}</p>
+                <ExternalLink className="w-3.5 h-3.5 text-[#14532D] dark:text-[#34D399] shrink-0" />
               </div>
-              <p className="text-[11px] text-[#475569] dark:text-slate-400 leading-relaxed">
+              <p className="text-[11px] text-[#526056] dark:text-[#9CAE9E] leading-relaxed">
                 {portal.desc}
               </p>
             </a>
           ))}
         </div>
 
-        <div className="rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-500/30 p-3.5 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
-          <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
+        <div className="rounded-[12px] bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-500/30 p-3.5 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+          <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
           <span>
             This platform never claims to perform microbiological testing, pesticide chromatography, or official FSSAI FBO registry lookups directly; it provides preliminary screening, label format checks, and direct authoritative links.
           </span>

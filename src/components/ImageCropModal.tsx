@@ -94,7 +94,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
-      className="fixed inset-0 z-50 bg-[#05080F]/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+      className="fixed inset-0 z-50 bg-[#0B110E]/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={s.title}
@@ -103,27 +103,27 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
         initial={{ opacity: 0, scale: 0.96, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={SPRING_SNAPPY}
-        className="bv-card w-full max-w-2xl rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]"
+        className="fqi-card w-full max-w-2xl rounded-2xl overflow-hidden flex flex-col max-h-[92vh]"
       >
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-[#E3E6DF] dark:border-[#26352D] flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-[#1E293B] dark:text-slate-100 flex items-center gap-2">
-              <Crop className="w-4 h-4 text-[#087F5B] dark:text-emerald-400" />
+            <h2 className="font-serif text-base sm:text-lg font-semibold text-[#1B1E1C] dark:text-[#F2F5F2] flex items-center gap-2">
+              <Crop className="w-4 h-4 text-[#15803D] dark:text-[#34D399]" />
               <span>{s.title}</span>
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{s.subtitle}</p>
+            <p className="text-xs text-[#565E59] dark:text-[#9CA8A1] mt-0.5">{s.subtitle}</p>
           </div>
           <button
             type="button"
             onClick={onCancel}
             aria-label={s.cancelBtn}
-            className="min-h-[36px] min-w-[36px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 cursor-pointer"
+            className="min-h-[36px] min-w-[36px] rounded-xl bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] flex items-center justify-center text-[#565E59] dark:text-[#9CA8A1] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="relative h-72 sm:h-96 bg-slate-950 w-full">
+        <div className="relative h-72 sm:h-96 bg-[#0B110E] w-full">
           <Cropper
             image={imageSrc}
             crop={crop}
@@ -137,12 +137,12 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
           />
         </div>
 
-        <div className="p-4 sm:p-5 space-y-4 bg-white dark:bg-[#0B111E]">
+        <div className="p-4 sm:p-5 space-y-4 bg-white dark:bg-[#121B16]">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3 flex-1">
               <label
                 htmlFor="crop-zoom-range"
-                className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap"
+                className="text-xs font-semibold text-[#565E59] dark:text-[#9CA8A1] whitespace-nowrap"
               >
                 {s.zoomLabel}
               </label>
@@ -154,7 +154,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
                 step={0.05}
                 value={zoom}
                 onChange={(e) => setZoom(Number(e.target.value))}
-                className="w-full accent-[#087F5B]"
+                className="w-full accent-[#12382A] dark:accent-[#34D399]"
               />
             </div>
 
@@ -172,8 +172,8 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
                   onClick={() => setAspect(opt.val)}
                   className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     Math.abs(aspect - opt.val) < 0.05
-                      ? 'bg-[#087F5B] text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                      ? 'bg-[#12382A] dark:bg-[#15803D] text-white'
+                      : 'bg-[#EEF3EE] dark:bg-[#1A2620] text-[#1B1E1C] dark:text-[#E2E8E4]'
                   }`}
                 >
                   {opt.label}
@@ -182,7 +182,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
               <button
                 type="button"
                 onClick={() => setRotation((r) => (r + 90) % 360)}
-                className="min-h-[32px] px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                className="min-h-[32px] px-2.5 py-1 rounded-lg bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] text-xs font-semibold text-[#1B1E1C] dark:text-[#E2E8E4] inline-flex items-center gap-1 cursor-pointer"
               >
                 <RotateCw className="w-3.5 h-3.5" />
                 <span>{s.rotateBtn}</span>
@@ -190,11 +190,11 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E3E6DF] dark:border-[#26352D]">
             <button
               type="button"
               onClick={onRetakeOrReplace}
-              className="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] text-xs font-semibold text-[#1B1E1C] dark:text-[#E2E8E4] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>{s.retakeBtn}</span>
@@ -205,7 +205,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
                 type="button"
                 disabled={isApplying}
                 onClick={() => void handleUseFull()}
-                className="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-[#1E293B] dark:text-slate-100 inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] text-xs font-semibold text-[#1B1E1C] dark:text-[#F2F5F2] inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Maximize2 className="w-3.5 h-3.5" />
                 <span>{s.useFullBtn}</span>
@@ -214,7 +214,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
                 type="button"
                 disabled={isApplying}
                 onClick={() => void handleApplyCrop()}
-                className="min-h-[42px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-[#12382A] hover:bg-[#0B261C] dark:bg-[#15803D] dark:hover:bg-[#166534] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Check className="w-4 h-4" />
                 <span>{s.analyzeCroppedBtn}</span>

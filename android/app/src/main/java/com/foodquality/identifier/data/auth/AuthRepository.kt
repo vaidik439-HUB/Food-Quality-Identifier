@@ -42,6 +42,21 @@ class AuthRepository(
         return firebaseAuth.currentUser
     }
 
+    suspend fun updateDisplayName(name: String): FirebaseUser? {
+        val user = firebaseAuth.currentUser ?: return null
+        user.updateProfile(
+            UserProfileChangeRequest.Builder()
+                .setDisplayName(name.trim())
+                .build()
+        ).await()
+        user.reload().await()
+        return firebaseAuth.currentUser
+    }
+
+    suspend fun resendVerificationEmail() {
+        firebaseAuth.currentUser?.sendEmailVerification()?.await()
+    }
+
     suspend fun sendPasswordReset(email: String) {
         firebaseAuth.sendPasswordResetEmail(email.trim()).await()
     }

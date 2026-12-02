@@ -1,28 +1,36 @@
 package com.foodquality.identifier.ui.screens
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.foodquality.identifier.data.local.PantryRepository
 import com.foodquality.identifier.ui.theme.AmberWarning
 import com.foodquality.identifier.ui.theme.CrimsonDanger
-import com.foodquality.identifier.ui.theme.EmeraldPrimary
+import com.foodquality.identifier.ui.theme.FqiCard
+import com.foodquality.identifier.ui.theme.FqiMetricTile
+import com.foodquality.identifier.ui.theme.FqiSectionHeader
 import com.foodquality.identifier.ui.viewmodel.AppUiState
 
 @Composable
@@ -32,206 +40,299 @@ fun HomeDashboardScreen(
     onNavigateToIngredients: () -> Unit,
     onNavigateToResearch: () -> Unit,
     onNavigateToPantry: () -> Unit,
+    onNavigateToAnalytics: () -> Unit,
+    onNavigateToHistory: () -> Unit,
     onOpenAuth: () -> Unit,
 ) {
     val activeItems = uiState.pantryItems.filter { it.status == "active" }
+    val timezone = uiState.preferences.timezone
     val urgentItems = activeItems.filter { item ->
-        val days = PantryRepository.computeDaysRemaining(item.expiryDate)
+        val days = PantryRepository.computeDaysRemaining(item.expiryDate, timezone)
         days != null && days <= 3L
+    }
+    val avgFreshness = if (activeItems.isNotEmpty()) {
+        (activeItems.sumOf { it.freshnessScore } / activeItems.size)
+    } else {
+        null
     }
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FqiCard(padding = 18.dp) {
                 Text(
-                    text = "FOOD INTELLIGENCE WORKSPACE",
+                    text = "BOTANICAL PRECISION INTELLIGENCE",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
                 )
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = if (uiState.user != null && uiState.user.isEmailVerified) {
-                        "Welcome back, ${uiState.user.displayName?.takeIf { it.isNotBlank() } ?: uiState.user.email ?: "Analyst"}"
+                    text = if (uiState.isVerifiedAccount) {
+                        "Welcome back, ${uiState.user?.displayName?.takeIf { it.isNotBlank() } ?: uiState.user?.email ?: "Analyst"}"
                     } else {
-                        "Scientific Food Screening"
+                        "Food Quality Identifier"
                     },
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Screen produce freshness visually, inspect packaged barcodes and INS additives, and manage household shelf life in one workspace.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Button(
+                        onClick = onNavigateToScanner,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp),
+                    ) {
+                        Text("Inspect Food")
+                    }
+                    OutlinedButton(
+                        onClick = onNavigateToIngredients,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp),
+                    ) {
+                        Text("Ingredient Lab")
+                    }
+                }
             }
         }
 
-        if (uiState.user == null || !uiState.user.isEmailVerified) {
+        if (!uiState.isVerifiedAccount) {
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = "Guest / Offline Mode Active",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text = "Public barcode lookup, Ingredient Lab, and local Pantry storage work offline. Sign in with a verified email to unlock Cloud AI scanning and Firestore sync.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        OutlinedButton(onClick = onOpenAuth) {
-                            Text("Sign In / Verify Account")
-                        }
+                FqiCard(subtle = true, padding = 14.dp) {
+                    Text(
+                        text = "Local Offline Session",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Barcode lookups, Ingredient Lab, and local pantry caching work offline. Sign in with a verified email to unlock Cloud AI photo screening and cross-device Firestore sync.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(onClick = onOpenAuth, shape = RoundedCornerShape(10.dp)) {
+                        Text("Sign In / Verify Email")
                     }
                 }
             }
         }
 
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                MetricTile(
-                    label = "Active Pantry",
-                    value = activeItems.size.toString(),
-                    modifier = Modifier.weight(1f),
-                )
-                MetricTile(
-                    label = "Expiring <=3d",
-                    value = urgentItems.size.toString(),
-                    accentWarning = urgentItems.isNotEmpty(),
-                    modifier = Modifier.weight(1f),
-                )
-                MetricTile(
-                    label = "Recent Scans",
-                    value = uiState.scanHistory.size.toString(),
-                    modifier = Modifier.weight(1f),
-                )
+            FqiSectionHeader(
+                eyebrow = "Kitchen Telemetry",
+                title = "Live Inventory Summary",
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    FqiMetricTile(
+                        label = "Active Pantry",
+                        value = activeItems.size.toString(),
+                        caption = "tracked items",
+                        modifier = Modifier.weight(1f),
+                        onClick = onNavigateToPantry,
+                    )
+                    FqiMetricTile(
+                        label = "Expiring <=3d",
+                        value = urgentItems.size.toString(),
+                        caption = "priority queue",
+                        accentColor = if (urgentItems.isNotEmpty()) AmberWarning else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f),
+                        onClick = onNavigateToPantry,
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    FqiMetricTile(
+                        label = "Mean Freshness",
+                        value = avgFreshness?.let { "$it%" } ?: "--",
+                        caption = "active stock",
+                        modifier = Modifier.weight(1f),
+                        onClick = onNavigateToAnalytics,
+                    )
+                    FqiMetricTile(
+                        label = "Logged Scans",
+                        value = uiState.scanHistory.size.toString(),
+                        caption = "photo & barcode",
+                        modifier = Modifier.weight(1f),
+                        onClick = onNavigateToHistory,
+                    )
+                }
             }
         }
 
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+            FqiSectionHeader(
+                eyebrow = "Workspace Modules",
+                title = "Scientific & Kitchen Tools",
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text(
-                        text = "Quick Workflows",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+                    ModuleCard(
+                        eyebrow = "ANALYTICS",
+                        title = "Shelf-Life Insights",
+                        description = "Category breakdown & trends.",
+                        modifier = Modifier.weight(1f),
+                        onClick = onNavigateToAnalytics,
                     )
-                    Button(
-                        onClick = onNavigateToScanner,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Inspect Food Photo or Lookup Barcode")
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        OutlinedButton(
-                            onClick = onNavigateToIngredients,
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text("Ingredient Lab")
-                        }
-                        OutlinedButton(
-                            onClick = onNavigateToResearch,
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text("Research Notes")
-                        }
-                    }
+                    ModuleCard(
+                        eyebrow = "RESEARCH",
+                        title = "Safety Dossiers",
+                        description = "Visual AI vs. lab limits.",
+                        modifier = Modifier.weight(1f),
+                        onClick = onNavigateToResearch,
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    ModuleCard(
+                        eyebrow = "INVENTORY",
+                        title = "Smart Pantry",
+                        description = "Zones & timezone alerts.",
+                        modifier = Modifier.weight(1f),
+                        onClick = onNavigateToPantry,
+                    )
+                    ModuleCard(
+                        eyebrow = "ARCHIVE",
+                        title = "Scan History",
+                        description = "Inspect past analyses.",
+                        modifier = Modifier.weight(1f),
+                        onClick = onNavigateToHistory,
+                    )
                 }
             }
         }
 
         if (urgentItems.isNotEmpty()) {
             item {
-                Text(
-                    text = "Urgent Shelf-Life Alerts",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FqiSectionHeader(
+                        eyebrow = "Priority Queue",
+                        title = "Expiring Within 3 Days",
+                    )
+                    TextButton(onClick = onNavigateToPantry) {
+                        Text("Open Pantry")
+                    }
+                }
             }
             items(urgentItems.take(5), key = { it.id }) { item ->
-                val days = PantryRepository.computeDaysRemaining(item.expiryDate)
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onNavigateToPantry() },
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                ) {
+                val days = PantryRepository.computeDaysRemaining(item.expiryDate, timezone)
+                FqiCard(padding = 14.dp, onClick = onNavigateToPantry) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(item.itemName, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                text = item.itemName,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
                             Text(
                                 text = "${item.category} • ${item.storageZone}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Text(
-                            text = when {
-                                days == null -> item.expiryDate
-                                days < 0 -> "Expired ${-days}d ago"
-                                days == 0L -> "Expires today"
-                                else -> "In ${days}d"
-                            },
-                            color = if (days != null && days <= 0L) CrimsonDanger else AmberWarning,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.labelLarge,
-                        )
+                        Box(
+                            modifier = Modifier
+                                .background(
+                                    MaterialTheme.colorScheme.surfaceVariant,
+                                    RoundedCornerShape(6.dp),
+                                )
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                        ) {
+                            Text(
+                                text = when {
+                                    days == null -> item.expiryDate
+                                    days < 0 -> "Expired ${-days}d ago"
+                                    days == 0L -> "Today"
+                                    else -> "In ${days}d"
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (days != null && days <= 0L) CrimsonDanger else AmberWarning,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                     }
                 }
+            }
+        }
+
+        item {
+            FqiCard(subtle = true, padding = 14.dp) {
+                Text(
+                    text = "SCIENTIFIC BOUNDARY",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Camera screening evaluates visible surface quality only. Pathogen testing, pesticide MRL, calcium carbide residue, and official FSSAI licence verification require accredited laboratory testing and official portals.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun MetricTile(
-    label: String,
-    value: String,
-    accentWarning: Boolean = false,
+private fun ModuleCard(
+    eyebrow: String,
+    title: String,
+    description: String,
     modifier: Modifier = Modifier,
+    onClick: () -> Unit,
 ) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = if (accentWarning) AmberWarning else EmeraldPrimary,
-            )
-        }
+    FqiCard(modifier = modifier, padding = 14.dp, onClick = onClick) {
+        Text(
+            text = eyebrow,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = description,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

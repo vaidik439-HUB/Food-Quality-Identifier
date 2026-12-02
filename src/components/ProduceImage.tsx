@@ -43,12 +43,12 @@ export const ProduceImage: React.FC<ProduceImageProps> = ({
   if (hasError || !src) {
     return (
       <div
-        className={`relative flex flex-col items-center justify-center bg-gradient-to-br from-emerald-50 via-slate-50 to-slate-100 dark:from-emerald-950/50 dark:via-slate-900 dark:to-slate-950 text-slate-500 dark:text-slate-400 p-4 text-center ${className}`}
+        className={`relative flex flex-col items-center justify-center bg-gradient-to-br from-[#EEF3EE] via-[#FAF8F4] to-[#E3E6DF] dark:from-[#1A2620] dark:via-[#121B16] dark:to-[#0B110E] text-[#565E59] dark:text-[#9CA8A1] p-4 text-center ${className}`}
         role="img"
         aria-label={alt}
       >
-        <Leaf className="w-7 h-7 text-[#087F5B] dark:text-emerald-400 mb-2" />
-        <span className="text-xs font-medium text-slate-700 dark:text-slate-200 line-clamp-2">{alt}</span>
+        <Leaf className="w-7 h-7 text-[#15803D] dark:text-[#34D399] mb-2" />
+        <span className="text-xs font-medium text-[#1B1E1C] dark:text-[#F2F5F2] line-clamp-2">{alt}</span>
         {scanOverlay}
       </div>
     );

@@ -147,16 +147,16 @@ export const RescueRecipesPanel: React.FC<RescueRecipesPanelProps> = ({
   };
 
   return (
-    <div className="bv-card rounded-2xl p-5 sm:p-6 space-y-5">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+    <div className="fqi-card p-5 sm:p-6 space-y-5">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[var(--fqi-border-subtle)]">
         <div>
           <div className="flex items-center gap-2">
-            <Utensils className="w-4 h-4 text-[#087F5B] dark:text-emerald-400" />
-            <h2 className="text-base sm:text-lg font-bold text-[#1E293B] dark:text-slate-100">
+            <Utensils className="w-4 h-4 text-[#12382A] dark:text-[#34D399]" />
+            <h2 className="font-serif text-lg sm:text-xl font-semibold text-[var(--fqi-ink)]">
               {t.insights.recipesTitle}
             </h2>
           </div>
-          <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+          <p className="text-xs text-[var(--fqi-ink-muted)] mt-1">
             {urgentItems.length > 0
               ? `${t.insights.recipesPrioritizePrefix} ${urgentItems
                   .map((u) => localizeItemForView(u, language).diagnostic.itemName)
@@ -167,18 +167,18 @@ export const RescueRecipesPanel: React.FC<RescueRecipesPanelProps> = ({
 
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative flex items-center w-full sm:w-56">
-            <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-[var(--fqi-ink-muted)] absolute left-3 pointer-events-none" />
             <input
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={recExtra.searchPlaceholder}
               aria-label={recExtra.searchPlaceholder}
-              className="w-full min-h-[38px] pl-8 pr-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-xs text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#087F5B]"
+              className="w-full min-h-[38px] pl-8 pr-3 py-1.5 rounded-xl bg-[var(--fqi-canvas)] border border-[var(--fqi-border)] text-xs text-[var(--fqi-ink)] placeholder:text-[var(--fqi-ink-muted)]/70 focus:outline-none focus:border-[#12382A]"
             />
           </div>
 
-          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900/90 border border-transparent dark:border-slate-800 rounded-xl overflow-x-auto">
+          <div className="flex items-center gap-1 p-1 bg-[var(--fqi-surface-subtle)] border border-[var(--fqi-border)] rounded-xl overflow-x-auto">
             {dietaryOptions.map((opt) => {
               const active = dietaryFilter === opt.value;
               return (
@@ -188,8 +188,8 @@ export const RescueRecipesPanel: React.FC<RescueRecipesPanelProps> = ({
                   onClick={() => onChangeDietaryFilter(opt.value)}
                   className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
-                      ? 'bg-white dark:bg-slate-800 text-[#1E293B] dark:text-slate-100 shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-[#1E293B] dark:hover:text-slate-100'
+                      ? 'bg-[var(--fqi-surface)] text-[#12382A] dark:text-[#34D399] shadow-xs border border-[var(--fqi-border-subtle)]'
+                      : 'text-[var(--fqi-ink-muted)] hover:text-[var(--fqi-ink)]'
                   }`}
                 >
                   {opt.label}
@@ -208,7 +208,7 @@ export const RescueRecipesPanel: React.FC<RescueRecipesPanelProps> = ({
               }
               onGenerateRecipes();
             }}
-            className="min-h-[42px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-all active:scale-[0.98] cursor-pointer"
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-[#12382A] hover:bg-[#0B261C] dark:bg-[#15803D] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-all active:scale-[0.98] cursor-pointer"
           >
             {isLoading ? (
               <>
@@ -230,11 +230,11 @@ export const RescueRecipesPanel: React.FC<RescueRecipesPanelProps> = ({
       {(showSpoilageSafetyBlock || spoiledItems.length > 0) && (
         <div
           role="alert"
-          className="rounded-xl bg-[#FEF2F2] dark:bg-rose-950/45 border border-[#FECDD3] dark:border-rose-500/35 px-4 py-3 text-xs text-rose-900 dark:text-rose-200 flex items-start gap-2.5"
+          className="rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-500/35 px-4 py-3 text-xs text-rose-900 dark:text-rose-200 flex items-start gap-2.5"
         >
-          <ShieldAlert className="w-4 h-4 text-[#E11D48] dark:text-rose-400 shrink-0 mt-0.5" />
+          <ShieldAlert className="w-4 h-4 text-[#B91C1C] dark:text-rose-400 shrink-0 mt-0.5" />
           <div>
-            <p className="font-bold text-[#1E293B] dark:text-rose-100">{recExtra.spoiledWarningTitle}</p>
+            <p className="font-bold text-[var(--fqi-ink)] dark:text-rose-100">{recExtra.spoiledWarningTitle}</p>
             <p className="mt-0.5 text-rose-900 dark:text-rose-200 leading-relaxed">{recExtra.spoiledWarningBody}</p>
           </div>
         </div>
@@ -245,7 +245,7 @@ export const RescueRecipesPanel: React.FC<RescueRecipesPanelProps> = ({
           role="alert"
           className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/35 px-4 py-3 text-xs text-rose-900 dark:text-rose-200 flex items-start gap-2.5"
         >
-          <AlertTriangle className="w-4 h-4 text-[#E11D48] dark:text-rose-400 shrink-0 mt-0.5" />
+          <AlertTriangle className="w-4 h-4 text-[#B91C1C] dark:text-rose-400 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
@@ -261,7 +261,7 @@ export const RescueRecipesPanel: React.FC<RescueRecipesPanelProps> = ({
       )}
 
       {isSignedIn && safeActiveItems.length === 0 && !showSpoilageSafetyBlock && (
-        <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">
+        <p className="text-xs text-[var(--fqi-ink-muted)] py-4 text-center">
           {q ? recExtra.noMatchesSearch : t.insights.recipesEmptyHint}
         </p>
       )}
@@ -273,13 +273,13 @@ export const RescueRecipesPanel: React.FC<RescueRecipesPanelProps> = ({
         !isLoading &&
         !error && (
           <div className="py-6 text-center space-y-2">
-            <p className="text-sm font-semibold text-[#1E293B] dark:text-slate-100">{t.insights.recipesCtaTitle}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-lg mx-auto">{t.insights.recipesCtaBody}</p>
+            <p className="font-serif text-base font-semibold text-[var(--fqi-ink)]">{t.insights.recipesCtaTitle}</p>
+            <p className="text-xs text-[var(--fqi-ink-muted)] max-w-lg mx-auto">{t.insights.recipesCtaBody}</p>
           </div>
         )}
 
       {!showSpoilageSafetyBlock && recipes.length > 0 && visibleRecipes.length === 0 && (
-        <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">{recExtra.noMatchesSearch}</p>
+        <p className="text-xs text-[var(--fqi-ink-muted)] py-4 text-center">{recExtra.noMatchesSearch}</p>
       )}
 
       {visibleRecipes.length > 0 && (
@@ -298,13 +298,13 @@ export const RescueRecipesPanel: React.FC<RescueRecipesPanelProps> = ({
 
             return (
               <MagneticTiltCard key={recipe.title} maxTilt={2.5} className="h-full">
-                <article className="h-full rounded-xl border border-slate-200 dark:border-slate-700/75 bg-slate-50/50 dark:bg-slate-900/75 p-4 flex flex-col justify-between gap-4">
+                <article className="h-full rounded-2xl border border-[var(--fqi-border)] bg-[var(--fqi-surface-subtle)] p-5 flex flex-col justify-between gap-4">
                   <div className="space-y-3">
                     <div>
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-mono">
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <div className="flex items-center gap-2 text-xs text-[var(--fqi-ink-muted)] font-mono">
                           <span className="inline-flex items-center gap-1">
-                            <Clock className="w-3.5 h-3.5 text-[#EA7317] dark:text-amber-400" />
+                            <Clock className="w-3.5 h-3.5 text-[#B45309] dark:text-amber-400" />
                             {recipe.prepMinutes} {t.insights.minsShort}
                           </span>
                           <span aria-hidden="true">·</span>
@@ -315,8 +315,8 @@ export const RescueRecipesPanel: React.FC<RescueRecipesPanelProps> = ({
                           onClick={() => void speak(recipeSpeechText, language, speechKey)}
                           className={`min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 transition-colors cursor-pointer ${
                             isSpeaking
-                              ? 'bg-[#1E293B] dark:bg-emerald-500 text-white'
-                              : 'bg-[#087F5B]/10 dark:bg-emerald-500/15 hover:bg-[#087F5B]/20 dark:hover:bg-emerald-500/25 text-[#066346] dark:text-emerald-300'
+                              ? 'bg-[#12382A] dark:bg-emerald-500 text-white'
+                              : 'bg-[var(--fqi-surface)] hover:bg-[#E6EFE8] border border-[var(--fqi-border)] text-[#12382A] dark:text-emerald-300'
                           }`}
                         >
                           {isVoiceLoading ? (
@@ -329,19 +329,19 @@ export const RescueRecipesPanel: React.FC<RescueRecipesPanelProps> = ({
                           <span>{isSpeaking ? t.scanner.stopVoice : t.insights.listenRecipe}</span>
                         </button>
                       </div>
-                      <h3 className="text-base font-bold text-[#1E293B] dark:text-slate-100 leading-snug">
+                      <h3 className="font-serif text-base font-semibold text-[var(--fqi-ink)] leading-snug">
                         {recipe.title}
                       </h3>
-                      <p className="text-xs font-semibold text-[#066346] dark:text-emerald-400 mt-1">
+                      <p className="text-xs font-semibold text-[#15803D] dark:text-[#34D399] mt-1">
                         {t.insights.usesFoodLabel} {recipe.usesUrgentItems.join(', ')}
                       </p>
                     </div>
 
-                    <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800">
-                      <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                    <div className="pt-2.5 border-t border-[var(--fqi-border)]">
+                      <p className="text-[10px] font-mono uppercase tracking-wider text-[var(--fqi-ink-muted)] mb-1.5">
                         {t.insights.ingredientsLabel}
                       </p>
-                      <ul className="space-y-1 text-xs text-slate-700 dark:text-slate-300">
+                      <ul className="space-y-1 text-xs text-[var(--fqi-ink)]/90">
                         {recipe.pantryIngredients.map((ing, idx) => (
                           <li key={idx} className="flex items-start gap-1.5">
                             <span aria-hidden="true">•</span>
@@ -351,11 +351,11 @@ export const RescueRecipesPanel: React.FC<RescueRecipesPanelProps> = ({
                       </ul>
                     </div>
 
-                    <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800">
-                      <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                    <div className="pt-2.5 border-t border-[var(--fqi-border)]">
+                      <p className="text-[10px] font-mono uppercase tracking-wider text-[var(--fqi-ink-muted)] mb-1.5">
                         {t.insights.stepsLabel}
                       </p>
-                      <ol className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300 list-decimal list-inside">
+                      <ol className="space-y-1.5 text-xs text-[var(--fqi-ink)]/90 list-decimal list-inside">
                         {recipe.steps.map((step, idx) => (
                           <li key={idx} className="leading-relaxed">
                             {step}
@@ -365,8 +365,8 @@ export const RescueRecipesPanel: React.FC<RescueRecipesPanelProps> = ({
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800 space-y-2.5">
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                  <div className="pt-3 border-t border-[var(--fqi-border)] space-y-2.5">
+                    <p className="text-[11px] text-[var(--fqi-ink-muted)] leading-relaxed">
                       {recipe.wasteSavedNote}
                     </p>
                     <button
@@ -375,11 +375,11 @@ export const RescueRecipesPanel: React.FC<RescueRecipesPanelProps> = ({
                       onClick={() => handleMarkCooked(recipe)}
                       className={`w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                         markedCooked
-                          ? 'bg-[#087F5B]/15 dark:bg-emerald-500/20 text-[#066346] dark:text-emerald-300'
-                          : 'bg-white dark:bg-slate-800/85 hover:bg-slate-100 dark:hover:bg-slate-700/85 border border-slate-200 dark:border-slate-700 text-[#1E293B] dark:text-slate-100'
+                          ? 'bg-[#E6EFE8] dark:bg-emerald-500/20 text-[#12382A] dark:text-emerald-300'
+                          : 'bg-[var(--fqi-surface)] hover:bg-[#E6EFE8] border border-[var(--fqi-border)] text-[var(--fqi-ink)]'
                       }`}
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D] dark:text-[#34D399]" />
                       <span>{markedCooked ? t.insights.btnMarkedCooked : t.insights.btnCookedIt}</span>
                     </button>
                   </div>

@@ -25,6 +25,7 @@ export type AppPage =
   | 'notifications'
   | 'history'
   | 'storage-guide'
+  | 'profile'
   | 'settings'
   | 'privacy'
   | 'terms'

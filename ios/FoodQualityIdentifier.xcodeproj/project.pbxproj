@@ -21,6 +21,13 @@
 		F10000120000000000000001 /* ResearchCentreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000120000000000000001 /* ResearchCentreView.swift */; };
 		F10000130000000000000001 /* PantryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000130000000000000001 /* PantryView.swift */; };
 		F10000140000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F20000140000000000000001 /* Assets.xcassets */; };
+		F10000150000000000000001 /* DesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000160000000000000001 /* DesignSystem.swift */; };
+		F10000160000000000000001 /* AnalyticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000170000000000000001 /* AnalyticsView.swift */; };
+		F10000170000000000000001 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000180000000000000001 /* HistoryView.swift */; };
+		F10000180000000000000001 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000190000000000000001 /* ProfileView.swift */; };
+		F10000190000000000000001 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000200000000000000001 /* SettingsView.swift */; };
+		F10000200000000000000001 /* AdminView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000210000000000000001 /* AdminView.swift */; };
+		F10000210000000000000001 /* MoreHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000220000000000000001 /* MoreHubView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -40,6 +47,13 @@
 		F20000130000000000000001 /* PantryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/PantryView.swift; sourceTree = "<group>"; };
 		F20000140000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F20000150000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F20000160000000000000001 /* DesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme/DesignSystem.swift; sourceTree = "<group>"; };
+		F20000170000000000000001 /* AnalyticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/AnalyticsView.swift; sourceTree = "<group>"; };
+		F20000180000000000000001 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/HistoryView.swift; sourceTree = "<group>"; };
+		F20000190000000000000001 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/ProfileView.swift; sourceTree = "<group>"; };
+		F20000200000000000000001 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/SettingsView.swift; sourceTree = "<group>"; };
+		F20000210000000000000001 /* AdminView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/AdminView.swift; sourceTree = "<group>"; };
+		F20000220000000000000001 /* MoreHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/MoreHubView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -70,6 +84,7 @@
 				F20000040000000000000001 /* AuthService.swift */,
 				F20000050000000000000001 /* APIClient.swift */,
 				F20000060000000000000001 /* PantryStore.swift */,
+				F20000160000000000000001 /* DesignSystem.swift */,
 				F20000070000000000000001 /* ContentView.swift */,
 				F20000080000000000000001 /* AuthView.swift */,
 				F20000090000000000000001 /* HomeDashboardView.swift */,
@@ -77,6 +92,12 @@
 				F20000110000000000000001 /* IngredientLabView.swift */,
 				F20000120000000000000001 /* ResearchCentreView.swift */,
 				F20000130000000000000001 /* PantryView.swift */,
+				F20000170000000000000001 /* AnalyticsView.swift */,
+				F20000180000000000000001 /* HistoryView.swift */,
+				F20000190000000000000001 /* ProfileView.swift */,
+				F20000200000000000000001 /* SettingsView.swift */,
+				F20000210000000000000001 /* AdminView.swift */,
+				F20000220000000000000001 /* MoreHubView.swift */,
 				F20000140000000000000001 /* Assets.xcassets */,
 				F20000150000000000000001 /* Info.plist */,
 			);
@@ -166,6 +187,7 @@
 				F10000040000000000000001 /* AuthService.swift in Sources */,
 				F10000050000000000000001 /* APIClient.swift in Sources */,
 				F10000060000000000000001 /* PantryStore.swift in Sources */,
+				F10000150000000000000001 /* DesignSystem.swift in Sources */,
 				F10000070000000000000001 /* ContentView.swift in Sources */,
 				F10000080000000000000001 /* AuthView.swift in Sources */,
 				F10000090000000000000001 /* HomeDashboardView.swift in Sources */,
@@ -173,6 +195,12 @@
 				F10000110000000000000001 /* IngredientLabView.swift in Sources */,
 				F10000120000000000000001 /* ResearchCentreView.swift in Sources */,
 				F10000130000000000000001 /* PantryView.swift in Sources */,
+				F10000160000000000000001 /* AnalyticsView.swift in Sources */,
+				F10000170000000000000001 /* HistoryView.swift in Sources */,
+				F10000180000000000000001 /* ProfileView.swift in Sources */,
+				F10000190000000000000001 /* SettingsView.swift in Sources */,
+				F10000200000000000000001 /* AdminView.swift in Sources */,
+				F10000210000000000000001 /* MoreHubView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -3,6 +3,8 @@ import Foundation
 import FirebaseAuth
 #endif
 
+private let bootstrapAdminEmail = "thakorharesh62613@gmail.com"
+
 @MainActor
 final class AuthService: ObservableObject {
     @Published var uid: String?
@@ -12,6 +14,12 @@ final class AuthService: ObservableObject {
     @Published var isGuestMode: Bool = false
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
+    @Published var profileNotice: String?
+
+    var isAdminUser: Bool {
+        guard isEmailVerified, let email else { return false }
+        return email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == bootstrapAdminEmail
+    }
 
     init() {
         #if canImport(FirebaseAuth)
@@ -74,6 +82,51 @@ final class AuthService: ObservableObject {
         #endif
     }
 
+    func sendPasswordReset(email: String) async {
+        let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            errorMessage = "Enter your email address first to receive a password reset link."
+            return
+        }
+        isLoading = true
+        errorMessage = nil
+        defer { isLoading = false }
+        #if canImport(FirebaseAuth)
+        do {
+            try await Auth.auth().sendPasswordReset(withEmail: trimmed)
+            errorMessage = "Password reset link sent to \(trimmed)."
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        #else
+        errorMessage = "FirebaseAuth Swift Package not linked yet."
+        #endif
+    }
+
+    func updateDisplayName(_ newName: String) async {
+        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        isLoading = true
+        profileNotice = nil
+        defer { isLoading = false }
+        #if canImport(FirebaseAuth)
+        guard let user = Auth.auth().currentUser else { return }
+        do {
+            let req = user.createProfileChangeRequest()
+            req.displayName = trimmed
+            try await req.commitChanges()
+            try? await user.reload()
+            syncFromUser(Auth.auth().currentUser)
+            profileNotice = "Display name updated."
+        } catch {
+            profileNotice = error.localizedDescription
+        }
+        #else
+        displayName = trimmed
+        profileNotice = "Display name updated locally."
+        #endif
+    }
+
     func reloadVerification() async {
         isLoading = true
         errorMessage = nil
@@ -102,6 +155,7 @@ final class AuthService: ObservableObject {
         displayName = nil
         isEmailVerified = false
         isGuestMode = false
+        profileNotice = nil
     }
 
     func fetchIdToken() async -> String? {

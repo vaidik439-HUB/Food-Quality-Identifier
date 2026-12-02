@@ -83,22 +83,22 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#0B110E]/70 backdrop-blur-sm flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="methodology-modal-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl max-h-[88vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 shadow-2xl p-5 sm:p-7 space-y-5 text-slate-700 dark:text-slate-300"
+        className="fqi-card w-full max-w-3xl max-h-[88vh] overflow-y-auto rounded-2xl p-5 sm:p-7 space-y-5 text-[#565E59] dark:text-[#9CA8A1]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+        <div className="flex items-start justify-between gap-3 pb-4 border-b border-[#E3E6DF] dark:border-[#26352D]">
           <div className="flex items-center gap-2.5">
-            <Microscope className="w-5 h-5 text-[#087F5B] dark:text-emerald-400 shrink-0" />
+            <Microscope className="w-5 h-5 text-[#15803D] dark:text-[#34D399] shrink-0" />
             <h2
               id="methodology-modal-title"
-              className="text-lg sm:text-xl font-extrabold text-[#1F2937] dark:text-white"
+              className="font-serif text-lg sm:text-xl font-semibold text-[#1B1E1C] dark:text-[#F2F5F2]"
             >
               {heading}
             </h2>
@@ -107,23 +107,23 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close methodology dialog"
-            className="min-h-[38px] min-w-[38px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 inline-flex items-center justify-center text-slate-600 dark:text-slate-300 cursor-pointer"
+            className="min-h-[38px] min-w-[38px] rounded-xl bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] inline-flex items-center justify-center text-[#565E59] dark:text-[#9CA8A1] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-500/35 p-3.5 text-xs text-amber-950 dark:text-amber-200 flex items-start gap-2.5">
-          <AlertTriangle className="w-4 h-4 text-[#EA7317] shrink-0 mt-0.5" />
+        <div className="rounded-xl bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-500/35 p-3.5 text-xs text-amber-950 dark:text-amber-200 flex items-start gap-2.5">
+          <AlertTriangle className="w-4 h-4 text-[#B45309] dark:text-amber-400 shrink-0 mt-0.5" />
           <span>
             <strong>Screening & Educational Tool Only:</strong> Food Quality Identifier assists household food awareness using photos, open barcode catalogs, and printed-date reminders. It does not perform laboratory microbiological, chemical, or heavy-metal testing and does not replace medical or food-safety authority guidance.
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-4 space-y-1.5">
-            <h3 className="font-bold text-[#1F2937] dark:text-slate-100 inline-flex items-center gap-1.5">
-              <Camera className="w-4 h-4 text-[#087F5B] dark:text-emerald-400" />
+          <div className="rounded-xl bg-[#FAF8F4] dark:bg-[#1A2620]/70 border border-[#E3E6DF] dark:border-[#26352D] p-4 space-y-1.5">
+            <h3 className="font-bold text-[#1B1E1C] dark:text-[#F2F5F2] inline-flex items-center gap-1.5">
+              <Camera className="w-4 h-4 text-[#15803D] dark:text-[#34D399]" />
               <span>1. Visual Photo Screening Limits</span>
             </h3>
             <p className="leading-relaxed">
@@ -131,9 +131,9 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({
             </p>
           </div>
 
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-4 space-y-1.5">
-            <h3 className="font-bold text-[#1F2937] dark:text-slate-100 inline-flex items-center gap-1.5">
-              <Barcode className="w-4 h-4 text-[#2563EB] dark:text-sky-400" />
+          <div className="rounded-xl bg-[#FAF8F4] dark:bg-[#1A2620]/70 border border-[#E3E6DF] dark:border-[#26352D] p-4 space-y-1.5">
+            <h3 className="font-bold text-[#1B1E1C] dark:text-[#F2F5F2] inline-flex items-center gap-1.5">
+              <Barcode className="w-4 h-4 text-[#12382A] dark:text-[#34D399]" />
               <span>2. Barcode, GS1 & Preliminary FSSAI Formats</span>
             </h3>
             <p className="leading-relaxed">
@@ -142,7 +142,7 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({
                 href="https://foscos.fssai.gov.in/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline font-semibold text-[#087F5B] dark:text-emerald-300"
+                className="underline font-semibold text-[#12382A] dark:text-[#34D399]"
               >
                 FSSAI FoSCoS Portal
               </a>
@@ -150,9 +150,9 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({
             </p>
           </div>
 
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-4 space-y-1.5">
-            <h3 className="font-bold text-[#1F2937] dark:text-slate-100 inline-flex items-center gap-1.5">
-              <FlaskConical className="w-4 h-4 text-[#087F5B] dark:text-emerald-400" />
+          <div className="rounded-xl bg-[#FAF8F4] dark:bg-[#1A2620]/70 border border-[#E3E6DF] dark:border-[#26352D] p-4 space-y-1.5">
+            <h3 className="font-bold text-[#1B1E1C] dark:text-[#F2F5F2] inline-flex items-center gap-1.5">
+              <FlaskConical className="w-4 h-4 text-[#15803D] dark:text-[#34D399]" />
               <span>3. Ingredient & Additive Matching</span>
             </h3>
             <p className="leading-relaxed">
@@ -160,9 +160,9 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({
             </p>
           </div>
 
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-4 space-y-1.5">
-            <h3 className="font-bold text-[#1F2937] dark:text-slate-100 inline-flex items-center gap-1.5">
-              <Clock className="w-4 h-4 text-[#EA7317]" />
+          <div className="rounded-xl bg-[#FAF8F4] dark:bg-[#1A2620]/70 border border-[#E3E6DF] dark:border-[#26352D] p-4 space-y-1.5">
+            <h3 className="font-bold text-[#1B1E1C] dark:text-[#F2F5F2] inline-flex items-center gap-1.5">
+              <Clock className="w-4 h-4 text-[#B45309] dark:text-amber-400" />
               <span>4. Timezone Reminders & Channels</span>
             </h3>
             <p className="leading-relaxed">
@@ -172,7 +172,7 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({
         </div>
 
         <div className="space-y-2.5">
-          <h3 className="text-xs font-mono uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400">
+          <h3 className="text-xs font-mono uppercase tracking-wider font-bold text-[#565E59] dark:text-[#9CA8A1]">
             Verified Public Reference Agencies & Open Catalogs
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -182,15 +182,15 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({
                 href={src.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-xl bg-slate-50 dark:bg-slate-900/75 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/30 border border-slate-200 dark:border-slate-800 p-3 flex items-start justify-between gap-2 transition-colors"
+                className="rounded-xl bg-[#FAF8F4] dark:bg-[#1A2620]/75 hover:bg-[#EEF3EE] dark:hover:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] p-3 flex items-start justify-between gap-2 transition-colors"
               >
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#1F2937] dark:text-slate-100">{src.name}</p>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">
+                  <p className="text-xs font-bold text-[#1B1E1C] dark:text-[#F2F5F2]">{src.name}</p>
+                  <p className="text-[11px] text-[#565E59] dark:text-[#9CA8A1] mt-0.5 leading-snug">
                     {src.scope}
                   </p>
                 </div>
-                <ExternalLink className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400 shrink-0 mt-0.5" />
+                <ExternalLink className="w-3.5 h-3.5 text-[#15803D] dark:text-[#34D399] shrink-0 mt-0.5" />
               </a>
             ))}
           </div>
@@ -200,7 +200,7 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] px-5 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold cursor-pointer"
+            className="min-h-[40px] px-5 py-2 rounded-xl bg-[#12382A] hover:bg-[#0B261C] dark:bg-[#15803D] dark:hover:bg-[#166534] text-white text-xs font-semibold cursor-pointer"
           >
             Close
           </button>

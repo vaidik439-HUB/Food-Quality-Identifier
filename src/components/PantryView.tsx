@@ -41,6 +41,7 @@ import {
   getLocalDateYmd,
   resolveReminderTimezone,
 } from '../../shared/expiryReminders';
+import pantryJarsImg from '../assets/images/pantry_preservation_jars_1796216904480.jpg';
 
 interface PantryViewProps {
   items: PantryItem[];
@@ -419,7 +420,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-[#066346] dark:text-emerald-300 font-mono text-[10px] font-semibold">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EEF3EE] dark:bg-[#1A2620] text-[#15803D] dark:text-[#34D399] font-mono text-[10px] font-semibold">
         {expiryDate} ({days}{p2.daysLeft})
       </span>
     );
@@ -427,17 +428,17 @@ export const PantryView: React.FC<PantryViewProps> = ({
 
   const renderVerdictLabel = (item: PantryItem) => {
     if (item.status === 'consumed') {
-      return <span className="text-xs font-semibold text-[#066346] dark:text-emerald-400">{t.pantry.statusConsumed}</span>;
+      return <span className="text-xs font-semibold text-[#15803D] dark:text-[#34D399]">{t.pantry.statusConsumed}</span>;
     }
     if (item.status === 'composted') {
-      return <span className="text-xs font-semibold text-[#066346] dark:text-emerald-400">{t.pantry.statusComposted}</span>;
+      return <span className="text-xs font-semibold text-[#15803D] dark:text-[#34D399]">{t.pantry.statusComposted}</span>;
     }
     if (item.status === 'discarded') {
-      return <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t.pantry.statusDiscarded}</span>;
+      return <span className="text-xs font-semibold text-[#565E59] dark:text-[#9CA8A1]">{t.pantry.statusDiscarded}</span>;
     }
     if (item.diagnostic.freshnessScore >= 85) {
       return (
-        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#066346] dark:text-emerald-400">
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#15803D] dark:text-[#34D399]">
           <ShieldCheck className="w-3.5 h-3.5" />
           <span>{t.pantry.statusPrime}</span>
         </span>
@@ -460,71 +461,85 @@ export const PantryView: React.FC<PantryViewProps> = ({
   };
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1E293B] dark:text-slate-100">
-            {t.pantry.title}
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{t.pantry.subtitle}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative w-full sm:w-72 flex items-center">
-            <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 pointer-events-none" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t.pantry.searchPlaceholder}
-              aria-label={t.pantry.searchPlaceholder}
-              className="w-full min-h-[44px] pl-10 pr-12 py-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-sm text-[#1E293B] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#087F5B]"
-            />
-            <button
-              type="button"
-              onClick={() => quickFileInputRef.current?.click()}
-              aria-label={t.pantry.quickPhotoLabel}
-              className="absolute right-1.5 min-h-[36px] min-w-[36px] rounded-lg bg-[#087F5B]/10 dark:bg-emerald-500/15 hover:bg-[#087F5B]/20 dark:hover:bg-emerald-500/25 text-[#066346] dark:text-emerald-300 flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <Camera className="w-4 h-4" />
-            </button>
-            <input
-              ref={quickFileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = '';
-                if (f) onQuickPhotoSelected(f);
-              }}
-              className="hidden"
-              aria-label={t.pantry.quickPhotoLabel}
-            />
+    <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-6">
+      <div className="fqi-card overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        <div className="lg:col-span-8 p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div>
+            <p className="font-mono text-xs font-medium uppercase tracking-wider text-[#14532D] dark:text-[#34D399]">
+              Household Inventory &amp; Expiry
+            </p>
+            <h1 className="text-2xl sm:text-3xl font-semibold text-[#18201B] dark:text-[#F2F5F2] mt-1">
+              {t.pantry.title}
+            </h1>
+            <p className="text-sm text-[#526056] dark:text-[#9CAE9E] mt-1">{t.pantry.subtitle}</p>
           </div>
 
-          <button
-            type="button"
-            onClick={openAddModal}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{p2.addItemBtn}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative w-full sm:w-64 flex items-center">
+              <Search className="w-4 h-4 text-[#526056] absolute left-3.5 pointer-events-none" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t.pantry.searchPlaceholder}
+                aria-label={t.pantry.searchPlaceholder}
+                className="w-full min-h-[40px] pl-10 pr-11 py-1.5 rounded-[10px] bg-[#F7F8F5] dark:bg-[#0B110E] border border-[#DCE2D8] dark:border-[#26352D] text-xs sm:text-sm text-[#18201B] dark:text-[#F2F5F2] placeholder:text-[#526056] focus:outline-none focus:border-[#14532D] dark:focus:border-[#34D399]"
+              />
+              <button
+                type="button"
+                onClick={() => quickFileInputRef.current?.click()}
+                aria-label={t.pantry.quickPhotoLabel}
+                className="absolute right-1.5 min-h-[32px] min-w-[32px] rounded-[8px] bg-[#E8F3EC] dark:bg-[#34D399]/15 text-[#14532D] dark:text-[#34D399] flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <Camera className="w-3.5 h-3.5" />
+              </button>
+              <input
+                ref={quickFileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) onQuickPhotoSelected(f);
+                }}
+                className="hidden"
+                aria-label={t.pantry.quickPhotoLabel}
+              />
+            </div>
 
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-white dark:bg-slate-900/90 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-[#1E293B] dark:text-slate-100 inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-          >
-            <Download className="w-4 h-4 text-[#2563EB] dark:text-sky-400" />
-            <span>{t.pantry.downloadList}</span>
-          </button>
+            <button
+              type="button"
+              onClick={openAddModal}
+              className="min-h-[40px] px-4 py-2 rounded-[10px] bg-[#14532D] hover:bg-[#0F3F22] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{p2.addItemBtn}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="min-h-[40px] px-4 py-2 rounded-[10px] bg-white dark:bg-[#121B16] hover:bg-[#EFF2EC] dark:hover:bg-[#1A2620] border border-[#DCE2D8] dark:border-[#26352D] text-xs font-semibold text-[#18201B] dark:text-[#F2F5F2] inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            >
+              <Download className="w-4 h-4 text-[#14532D] dark:text-[#34D399]" />
+              <span>{t.pantry.downloadList}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="lg:col-span-4 min-h-[160px] bg-[#121B16]">
+          <img
+            src={pantryJarsImg}
+            alt="Airtight pantry storage jars filled with grains, fresh greens, and berries"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover"
+          />
         </div>
       </div>
 
       {/* Mandatory Expiry Safety Reminder */}
-      <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-500/30 px-4 py-2.5 text-xs text-[#602A00] dark:text-amber-200 flex items-start gap-2">
-        <AlertTriangle className="w-4 h-4 text-[#EA7317] dark:text-amber-400 shrink-0 mt-0.5" />
+      <div className="rounded-[12px] bg-amber-50/80 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-500/30 px-4 py-2.5 text-xs text-[#78350F] dark:text-amber-200 flex items-start gap-2">
+        <AlertTriangle className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0 mt-0.5" />
         <span>{safety.expirySafetyNotice}</span>
       </div>
 
@@ -539,28 +554,28 @@ export const PantryView: React.FC<PantryViewProps> = ({
       )}
 
       {/* 4-Column Summary KPI Strip */}
-      <div className="bv-card rounded-2xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-100 dark:divide-slate-800">
+      <div className="fqi-card grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#E8EDE5] dark:divide-[#1C2922]">
         <div className="p-4 sm:p-5">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t.pantry.kpiActive}</p>
-          <p className="font-mono text-2xl font-bold tabular-nums text-[#1E293B] dark:text-slate-100 mt-1">
+          <p className="text-xs font-medium text-[#526056] dark:text-[#9CAE9E]">{t.pantry.kpiActive}</p>
+          <p className="font-mono text-2xl font-semibold tabular-nums text-[#18201B] dark:text-[#F2F5F2] mt-1">
             <AnimatedNumber value={stats.activeCount} />
           </p>
         </div>
         <div className="p-4 sm:p-5">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t.pantry.kpiFresh}</p>
-          <p className="font-mono text-2xl font-bold tabular-nums text-[#066346] dark:text-emerald-400 mt-1">
+          <p className="text-xs font-medium text-[#526056] dark:text-[#9CAE9E]">{t.pantry.kpiFresh}</p>
+          <p className="font-mono text-2xl font-semibold tabular-nums text-[#14532D] dark:text-[#34D399] mt-1">
             <AnimatedNumber value={stats.primeCount} />
           </p>
         </div>
         <div className="p-4 sm:p-5">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t.pantry.kpiSoon}</p>
-          <p className="font-mono text-2xl font-bold tabular-nums text-[#9A4600] dark:text-amber-300 mt-1">
+          <p className="text-xs font-medium text-[#526056] dark:text-[#9CAE9E]">{t.pantry.kpiSoon}</p>
+          <p className="font-mono text-2xl font-semibold tabular-nums text-[#B45309] dark:text-[#FBBF24] mt-1">
             <AnimatedNumber value={stats.consumeSoonCount} />
           </p>
         </div>
         <div className="p-4 sm:p-5">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{t.pantry.kpiDone}</p>
-          <p className="font-mono text-2xl font-bold tabular-nums text-[#2563EB] dark:text-sky-400 mt-1">
+          <p className="text-xs font-medium text-[#526056] dark:text-[#9CAE9E]">{t.pantry.kpiDone}</p>
+          <p className="font-mono text-2xl font-semibold tabular-nums text-[#18201B] dark:text-[#F2F5F2] mt-1">
             <AnimatedNumber value={stats.resolvedCount} />
           </p>
         </div>
@@ -568,7 +583,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
 
       {/* Filters + List / Expiry Calendar Switch */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-slate-200/60 dark:bg-slate-900/90 border border-transparent dark:border-slate-800 rounded-xl w-fit overflow-x-auto max-w-full">
+        <div className="flex items-center gap-1 p-1 bg-[#EEF3EE] dark:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] rounded-xl w-fit overflow-x-auto max-w-full">
           {(
             [
               { id: 'all', label: t.pantry.filterAll },
@@ -586,15 +601,15 @@ export const PantryView: React.FC<PantryViewProps> = ({
                 onClick={() => setFilter(tab.id)}
                 className={`relative min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   active
-                    ? 'text-[#1E293B] dark:text-slate-100'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-[#1E293B] dark:hover:text-slate-100'
+                    ? 'text-[#12382A] dark:text-[#34D399]'
+                    : 'text-[#565E59] dark:text-[#9CAE9E] hover:text-[#1B1E1C] dark:hover:text-[#F2F5F2]'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="pantryFilterPill"
                     transition={SPRING_SNAPPY}
-                    className="absolute inset-0 rounded-lg bg-white dark:bg-slate-800 shadow-sm -z-0"
+                    className="absolute inset-0 rounded-lg bg-white dark:bg-[#121B16] shadow-xs -z-0"
                     aria-hidden="true"
                   />
                 )}
@@ -604,21 +619,21 @@ export const PantryView: React.FC<PantryViewProps> = ({
           })}
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-slate-200/60 dark:bg-slate-900/90 border border-transparent dark:border-slate-800 rounded-xl">
+        <div className="flex items-center gap-1 p-1 bg-[#EEF3EE] dark:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] rounded-xl">
           <button
             type="button"
             onClick={() => setViewMode('list')}
             className={`relative min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               viewMode === 'list'
-                ? 'text-[#1E293B] dark:text-slate-100'
-                : 'text-slate-600 dark:text-slate-400'
+                ? 'text-[#12382A] dark:text-[#34D399]'
+                : 'text-[#565E59] dark:text-[#9CAE9E]'
             }`}
           >
             {viewMode === 'list' && (
               <motion.span
                 layoutId="pantryViewModePill"
                 transition={SPRING_SNAPPY}
-                className="absolute inset-0 rounded-lg bg-white dark:bg-slate-800 shadow-sm -z-0"
+                className="absolute inset-0 rounded-lg bg-white dark:bg-[#121B16] shadow-xs -z-0"
                 aria-hidden="true"
               />
             )}
@@ -630,15 +645,15 @@ export const PantryView: React.FC<PantryViewProps> = ({
             onClick={() => setViewMode('calendar')}
             className={`relative min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               viewMode === 'calendar'
-                ? 'text-[#1E293B] dark:text-slate-100'
-                : 'text-slate-600 dark:text-slate-400'
+                ? 'text-[#12382A] dark:text-[#34D399]'
+                : 'text-[#565E59] dark:text-[#9CAE9E]'
             }`}
           >
             {viewMode === 'calendar' && (
               <motion.span
                 layoutId="pantryViewModePill"
                 transition={SPRING_SNAPPY}
-                className="absolute inset-0 rounded-lg bg-white dark:bg-slate-800 shadow-sm -z-0"
+                className="absolute inset-0 rounded-lg bg-white dark:bg-[#121B16] shadow-xs -z-0"
                 aria-hidden="true"
               />
             )}
@@ -660,35 +675,35 @@ export const PantryView: React.FC<PantryViewProps> = ({
           className="space-y-4"
         >
           {calendarGroups.length === 0 ? (
-            <div className="bv-card rounded-2xl p-10 text-center">
-              <p className="text-sm font-semibold text-[#1E293B] dark:text-slate-100">{p2.calendarEmpty}</p>
+            <div className="fqi-card rounded-2xl p-10 text-center">
+              <p className="text-sm font-semibold text-[#1B1E1C] dark:text-[#F2F5F2]">{p2.calendarEmpty}</p>
             </div>
           ) : (
             calendarGroups.map((grp) => (
-              <div key={grp.dateKey} className="bv-card rounded-2xl overflow-hidden">
-                <div className="px-5 py-3 bg-slate-50/80 dark:bg-slate-900/80 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <div key={grp.dateKey} className="fqi-card rounded-2xl overflow-hidden">
+                <div className="px-5 py-3 bg-[#FAF8F4] dark:bg-[#1A2620] border-b border-[#E3E6DF] dark:border-[#26352D] flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-[#087F5B] dark:text-emerald-400" />
-                    <span className="font-mono text-xs font-bold text-[#1E293B] dark:text-slate-100">
+                    <Calendar className="w-4 h-4 text-[#12382A] dark:text-[#34D399]" />
+                    <span className="font-mono text-xs font-bold text-[#1B1E1C] dark:text-[#F2F5F2]">
                       {grp.dateKey === 'NO_DATE' ? p2.calendarNoDate : grp.dateKey}
                     </span>
                   </div>
                   {grp.dateKey !== 'NO_DATE' && renderExpiryBadge(grp.dateKey)}
                 </div>
-                <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                <div className="divide-y divide-[#E3E6DF] dark:divide-[#26352D]">
                   {grp.items.map((rawItem) => {
                     const item = localizeItemForView(rawItem, language);
                     return (
                       <div
                         key={rawItem.id}
-                        className="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/45"
+                        className="p-4 flex items-center justify-between gap-3 hover:bg-[#FAF8F4] dark:hover:bg-[#1A2620]/60 transition-colors"
                       >
                         <button
                           type="button"
                           onClick={() => onInspectItem(rawItem)}
                           className="flex items-center gap-3 text-left min-w-0 flex-1 cursor-pointer"
                         >
-                          <div className="w-12 h-10 rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0">
+                          <div className="w-12 h-10 rounded-lg overflow-hidden bg-[#EEF3EE] dark:bg-[#1A2620] shrink-0">
                             <ProduceImage
                               src={item.imageUrl}
                               alt={item.diagnostic.itemName}
@@ -696,10 +711,10 @@ export const PantryView: React.FC<PantryViewProps> = ({
                             />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm font-bold text-[#1E293B] dark:text-slate-100 truncate">
+                            <p className="text-sm font-bold text-[#1B1E1C] dark:text-[#F2F5F2] truncate">
                               {item.diagnostic.itemName}
                             </p>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                            <p className="text-xs text-[#565E59] dark:text-[#9CAE9E]">
                               {rawItem.quantity ? `${rawItem.quantity} ${rawItem.unit || 'pack'} · ` : ''}
                               {rawItem.storageZone
                                 ? p2.zones[rawItem.storageZone]
@@ -711,7 +726,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
                           <button
                             type="button"
                             onClick={() => openEditModal(rawItem)}
-                            className="min-h-[34px] px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                            className="min-h-[34px] px-2.5 rounded-lg bg-[#EEF3EE] dark:bg-[#1A2620] text-xs font-semibold text-[#1B1E1C] dark:text-[#F2F5F2] inline-flex items-center gap-1 cursor-pointer"
                           >
                             <Pencil className="w-3 h-3" />
                             <span>{p2.editBtn}</span>
@@ -743,8 +758,8 @@ export const PantryView: React.FC<PantryViewProps> = ({
                               }
                               className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                                 confirmDeleteId === rawItem.id
-                                  ? 'bg-[#DC2626] text-white'
-                                  : 'bg-rose-50 dark:bg-rose-950/50 text-[#BA1A1A] dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60'
+                                  ? 'bg-[#B91C1C] text-white'
+                                  : 'bg-rose-50 dark:bg-rose-950/50 text-[#B91C1C] dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60'
                               }`}
                             >
                               <Trash2 className="w-3 h-3" />
@@ -767,12 +782,12 @@ export const PantryView: React.FC<PantryViewProps> = ({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
           transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-          className="bv-card rounded-2xl divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden"
+          className="fqi-card rounded-2xl divide-y divide-[#E3E6DF] dark:divide-[#26352D] overflow-hidden"
         >
           {filteredItems.length === 0 ? (
             <div className="p-10 text-center">
-              <p className="text-sm font-semibold text-[#1E293B] dark:text-slate-100">{t.pantry.emptyTitle}</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t.pantry.emptyHint}</p>
+              <p className="text-sm font-semibold text-[#1B1E1C] dark:text-[#F2F5F2]">{t.pantry.emptyTitle}</p>
+              <p className="text-xs text-[#565E59] dark:text-[#9CAE9E] mt-1">{t.pantry.emptyHint}</p>
             </div>
           ) : (
             filteredItems.map((rawItem) => {
@@ -781,7 +796,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
               return (
                 <div
                   key={rawItem.id}
-                  className={`p-4 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/45 ${
+                  className={`p-4 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors hover:bg-[#FAF8F4] dark:hover:bg-[#1A2620]/60 ${
                     isResolved ? 'opacity-75' : ''
                   }`}
                 >
@@ -790,7 +805,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
                     onClick={() => onInspectItem(rawItem)}
                     className="flex items-center gap-4 text-left min-w-0 flex-1 cursor-pointer group"
                   >
-                    <div className="w-16 h-14 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0">
+                    <div className="w-16 h-14 rounded-xl overflow-hidden bg-[#EEF3EE] dark:bg-[#1A2620] shrink-0">
                       <ProduceImage
                         src={item.imageUrl}
                         alt={item.diagnostic.itemName}
@@ -799,18 +814,18 @@ export const PantryView: React.FC<PantryViewProps> = ({
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="text-sm sm:text-base font-bold text-[#1E293B] dark:text-slate-100 group-hover:text-[#066346] dark:group-hover:text-emerald-400 transition-colors truncate">
+                        <h2 className="text-sm sm:text-base font-bold text-[#1B1E1C] dark:text-[#F2F5F2] group-hover:text-[#12382A] dark:group-hover:text-[#34D399] transition-colors truncate">
                           {item.diagnostic.itemName}
                         </h2>
                         {renderVerdictLabel(item)}
                         {renderExpiryBadge(rawItem.expiryDate)}
                       </div>
-                      <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-1 flex-wrap">
+                      <div className="flex items-center gap-2 text-xs text-[#565E59] dark:text-[#9CAE9E] mt-1 flex-wrap">
                         <span>{item.diagnostic.category}</span>
                         {rawItem.quantity && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
+                            <span className="font-mono font-semibold text-[#1B1E1C] dark:text-[#F2F5F2]">
                               {rawItem.quantity} {rawItem.unit || 'pack'}
                             </span>
                           </>
@@ -824,7 +839,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
                         <span aria-hidden="true">·</span>
                         <span>{formatRelativeTime(item.scannedAt, language)}</span>
                         <span aria-hidden="true">·</span>
-                        <span className="text-slate-700 dark:text-slate-300 font-medium">
+                        <span className="text-[#1B1E1C] dark:text-[#F2F5F2] font-medium">
                           {item.diagnostic.shelfLifeEstimate}
                         </span>
                       </div>
@@ -844,7 +859,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
                         type="button"
                         onClick={() => openEditModal(rawItem)}
                         title={p2.editBtn}
-                        className="min-h-[40px] px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                        className="min-h-[40px] px-2.5 py-2 rounded-xl bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] text-[#1B1E1C] dark:text-[#F2F5F2] text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                         <span className="hidden md:inline">{p2.editBtn}</span>
@@ -863,7 +878,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
                                 onUpdateStatus(rawItem.id, 'consumed');
                               }}
                               title={t.pantry.btnAteIt}
-                              className="min-h-[40px] px-3 py-2 rounded-xl bg-[#087F5B]/10 dark:bg-emerald-500/15 hover:bg-[#087F5B]/20 dark:hover:bg-emerald-500/25 text-[#066346] dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                              className="min-h-[40px] px-3 py-2 rounded-xl bg-[#EEF3EE] dark:bg-[#34D399]/15 hover:bg-[#E3E6DF] dark:hover:bg-[#34D399]/25 text-[#12382A] dark:text-[#34D399] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>{t.pantry.btnAteIt}</span>
@@ -879,9 +894,9 @@ export const PantryView: React.FC<PantryViewProps> = ({
                               onUpdateStatus(rawItem.id, 'composted');
                             }}
                             title={t.pantry.btnCompost}
-                            className="min-h-[40px] px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                            className="min-h-[40px] px-3 py-2 rounded-xl bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] text-[#1B1E1C] dark:text-[#F2F5F2] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                           >
-                            <Recycle className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400" />
+                            <Recycle className="w-3.5 h-3.5 text-[#12382A] dark:text-[#34D399]" />
                             <span>{t.pantry.btnCompost}</span>
                           </button>
                           {item.diagnostic.freshnessScore < 50 && (
@@ -895,7 +910,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
                                 onUpdateStatus(rawItem.id, 'discarded');
                               }}
                               title={t.pantry.btnThrowAway}
-                              className="min-h-[40px] px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-[#BA1A1A] dark:text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                              className="min-h-[40px] px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-[#B91C1C] dark:text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               <span>{t.pantry.btnThrowAway}</span>
@@ -912,7 +927,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
                             }
                             onUpdateStatus(rawItem.id, 'active');
                           }}
-                          className="min-h-[40px] px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+                          className="min-h-[40px] px-3 py-2 rounded-xl bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] text-[#1B1E1C] dark:text-[#F2F5F2] text-xs font-semibold transition-colors cursor-pointer"
                         >
                           {t.pantry.btnBringBack}
                         </button>
@@ -946,8 +961,8 @@ export const PantryView: React.FC<PantryViewProps> = ({
                           }
                           className={`min-h-[40px] px-2.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                             confirmDeleteId === rawItem.id
-                              ? 'bg-[#DC2626] text-white'
-                              : 'bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-[#BA1A1A] dark:text-rose-300'
+                              ? 'bg-[#B91C1C] text-white'
+                              : 'bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-[#B91C1C] dark:text-rose-300'
                           }`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -961,7 +976,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
                         type="button"
                         onClick={() => onInspectItem(rawItem)}
                         aria-label={item.diagnostic.itemName}
-                        className="min-h-[40px] min-w-[40px] rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center transition-colors cursor-pointer"
+                        className="min-h-[40px] min-w-[40px] rounded-xl hover:bg-[#EEF3EE] dark:hover:bg-[#1A2620] text-[#565E59] dark:text-[#9CAE9E] flex items-center justify-center transition-colors cursor-pointer"
                       >
                         <ChevronRight className="w-4 h-4" />
                       </button>
@@ -983,7 +998,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
-          className="fixed inset-0 z-50 bg-[#05080F]/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0B110E]/75 backdrop-blur-sm flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label={editingItem ? p2.modalEditTitle : p2.modalAddTitle}
@@ -994,16 +1009,16 @@ export const PantryView: React.FC<PantryViewProps> = ({
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={SPRING_SNAPPY}
             onSubmit={handleSaveModal}
-            className="bv-card w-full max-w-lg rounded-2xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+            className="fqi-card w-full max-w-lg rounded-2xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto"
           >
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
-              <h2 className="text-base sm:text-lg font-bold text-[#1E293B] dark:text-slate-100">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E3E6DF] dark:border-[#26352D]">
+              <h2 className="font-serif text-base sm:text-lg font-bold text-[#1B1E1C] dark:text-[#F2F5F2]">
                 {editingItem ? p2.modalEditTitle : p2.modalAddTitle}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="min-h-[34px] min-w-[34px] rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 cursor-pointer"
+                className="min-h-[34px] min-w-[34px] rounded-xl bg-[#EEF3EE] dark:bg-[#1A2620] flex items-center justify-center text-[#565E59] dark:text-[#9CAE9E] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1011,7 +1026,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="sm:col-span-2">
-                <label htmlFor="pantry-modal-name" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-name" className="block text-xs font-semibold text-[#565E59] dark:text-[#9CAE9E] mb-1">
                   {p2.foodNameLabel} *
                 </label>
                 <input
@@ -1020,12 +1035,12 @@ export const PantryView: React.FC<PantryViewProps> = ({
                   required
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
-                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-[#FAF8F4] dark:bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] text-sm text-[#1B1E1C] dark:text-[#F2F5F2] focus:outline-none focus:border-[#12382A]"
                 />
               </div>
 
               <div>
-                <label htmlFor="pantry-modal-category" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-category" className="block text-xs font-semibold text-[#565E59] dark:text-[#9CAE9E] mb-1">
                   {p2.categoryLabel}
                 </label>
                 <input
@@ -1033,12 +1048,12 @@ export const PantryView: React.FC<PantryViewProps> = ({
                   type="text"
                   value={formCategory}
                   onChange={(e) => setFormCategory(e.target.value)}
-                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-[#FAF8F4] dark:bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] text-sm text-[#1B1E1C] dark:text-[#F2F5F2] focus:outline-none focus:border-[#12382A]"
                 />
               </div>
 
               <div>
-                <label htmlFor="pantry-modal-brand" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-brand" className="block text-xs font-semibold text-[#565E59] dark:text-[#9CAE9E] mb-1">
                   {p2.brandLabel}
                 </label>
                 <input
@@ -1046,12 +1061,12 @@ export const PantryView: React.FC<PantryViewProps> = ({
                   type="text"
                   value={formBrand}
                   onChange={(e) => setFormBrand(e.target.value)}
-                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-[#FAF8F4] dark:bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] text-sm text-[#1B1E1C] dark:text-[#F2F5F2] focus:outline-none focus:border-[#12382A]"
                 />
               </div>
 
               <div>
-                <label htmlFor="pantry-modal-purchase-date" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-purchase-date" className="block text-xs font-semibold text-[#565E59] dark:text-[#9CAE9E] mb-1">
                   {p2.purchaseDateLabel}
                 </label>
                 <input
@@ -1059,12 +1074,12 @@ export const PantryView: React.FC<PantryViewProps> = ({
                   type="date"
                   value={formPurchaseDate}
                   onChange={(e) => setFormPurchaseDate(e.target.value)}
-                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-[#FAF8F4] dark:bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] text-sm text-[#1B1E1C] dark:text-[#F2F5F2] focus:outline-none focus:border-[#12382A]"
                 />
               </div>
 
               <div>
-                <label htmlFor="pantry-modal-expiry-date" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-expiry-date" className="block text-xs font-semibold text-[#565E59] dark:text-[#9CAE9E] mb-1">
                   {p2.expiryDateLabel}
                 </label>
                 <input
@@ -1072,19 +1087,19 @@ export const PantryView: React.FC<PantryViewProps> = ({
                   type="date"
                   value={formExpiryDate}
                   onChange={(e) => setFormExpiryDate(e.target.value)}
-                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-[#FAF8F4] dark:bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] text-sm text-[#1B1E1C] dark:text-[#F2F5F2] focus:outline-none focus:border-[#12382A]"
                 />
               </div>
 
               <div>
-                <label htmlFor="pantry-modal-date-type" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-date-type" className="block text-xs font-semibold text-[#565E59] dark:text-[#9CAE9E] mb-1">
                   {app20.barcodeConfirm.dateTypeLabel}
                 </label>
                 <select
                   id="pantry-modal-date-type"
                   value={formDateType}
                   onChange={(e) => setFormDateType(e.target.value as FoodDateType)}
-                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-[#FAF8F4] dark:bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] text-sm text-[#1B1E1C] dark:text-[#F2F5F2] focus:outline-none focus:border-[#12382A]"
                 >
                   <option value="best_before">{app20.dateTypes.best_before}</option>
                   <option value="expiry">{app20.dateTypes.expiry}</option>
@@ -1093,20 +1108,20 @@ export const PantryView: React.FC<PantryViewProps> = ({
               </div>
 
               <div className="flex items-end pb-1">
-                <label htmlFor="pantry-modal-date-confirmed" className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
+                <label htmlFor="pantry-modal-date-confirmed" className="flex items-center gap-2 text-xs font-medium text-[#1B1E1C] dark:text-[#F2F5F2] cursor-pointer">
                   <input
                     id="pantry-modal-date-confirmed"
                     type="checkbox"
                     checked={formDateConfirmed}
                     onChange={(e) => setFormDateConfirmed(e.target.checked)}
-                    className="w-4 h-4 accent-[#087F5B]"
+                    className="w-4 h-4 accent-[#12382A]"
                   />
                   <span>{app20.barcodeConfirm.confirmedTag}</span>
                 </label>
               </div>
 
               <div>
-                <label htmlFor="pantry-modal-quantity" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-quantity" className="block text-xs font-semibold text-[#565E59] dark:text-[#9CAE9E] mb-1">
                   {p2.quantityLabel}
                 </label>
                 <input
@@ -1116,12 +1131,12 @@ export const PantryView: React.FC<PantryViewProps> = ({
                   min="0.1"
                   value={formQuantity}
                   onChange={(e) => setFormQuantity(Number(e.target.value) || 1)}
-                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-[#FAF8F4] dark:bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] text-sm text-[#1B1E1C] dark:text-[#F2F5F2] focus:outline-none focus:border-[#12382A]"
                 />
               </div>
 
               <div>
-                <label htmlFor="pantry-modal-unit" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-unit" className="block text-xs font-semibold text-[#565E59] dark:text-[#9CAE9E] mb-1">
                   {p2.unitLabel}
                 </label>
                 <input
@@ -1130,19 +1145,19 @@ export const PantryView: React.FC<PantryViewProps> = ({
                   value={formUnit}
                   onChange={(e) => setFormUnit(e.target.value)}
                   placeholder="kg, pack, pcs"
-                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-[#FAF8F4] dark:bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] text-sm text-[#1B1E1C] dark:text-[#F2F5F2] focus:outline-none focus:border-[#12382A]"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label htmlFor="pantry-modal-zone" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-zone" className="block text-xs font-semibold text-[#565E59] dark:text-[#9CAE9E] mb-1">
                   {p2.zoneLabel}
                 </label>
                 <select
                   id="pantry-modal-zone"
                   value={formZone}
                   onChange={(e) => setFormZone(e.target.value as StorageZone)}
-                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-[#FAF8F4] dark:bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] text-sm text-[#1B1E1C] dark:text-[#F2F5F2] focus:outline-none focus:border-[#12382A]"
                 >
                   {(Object.keys(p2.zones) as StorageZone[]).map((z) => (
                     <option key={z} value={z}>
@@ -1153,7 +1168,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
               </div>
 
               <div className="sm:col-span-2">
-                <label htmlFor="pantry-modal-notes" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label htmlFor="pantry-modal-notes" className="block text-xs font-semibold text-[#565E59] dark:text-[#9CAE9E] mb-1">
                   {p2.notesLabel}
                 </label>
                 <input
@@ -1161,12 +1176,12 @@ export const PantryView: React.FC<PantryViewProps> = ({
                   type="text"
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
-                  className="w-full min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1E293B] dark:text-slate-100"
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-[#FAF8F4] dark:bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] text-sm text-[#1B1E1C] dark:text-[#F2F5F2] focus:outline-none focus:border-[#12382A]"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E3E6DF] dark:border-[#26352D]">
               {editingItem && onDeleteItem ? (
                 <button
                   type="button"
@@ -1175,7 +1190,7 @@ export const PantryView: React.FC<PantryViewProps> = ({
                     setModalOpen(false);
                     onDeleteItem(targetId);
                   }}
-                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-[#BA1A1A] dark:text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-[#B91C1C] dark:text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>{p2.deleteConfirmBtn}</span>
@@ -1187,13 +1202,13 @@ export const PantryView: React.FC<PantryViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#EEF3EE] dark:bg-[#1A2620] text-xs font-semibold text-[#1B1E1C] dark:text-[#F2F5F2] cursor-pointer"
                 >
                   {p2.cancelBtn}
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs font-semibold cursor-pointer"
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#12382A] hover:bg-[#0B261C] text-white text-xs font-semibold cursor-pointer"
                 >
                   {p2.saveItemBtn}
                 </button>

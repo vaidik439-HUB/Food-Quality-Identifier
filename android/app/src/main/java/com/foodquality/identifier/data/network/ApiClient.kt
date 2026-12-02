@@ -2,6 +2,9 @@ package com.foodquality.identifier.data.network
 
 import com.foodquality.identifier.BuildConfig
 import com.foodquality.identifier.data.auth.AuthRepository
+import com.foodquality.identifier.data.model.AdminHealthDto
+import com.foodquality.identifier.data.model.AdminSecurityEventsResponse
+import com.foodquality.identifier.data.model.AdminTelemetryResponse
 import com.foodquality.identifier.data.model.AnalyzeImageRequest
 import com.foodquality.identifier.data.model.AnalyzeImageResponse
 import com.foodquality.identifier.data.model.AssistantRequest
@@ -39,6 +42,15 @@ interface FoodQualityApiService {
 
     @POST("api/safety-search")
     suspend fun searchSafety(@Body body: SafetySearchRequest): Response<SafetySearchResponse>
+
+    @GET("api/admin/health")
+    suspend fun getAdminHealth(): Response<AdminHealthDto>
+
+    @GET("api/admin/telemetry")
+    suspend fun getAdminTelemetry(): Response<AdminTelemetryResponse>
+
+    @GET("api/admin/security-events")
+    suspend fun getAdminSecurityEvents(): Response<AdminSecurityEventsResponse>
 }
 
 object ApiClient {

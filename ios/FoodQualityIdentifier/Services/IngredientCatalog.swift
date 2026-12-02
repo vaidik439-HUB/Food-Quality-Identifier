@@ -153,10 +153,25 @@ enum IngredientCatalog {
             visualCanObserve: "Visible particulates, insect damage, or oil clouding.",
             labRequired: "Requires FSSAI DART rapid spot reagents or NABL-accredited chromatography.",
             keyTakeaways: [
-                "Validate 14-digit FSSAI licence status on foscos.fssai.gov.in."
+                "Validate 14-digit FSSAI licence status on foscos.fssai.gov.in.",
+                "App barcode checks validate 14-digit syntax only, not active government registration."
             ],
             authorityName: "FSSAI FoSCoS Portal",
             authorityUrl: "https://foscos.fssai.gov.in/"
+        ),
+        ResearchDossier(
+            id: "pesticide-washing",
+            title: "Produce Surface Residues & Washing Chemistry",
+            category: "Toxicology & Hygiene",
+            summary: "Flowing potable water removes loose soil and surface microbes; a 1% baking-soda rinse can reduce some non-systemic residues.",
+            visualCanObserve: "Surface dust, wax coating sheen, or mechanical bruising.",
+            labRequired: "Systemic pesticide MRL compliance requires LC-MS/MS or GC-MS testing.",
+            keyTakeaways: [
+                "Avoid washing delicate berries until immediately before eating to prevent mold.",
+                "Trim bruised or punctured areas prior to cooking or storage."
+            ],
+            authorityName: "Codex Alimentarius",
+            authorityUrl: "https://www.fao.org/fao-who-codexalimentarius/"
         )
     ]
 

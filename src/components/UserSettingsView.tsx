@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import type { User } from 'firebase/auth';
-import { Check, Clock, Globe, Moon, Settings, ShieldCheck, Sun, User as UserIcon } from 'lucide-react';
+import { Check, Clock, Globe, Moon, ShieldCheck, Sun, User as UserIcon } from 'lucide-react';
 import type { AppPage, UserSettingsRecord } from '../types/bioveritas';
 import { LANGUAGE_OPTIONS, type SupportedLanguage } from '../i18n/translations';
 import { APP20_STRINGS } from '../i18n/app20Strings';
@@ -13,10 +12,8 @@ interface UserSettingsViewProps {
   onToggleTheme: () => void;
   settings: UserSettingsRecord;
   onSaveSettings: (next: UserSettingsRecord) => Promise<void>;
-  onUpdateDisplayName?: (displayName: string) => Promise<void>;
-  user: User | null;
-  isGuest: boolean;
   onNavigatePage: (page: AppPage) => void;
+  onOpenCookieSettings?: () => void;
 }
 
 const COMMON_TIMEZONES = [
@@ -38,26 +35,16 @@ export const UserSettingsView: React.FC<UserSettingsViewProps> = ({
   onToggleTheme,
   settings,
   onSaveSettings,
-  onUpdateDisplayName,
-  user,
-  isGuest,
   onNavigatePage,
+  onOpenCookieSettings,
 }) => {
   const copy = APP20_STRINGS[language].settings;
   const [draft, setDraft] = useState<UserSettingsRecord>(settings);
   const [savedNotice, setSavedNotice] = useState(false);
-  const [nameInput, setNameInput] = useState(user?.displayName || '');
-  const [nameSaving, setNameSaving] = useState(false);
-  const [nameSavedNotice, setNameSavedNotice] = useState(false);
-  const [nameError, setNameError] = useState<string | null>(null);
 
   useEffect(() => {
     setDraft(settings);
   }, [settings]);
-
-  useEffect(() => {
-    setNameInput(user?.displayName || user?.email?.split('@')[0] || '');
-  }, [user]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,126 +53,85 @@ export const UserSettingsView: React.FC<UserSettingsViewProps> = ({
     setTimeout(() => setSavedNotice(false), 2500);
   };
 
-  const handleSaveName = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!onUpdateDisplayName) return;
-    const trimmed = nameInput.trim();
-    if (!trimmed) {
-      setNameError('Display name cannot be empty.');
-      return;
-    }
-    setNameSaving(true);
-    setNameError(null);
-    try {
-      await onUpdateDisplayName(trimmed);
-      setNameSavedNotice(true);
-      setTimeout(() => setNameSavedNotice(false), 2500);
-    } catch (err) {
-      setNameError(err instanceof Error ? err.message : 'Unable to update name.');
-    } finally {
-      setNameSaving(false);
-    }
-  };
-
   return (
-    <section className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2937] dark:text-slate-100 inline-flex items-center gap-2.5">
-          <Settings className="w-6 h-6 text-[#087F5B] dark:text-emerald-400" />
-          <span>{copy.title}</span>
-        </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{copy.subtitle}</p>
-      </div>
-
-      {/* Account Status Card */}
-      <div className="bv-card rounded-xl p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              {copy.accountTitle}
-            </p>
-            <p className="text-sm font-bold text-[#1F2937] dark:text-slate-100">
-              {user ? user.email : isGuest ? copy.guestBadge : APP20_STRINGS[language].auth.signInBtn}
-            </p>
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#066346] dark:text-emerald-300">
-              <ShieldCheck className="w-4 h-4" />
-              <span>
-                {user
-                  ? user.emailVerified
-                    ? copy.verifiedBadge
-                    : copy.unverifiedBadge
-                  : copy.guestBadge}
-              </span>
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <PWAInstallButton language={language} />
-            {user && !user.emailVerified && (
-              <button
-                type="button"
-                onClick={() => onNavigatePage('verify-email')}
-                className="min-h-[44px] px-4 py-2 rounded-lg bg-amber-600 text-white text-xs font-semibold cursor-pointer"
-              >
-                {APP20_STRINGS[language].routes.verifyEmail}
-              </button>
-            )}
-          </div>
+    <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p className="font-mono text-xs font-medium uppercase tracking-wider text-[#14532D] dark:text-[#34D399]">
+            Workspace Configuration
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-semibold text-[#18201B] dark:text-[#F2F5F2] mt-1">
+            {copy.title}
+          </h1>
+          <p className="text-sm text-[#526056] dark:text-[#9CAE9E] mt-1">{copy.subtitle}</p>
         </div>
 
-        {user && onUpdateDisplayName && (
-          <form onSubmit={(e) => void handleSaveName(e)} className="pt-4 border-t border-slate-200/80 dark:border-slate-800">
-            <label
-              htmlFor="settings-display-name"
-              className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5 inline-flex items-center gap-1.5"
-            >
-              <UserIcon className="w-3.5 h-3.5 text-[#087F5B] dark:text-emerald-400" />
-              <span>{copy.profileSectionTitle}</span>
-            </label>
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-              <input
-                id="settings-display-name"
-                type="text"
-                maxLength={120}
-                value={nameInput}
-                onChange={(e) => setNameInput(e.target.value)}
-                placeholder={copy.displayNameLabel}
-                className="flex-1 min-h-[40px] px-3.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1F2937] dark:text-slate-100"
-              />
-              <button
-                type="submit"
-                disabled={nameSaving}
-                className="min-h-[40px] px-4 py-2 rounded-lg bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-semibold cursor-pointer shrink-0"
-              >
-                {copy.updateNameBtn}
-              </button>
-            </div>
-            {nameError && <p className="text-xs text-[#BA1A1A] dark:text-rose-300 mt-1.5">{nameError}</p>}
-            {nameSavedNotice && (
-              <p className="text-xs text-[#066346] dark:text-emerald-300 mt-1.5 inline-flex items-center gap-1">
-                <Check className="w-3.5 h-3.5" />
-                <span>{copy.nameUpdatedMsg}</span>
-              </p>
-            )}
-          </form>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <PWAInstallButton language={language} />
+          <button
+            type="button"
+            onClick={() => onNavigatePage('profile')}
+            className="min-h-[40px] px-4 py-2 rounded-[10px] bg-white dark:bg-[#121B16] border border-[#DCE2D8] dark:border-[#26352D] hover:bg-[#EFF2EC] dark:hover:bg-[#1A2620] text-xs font-semibold text-[#18201B] dark:text-[#F2F5F2] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <UserIcon className="w-4 h-4 text-[#14532D] dark:text-[#34D399]" />
+            <span>Open Profile</span>
+          </button>
+        </div>
       </div>
 
       {/* Preferences Form */}
-      <form onSubmit={(e) => void handleSubmit(e)} className="bv-card rounded-xl p-5 sm:p-6 space-y-6">
-        <div className="space-y-2">
+      <form onSubmit={(e) => void handleSubmit(e)} className="fqi-card p-5 sm:p-6 space-y-6">
+        <div className="space-y-3">
+          <h2 className="text-base font-semibold text-[#18201B] dark:text-[#F2F5F2]">
+            {copy.appearanceTitle}
+          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#526056] dark:text-[#9CAE9E] mr-1">
+              <Globe className="w-4 h-4 text-[#14532D] dark:text-[#34D399]" />
+            </span>
+            {LANGUAGE_OPTIONS.map((opt) => (
+              <button
+                key={opt.code}
+                type="button"
+                onClick={() => onChangeLanguage(opt.code)}
+                className={`min-h-[38px] px-3 py-1.5 rounded-[10px] text-xs font-semibold cursor-pointer transition-colors ${
+                  language === opt.code
+                    ? 'bg-[#14532D] text-white'
+                    : 'bg-[#EFF2EC] dark:bg-[#1A2620] text-[#18201B] dark:text-[#F2F5F2] hover:bg-[#DCE2D8] dark:hover:bg-[#26352D]'
+                }`}
+              >
+                {opt.nativeLabel}
+              </button>
+            ))}
+
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              className="min-h-[38px] px-3.5 py-1.5 rounded-[10px] border border-[#DCE2D8] dark:border-[#26352D] bg-white dark:bg-[#121B16] hover:bg-[#EFF2EC] dark:hover:bg-[#1A2620] text-xs font-semibold text-[#18201B] dark:text-[#F2F5F2] inline-flex items-center gap-1.5 cursor-pointer sm:ml-auto"
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-4 h-4 text-[#A7F3D0]" />
+              ) : (
+                <Moon className="w-4 h-4 text-[#14532D]" />
+              )}
+              <span>{theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="pt-5 border-t border-[#E8EDE5] dark:border-[#1C2922] space-y-2">
           <label
             htmlFor="settings-timezone"
-            className="block text-xs font-bold text-[#1F2937] dark:text-slate-100 inline-flex items-center gap-1.5"
+            className="text-xs font-semibold text-[#18201B] dark:text-[#F2F5F2] inline-flex items-center gap-1.5"
           >
-            <Clock className="w-4 h-4 text-[#087F5B] dark:text-emerald-400" />
+            <Clock className="w-4 h-4 text-[#14532D] dark:text-[#34D399]" />
             <span>{copy.timezoneLabel}</span>
           </label>
           <select
             id="settings-timezone"
             value={draft.timezone}
             onChange={(e) => setDraft({ ...draft, timezone: e.target.value })}
-            className="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-[#1F2937] dark:text-slate-100"
+            className="w-full min-h-[42px] px-3.5 rounded-[10px] bg-[#F7F8F5] dark:bg-[#0B110E] border border-[#DCE2D8] dark:border-[#26352D] text-sm text-[#18201B] dark:text-[#F2F5F2] focus:outline-none focus:border-[#14532D] dark:focus:border-[#34D399]"
           >
             {COMMON_TIMEZONES.map((tz) => (
               <option key={tz} value={tz}>
@@ -193,11 +139,11 @@ export const UserSettingsView: React.FC<UserSettingsViewProps> = ({
               </option>
             ))}
           </select>
-          <p className="text-xs text-slate-500 dark:text-slate-400">{copy.timezoneHint}</p>
+          <p className="text-xs text-[#526056] dark:text-[#9CAE9E]">{copy.timezoneHint}</p>
         </div>
 
-        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-          <h2 className="text-sm font-bold text-[#1F2937] dark:text-slate-100">
+        <div className="pt-5 border-t border-[#E8EDE5] dark:border-[#1C2922] space-y-3">
+          <h2 className="text-base font-semibold text-[#18201B] dark:text-[#F2F5F2]">
             {copy.remindersSectionTitle}
           </h2>
           {(
@@ -209,89 +155,95 @@ export const UserSettingsView: React.FC<UserSettingsViewProps> = ({
               ['overdueNotice', copy.overdueLabel],
             ] as Array<[keyof UserSettingsRecord, string]>
           ).map(([key, label]) => (
-            <label key={key} className="flex items-center gap-3 min-h-[36px] cursor-pointer text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+            <label
+              key={key}
+              className="flex items-center gap-3 min-h-[36px] cursor-pointer text-xs sm:text-sm text-[#18201B] dark:text-[#F2F5F2]"
+            >
               <input
                 type="checkbox"
                 checked={Boolean(draft[key])}
                 onChange={(e) => setDraft({ ...draft, [key]: e.target.checked })}
-                className="w-4 h-4 accent-[#087F5B]"
+                className="w-4 h-4 accent-[#14532D]"
               />
               <span>{label}</span>
             </label>
           ))}
         </div>
 
-        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-          <h2 className="text-sm font-bold text-[#1F2937] dark:text-slate-100">{copy.channelsTitle}</h2>
-          <label className="flex items-center gap-3 min-h-[36px] cursor-pointer text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+        <div className="pt-5 border-t border-[#E8EDE5] dark:border-[#1C2922] space-y-3">
+          <h2 className="text-base font-semibold text-[#18201B] dark:text-[#F2F5F2]">
+            {copy.channelsTitle}
+          </h2>
+          <label className="flex items-center gap-3 min-h-[36px] cursor-pointer text-xs sm:text-sm text-[#18201B] dark:text-[#F2F5F2]">
             <input
               type="checkbox"
               checked={draft.inAppEnabled}
               onChange={(e) => setDraft({ ...draft, inAppEnabled: e.target.checked })}
-              className="w-4 h-4 accent-[#087F5B]"
+              className="w-4 h-4 accent-[#14532D]"
             />
             <span>{copy.inAppChannelLabel}</span>
           </label>
-          <label className="flex items-center gap-3 min-h-[36px] cursor-pointer text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+          <label className="flex items-center gap-3 min-h-[36px] cursor-pointer text-xs sm:text-sm text-[#18201B] dark:text-[#F2F5F2]">
             <input
               type="checkbox"
               checked={draft.pushEnabled}
               onChange={(e) => setDraft({ ...draft, pushEnabled: e.target.checked })}
-              className="w-4 h-4 accent-[#087F5B]"
+              className="w-4 h-4 accent-[#14532D]"
             />
             <span>{copy.pushChannelLabel}</span>
           </label>
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-3 space-y-2">
-            <p className="font-mono text-[10px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400">
+
+          <div className="rounded-[12px] fqi-surface-subtle p-3.5 space-y-2">
+            <p className="font-mono text-[10px] uppercase tracking-wider font-semibold text-[#526056] dark:text-[#9CAE9E]">
               Future Features — Not Active in This Build
             </p>
-            <label className="flex items-center gap-3 min-h-[30px] text-xs text-slate-500 dark:text-slate-400 cursor-not-allowed">
-              <input type="checkbox" checked={false} disabled className="w-4 h-4 accent-slate-400" />
+            <label className="flex items-center gap-3 min-h-[28px] text-xs text-[#526056] dark:text-[#9CAE9E] cursor-not-allowed">
+              <input type="checkbox" checked={false} disabled className="w-4 h-4 accent-[#565E59]" />
               <span>Closed-Tab Background Web Push Notifications (Future Feature)</span>
             </label>
-            <label className="flex items-center gap-3 min-h-[30px] text-xs text-slate-500 dark:text-slate-400 cursor-not-allowed">
-              <input type="checkbox" checked={false} disabled className="w-4 h-4 accent-slate-400" />
+            <label className="flex items-center gap-3 min-h-[28px] text-xs text-[#526056] dark:text-[#9CAE9E] cursor-not-allowed">
+              <input type="checkbox" checked={false} disabled className="w-4 h-4 accent-[#565E59]" />
               <span>{copy.emailChannelLabel}</span>
             </label>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">{copy.emailChannelNote}</p>
+          <p className="text-xs text-[#526056] dark:text-[#9CAE9E]">{copy.emailChannelNote}</p>
         </div>
 
-        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-          <h2 className="text-sm font-bold text-[#1F2937] dark:text-slate-100">{copy.appearanceTitle}</h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 mr-2">
-              <Globe className="w-4 h-4 text-[#087F5B]" />
-            </span>
-            {LANGUAGE_OPTIONS.map((opt) => (
-              <button
-                key={opt.code}
-                type="button"
-                onClick={() => onChangeLanguage(opt.code)}
-                className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
-                  language === opt.code
-                    ? 'bg-[#087F5B] text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-[#1F2937] dark:text-slate-200'
-                }`}
-              >
-                {opt.nativeLabel}
-              </button>
-            ))}
-
+        <div className="pt-5 border-t border-[#E8EDE5] dark:border-[#1C2922] space-y-3">
+          <h2 className="text-base font-semibold text-[#18201B] dark:text-[#F2F5F2] inline-flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#14532D] dark:text-[#34D399]" />
+            <span>Privacy &amp; Governance</span>
+          </h2>
+          <div className="flex flex-wrap items-center gap-3 text-xs">
             <button
               type="button"
-              onClick={onToggleTheme}
-              className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-[#1F2937] dark:text-slate-100 inline-flex items-center gap-1.5 cursor-pointer ml-auto"
+              onClick={() => onNavigatePage('privacy')}
+              className="px-3 py-2 rounded-[10px] border border-[#DCE2D8] dark:border-[#26352D] hover:bg-[#EFF2EC] dark:hover:bg-[#1A2620] text-[#18201B] dark:text-[#F2F5F2] font-medium cursor-pointer"
             >
-              {theme === 'dark' ? <Sun className="w-4 h-4 text-[#BEF264]" /> : <Moon className="w-4 h-4 text-[#087F5B]" />}
-              <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+              Privacy Policy
             </button>
+            <button
+              type="button"
+              onClick={() => onNavigatePage('terms')}
+              className="px-3 py-2 rounded-[10px] border border-[#DCE2D8] dark:border-[#26352D] hover:bg-[#EFF2EC] dark:hover:bg-[#1A2620] text-[#18201B] dark:text-[#F2F5F2] font-medium cursor-pointer"
+            >
+              Terms of Service
+            </button>
+            {onOpenCookieSettings && (
+              <button
+                type="button"
+                onClick={onOpenCookieSettings}
+                className="px-3 py-2 rounded-[10px] border border-[#DCE2D8] dark:border-[#26352D] hover:bg-[#EFF2EC] dark:hover:bg-[#1A2620] text-[#18201B] dark:text-[#F2F5F2] font-medium cursor-pointer"
+              >
+                Cookie Preferences
+              </button>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+        <div className="flex items-center justify-between gap-3 pt-4 border-t border-[#E8EDE5] dark:border-[#1C2922]">
           {savedNotice ? (
-            <span className="text-xs font-semibold text-[#066346] dark:text-emerald-300 inline-flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-[#14532D] dark:text-[#34D399] inline-flex items-center gap-1.5">
               <Check className="w-4 h-4" />
               <span>{copy.savedMsg}</span>
             </span>
@@ -300,7 +252,7 @@ export const UserSettingsView: React.FC<UserSettingsViewProps> = ({
           )}
           <button
             type="submit"
-            className="min-h-[44px] px-5 py-2 rounded-xl bg-[#087F5B] hover:bg-[#066346] text-white text-xs sm:text-sm font-semibold cursor-pointer"
+            className="min-h-[42px] px-5 py-2 rounded-[10px] bg-[#14532D] hover:bg-[#0F3F22] text-white text-xs sm:text-sm font-semibold cursor-pointer transition-colors"
           >
             {copy.saveBtn}
           </button>

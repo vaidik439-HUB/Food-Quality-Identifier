@@ -95,6 +95,53 @@ struct BarcodeLookupResponse: Codable {
     let error: String?
 }
 
+struct AdminHealthDTO: Codable {
+    let ok: Bool
+    let runtime: String
+    let aiConfigured: Bool
+    let kvBound: Bool
+    let edgeFreshnessModelAvailable: Bool
+    let firebaseProjectId: String?
+    let defaultTimezone: String
+    let cronSchedule: String
+}
+
+struct AdminTelemetrySnapshotDTO: Codable {
+    let dateKey: String
+    let aiRequests: Int
+    let visionRequests: Int
+    let textRequests: Int
+    let successCount: Int
+    let failureCount: Int
+    let fallbackCount: Int
+    let quotaExhaustedCount: Int
+    let rateLimitBlockedCount: Int
+    let authFailureCount: Int
+    let uploadRejectedCount: Int
+    let avgLatencyMs: Double
+    let maxLatencyMs: Double
+}
+
+struct AdminTelemetryResponse: Codable {
+    let ok: Bool
+    let telemetry: AdminTelemetrySnapshotDTO?
+    let error: String?
+}
+
+struct AdminSecurityEventDTO: Codable, Identifiable {
+    let id: String
+    let ts: String
+    let category: String
+    let endpoint: String
+    let detail: String
+}
+
+struct AdminSecurityEventsResponse: Codable {
+    let ok: Bool
+    let events: [AdminSecurityEventDTO]
+    let error: String?
+}
+
 struct PantryItemModel: Codable, Identifiable {
     let id: String
     var itemName: String
@@ -132,4 +179,10 @@ struct ResearchDossier: Identifiable {
     let keyTakeaways: [String]
     let authorityName: String
     let authorityUrl: String
+}
+
+struct AppPreferences: Codable {
+    var themeMode: String = "system" // "system" | "light" | "dark"
+    var timezone: String = TimeZone.current.identifier
+    var remindersEnabled: Bool = true
 }

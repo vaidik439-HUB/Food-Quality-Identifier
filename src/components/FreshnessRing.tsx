@@ -18,25 +18,25 @@ export function getVerdictColor(score: number): {
 } {
   if (score >= 85) {
     return {
-      stroke: '#087F5B',
-      text: 'text-[#066346]',
-      surfaceTint: 'bg-[#087F5B]/10',
-      borderTint: 'border-[#087F5B]/25',
+      stroke: '#15803D',
+      text: 'text-[#12382A]',
+      surfaceTint: 'bg-[#E6EFE8]',
+      borderTint: 'border-[#15803D]/25',
     };
   }
   if (score >= 50) {
     return {
-      stroke: '#EA7317',
-      text: 'text-[#9A4600]',
-      surfaceTint: 'bg-[#EA7317]/10',
-      borderTint: 'border-[#EA7317]/30',
+      stroke: '#B45309',
+      text: 'text-[#B45309]',
+      surfaceTint: 'bg-amber-50',
+      borderTint: 'border-[#B45309]/30',
     };
   }
   return {
-    stroke: '#E11D48',
-    text: 'text-[#BA1A1A]',
-    surfaceTint: 'bg-[#E11D48]/10',
-    borderTint: 'border-[#E11D48]/30',
+    stroke: '#B91C1C',
+    text: 'text-[#B91C1C]',
+    surfaceTint: 'bg-rose-50',
+    borderTint: 'border-[#B91C1C]/30',
   };
 }
 
@@ -65,7 +65,7 @@ export const FreshnessRing: React.FC<FreshnessRingProps> = ({
           cy={size / 2}
           r={radius}
           fill="none"
-          className="stroke-slate-200 dark:stroke-slate-800"
+          className="stroke-[#E3E6DF] dark:stroke-[#26352D]"
           strokeWidth={strokeWidth}
         />
         <motion.circle
@@ -87,10 +87,10 @@ export const FreshnessRing: React.FC<FreshnessRingProps> = ({
           value={clamped}
           className={`font-mono font-bold tabular-nums leading-none ${
             size >= 88 ? 'text-2xl' : size >= 56 ? 'text-sm' : 'text-xs'
-          } text-[#1E293B] dark:text-slate-100`}
+          } text-[var(--fqi-ink)]`}
         />
         {showLabel && size >= 80 && (
-          <span className="font-mono text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
+          <span className="font-mono text-[10px] font-semibold text-[var(--fqi-ink-muted)] mt-1">
             / 100
           </span>
         )}
