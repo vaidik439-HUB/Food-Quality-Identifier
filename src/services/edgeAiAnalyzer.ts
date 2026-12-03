@@ -21,7 +21,7 @@ import { FOOD_KNOWLEDGE_TOPICS } from '../data/knowledgeBase';
 export const EDGE_FRESHNESS_MODEL_AVAILABLE = false;
 
 export const EDGE_MODEL_UNAVAILABLE_REASON =
-  'No verified offline TensorFlow food-freshness model is installed. Please sign in with a verified Google account to run Cloud Gemini Vision analysis.';
+  'Cloud Gemini Vision analysis requires a verified Google sign-in and an active connection. Please sign in with Google or try again.';
 
 export function isOfflineEdgeModelCached(): boolean {
   return false;

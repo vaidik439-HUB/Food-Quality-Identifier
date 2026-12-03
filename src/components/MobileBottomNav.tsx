@@ -1,5 +1,5 @@
 import React from 'react';
-import { Archive, FlaskConical, History, Home, ScanLine } from 'lucide-react';
+import { Archive, Compass, History, Home, ScanLine } from 'lucide-react';
 import type { AppPage } from '../types/bioveritas';
 import { APP20_STRINGS } from '../i18n/app20Strings';
 import type { SupportedLanguage } from '../i18n/translations';
@@ -24,10 +24,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     icon: React.ComponentType<{ className?: string }>;
     activeMatch?: AppPage[];
   }> = [
-    { page: 'landing', label: routes.home, icon: Home, activeMatch: ['landing', 'dashboard'] },
+    { page: 'landing', label: routes.home, icon: Home, activeMatch: ['landing'] },
     { page: 'scanner', label: 'Scan', icon: ScanLine, activeMatch: ['scanner', 'results'] },
-    { page: 'ingredients', label: 'Lab', icon: FlaskConical },
-    { page: 'inventory', label: 'Pantry', icon: Archive, activeMatch: ['inventory', 'calendar'] },
+    { page: 'explore', label: 'Explore', icon: Compass, activeMatch: ['explore', 'ingredients'] },
+    { page: 'inventory', label: 'Pantry', icon: Archive, activeMatch: ['inventory', 'calendar', 'dashboard'] },
     { page: 'history', label: 'History', icon: History },
   ];
 
@@ -49,8 +49,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             aria-current={isActive ? 'page' : undefined}
             className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer px-1 ${
               isActive
-                ? 'text-[#14532D] dark:text-[#34D399] font-semibold'
-                : 'text-[#526056] dark:text-[#9CAE9E] hover:text-[#18201B] dark:hover:text-[#F2F5F2]'
+                ? 'text-[#059669] dark:text-[#34D399] font-semibold'
+                : 'text-[#526056] dark:text-[#9EB3A6] hover:text-[#18201B] dark:hover:text-[#F2F7F4]'
             }`}
           >
             <Icon className="w-4 h-4 shrink-0" />

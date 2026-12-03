@@ -29,6 +29,7 @@ import {
   sanitizeMultilineText,
   sanitizePlainText,
   scrubSecretsFromText,
+  searchFoodCatalogByName,
   shouldFallbackFromPrimary,
   validateAnalyzeRequest,
   validateAndNormalizeBarcodeVision,
@@ -239,7 +240,7 @@ async function callGeminiWithFallback(
   modelUsed: string;
   quotaHit: boolean;
 }> {
-  const primaryRes = await callGeminiRest(apiKey, PRIMARY_MODEL, payload, 9000, overrides);
+  const primaryRes = await callGeminiRest(apiKey, PRIMARY_MODEL, payload, 12000, overrides);
   if (primaryRes.ok) {
     return { ...primaryRes, modelUsed: PRIMARY_MODEL, quotaHit: false };
   }
@@ -256,7 +257,7 @@ async function callGeminiWithFallback(
     return { ...primaryRes, modelUsed: PRIMARY_MODEL, quotaHit };
   }
 
-  const liteRes = await callGeminiRest(apiKey, LITE_MODEL, payload, 10000, overrides);
+  const liteRes = await callGeminiRest(apiKey, LITE_MODEL, payload, 12000, overrides);
   const liteQuota =
     !liteRes.ok &&
     isQuotaOrRateLimitError({
@@ -758,6 +759,26 @@ export async function handleWorkerRequest(
       });
     }
 
+    if (pathname === '/api/food-search' && request.method === 'GET') {
+      const rawQuery = sanitizePlainText(url.searchParams.get('q') || '', 100);
+      if (rawQuery.length < 2) {
+        return jsonResponse(
+          { error: 'Please enter at least 2 characters to search foods.' },
+          400
+        );
+      }
+      const results = await searchFoodCatalogByName(
+        rawQuery,
+        'FoodQualityIdentifier/2.0 (CloudflareWorker)',
+        'DEMO_KEY'
+      );
+      return jsonResponse({
+        query: rawQuery,
+        count: results.length,
+        results,
+      });
+    }
+
     const apiKey = (env.GEMINI_API_KEY || '').trim();
     if (!apiKey) {
       if (pathname === '/api/tts') {
@@ -906,7 +927,7 @@ export async function handleWorkerRequest(
         console.warn('Worker /api/analyze upstream error:', scrubSecretsFromText(geminiRes.status));
         return jsonResponse(
           {
-            error: 'Cloud Gemini Vision is temporarily unavailable and no verified local TensorFlow freshness model is installed.',
+            error: 'Cloud Gemini Vision is temporarily unavailable. Please try again in a moment or use Barcode & Food Search.',
             code: 'AI_UNAVAILABLE',
             edgeModelAvailable: false,
           },

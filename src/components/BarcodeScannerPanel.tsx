@@ -24,6 +24,8 @@ import {
   FlaskConical,
   Gauge,
   Info,
+  Copy,
+  CheckCircle2,
 } from 'lucide-react';
 import type {
   FoodDateType,
@@ -41,6 +43,7 @@ import {
   lookupOpenFoodFactsBarcode,
   readPackageWithVisionApi,
   SAMPLE_BARCODES,
+  searchProductsByName,
   type VisionBarcodeExtraction,
 } from '../services/openFoodFacts';
 import { estimateItemWeightAndValue } from '../data/samples';
@@ -90,7 +93,13 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
   const safety = V2_STRINGS[language].safety;
   const dateConfirmCopy = APP20_STRINGS[language].barcodeConfirm;
   const dateTypesCopy = APP20_STRINGS[language].dateTypes;
+  const [lookupTab, setLookupTab] = useState<'code' | 'name'>('code');
   const [manualCode, setManualCode] = useState('');
+  const [nameQuery, setNameQuery] = useState('');
+  const [nameResults, setNameResults] = useState<OpenFoodFactsProduct[]>([]);
+  const [nameSearching, setNameSearching] = useState(false);
+  const [nameSearchError, setNameSearchError] = useState<string | null>(null);
+  const [copiedFssai, setCopiedFssai] = useState(false);
   const [loading, setLoading] = useState(false);
   const [aiReading, setAiReading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -193,6 +202,64 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
       ...(parsedFssai ? { fssaiInfo: parsedFssai } : {}),
       fetchedAt: new Date().toISOString(),
     };
+  };
+
+  const handleCopyFssai = async (licenseNumber: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(licenseNumber);
+        setCopiedFssai(true);
+        setTimeout(() => setCopiedFssai(false), 2200);
+      }
+    } catch {
+      // Clipboard write unavailable
+    }
+  };
+
+  const handleNameSearch = async (queryOverride?: string) => {
+    const q = (queryOverride ?? nameQuery).trim();
+    if (queryOverride !== undefined) {
+      setNameQuery(queryOverride);
+    }
+    if (q.length < 2) {
+      setNameSearchError('Enter at least 2 characters to search foods by name.');
+      return;
+    }
+    setNameSearchError(null);
+    setNameSearching(true);
+    try {
+      const res = await searchProductsByName(q);
+      setNameResults(res.results);
+      if (res.results.length === 0) {
+        setNameSearchError(
+          res.sourceError || 'No matching food products found. Try a broader brand or product name.'
+        );
+      }
+    } catch {
+      setNameSearchError('Unable to reach food search registries right now.');
+    } finally {
+      setNameSearching(false);
+    }
+  };
+
+  const handleSelectNamedProduct = (chosen: OpenFoodFactsProduct) => {
+    setErrorMsg(null);
+    setUnlistedBarcode(null);
+    setSavedFlag(false);
+    setFromCache(false);
+    setDetectedSymbology('Name Search');
+    setProduct(chosen);
+    setLastGs1Info(chosen.gs1Info || null);
+    setLastFssaiInfo(chosen.fssaiInfo || null);
+    setManualCode(chosen.barcode);
+    onRecordScanHistory?.({
+      id: `hist-name-${Date.now()}`,
+      itemName: chosen.productName,
+      category: chosen.categories || 'Packaged Food',
+      scanType: 'barcode',
+      engineUsed: chosen.dataSource || 'food-name-search',
+      scannedAt: new Date().toISOString(),
+    });
   };
 
   const formatRetrievalTime = (iso?: string): string | null => {
@@ -442,7 +509,9 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
         return;
       }
       if (!isCloudSignedIn) {
-        setErrorMsg(s.decodeError);
+        setErrorMsg(
+          `${s.decodeError} Tip: Sign in with Google or Email to also run the AI Package & FSSAI Label Reader on blurry or curved labels.`
+        );
         return;
       }
       // Seamless AI package & FSSAI reader fallback when optical barcode bars are curved/glared or user photographed FSSAI label text
@@ -643,60 +712,76 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
         )}
 
         {fssai && (
-          <div className={gs1 ? 'pt-2.5 border-t border-[#E3E6DF] dark:border-[#26352D] space-y-2' : 'space-y-2'}>
+          <div className={gs1 ? 'pt-3 border-t border-[#DCE7E0] dark:border-[#22352C] space-y-2.5' : 'space-y-2.5'}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-bold text-[#B45309] dark:text-amber-300 inline-flex items-center gap-1.5">
+              <span className="font-bold text-[#B45309] dark:text-[#FBBF24] inline-flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 shrink-0" />
-                <span>{s.fssaiVerifiedLabel}</span>
+                <span>FSSAI &amp; FoSCoS Verification Assistant</span>
               </span>
-              <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-white dark:bg-[#121B16] border border-amber-300 dark:border-amber-600/50 text-[#1B1E1C] dark:text-amber-200">
+              <span className="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-white dark:bg-[#111C17] border border-[#FCD34D] dark:border-[#F59E0B]/40 text-[#18201B] dark:text-amber-200">
                 14-Digit No. {fssai.licenseNumber}
               </span>
             </div>
 
-            <div className="rounded-lg bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-500/35 px-2.5 py-2 text-[11px] text-amber-950 dark:text-amber-200 leading-relaxed">
+            <div className="rounded-xl bg-[#FEF3C7]/75 dark:bg-amber-950/40 border border-[#FCD34D]/70 dark:border-amber-500/35 px-3 py-2 text-[11px] text-[#78350F] dark:text-amber-200 leading-relaxed">
               Preliminary structural check only — decodes licence tier, state/UT code, and registration year locally. It does{' '}
-              <strong>not</strong> verify active licence status, suspension, or business ownership. Always verify official records on the FoSCoS Portal below.
+              <strong>not</strong> confirm active status or ownership. Verify live status in 3 steps on the official FoSCoS portal below.
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <div className="rounded-lg bg-white dark:bg-[#121B16] border border-[#E3E6DF] dark:border-[#26352D] p-2">
-                <p className="text-[10px] text-[#565E59] dark:text-[#9CAE9E]">{s.licenseTypeLabel}</p>
-                <p className="font-semibold text-[11px] text-[#1B1E1C] dark:text-[#F2F5F2] mt-0.5 truncate">
+              <div className="rounded-xl bg-white dark:bg-[#111C17] border border-[#DCE7E0] dark:border-[#22352C] p-2">
+                <p className="text-[10px] text-[#526056] dark:text-[#9EB3A6]">{s.licenseTypeLabel}</p>
+                <p className="font-semibold text-[11px] text-[#18201B] dark:text-[#F2F7F4] mt-0.5 truncate">
                   {fssai.licenseType}
                 </p>
               </div>
-              <div className="rounded-lg bg-white dark:bg-[#121B16] border border-[#E3E6DF] dark:border-[#26352D] p-2">
-                <p className="text-[10px] text-[#565E59] dark:text-[#9CAE9E]">{s.stateLabel}</p>
-                <p className="font-semibold text-[11px] text-[#1B1E1C] dark:text-[#F2F5F2] mt-0.5 truncate">
+              <div className="rounded-xl bg-white dark:bg-[#111C17] border border-[#DCE7E0] dark:border-[#22352C] p-2">
+                <p className="text-[10px] text-[#526056] dark:text-[#9EB3A6]">{s.stateLabel}</p>
+                <p className="font-semibold text-[11px] text-[#18201B] dark:text-[#F2F7F4] mt-0.5 truncate">
                   {fssai.stateName}
                 </p>
               </div>
-              <div className="rounded-lg bg-white dark:bg-[#121B16] border border-[#E3E6DF] dark:border-[#26352D] p-2">
-                <p className="text-[10px] text-[#565E59] dark:text-[#9CAE9E]">{s.yearLabel}</p>
-                <p className="font-mono font-bold text-[11px] text-[#1B1E1C] dark:text-[#F2F5F2] mt-0.5">
+              <div className="rounded-xl bg-white dark:bg-[#111C17] border border-[#DCE7E0] dark:border-[#22352C] p-2">
+                <p className="text-[10px] text-[#526056] dark:text-[#9EB3A6]">{s.yearLabel}</p>
+                <p className="font-mono font-bold text-[11px] text-[#18201B] dark:text-[#F2F7F4] mt-0.5">
                   {fssai.registrationYear}
                 </p>
               </div>
-              <div className="rounded-lg bg-white dark:bg-[#121B16] border border-[#E3E6DF] dark:border-[#26352D] p-2">
-                <p className="text-[10px] text-[#565E59] dark:text-[#9CAE9E]">{s.fboSerialLabel}</p>
-                <p className="font-mono font-bold text-[11px] text-[#1B1E1C] dark:text-[#F2F5F2] mt-0.5">
+              <div className="rounded-xl bg-white dark:bg-[#111C17] border border-[#DCE7E0] dark:border-[#22352C] p-2">
+                <p className="text-[10px] text-[#526056] dark:text-[#9EB3A6]">{s.fboSerialLabel}</p>
+                <p className="font-mono font-bold text-[11px] text-[#18201B] dark:text-[#F2F7F4] mt-0.5">
                   #{fssai.fboSerial}
                 </p>
               </div>
             </div>
 
-            {isSafeHttpUrl(fssai.foscosVerifyUrl) && (
-              <a
-                href={fssai.foscosVerifyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#12382A] hover:bg-[#0B261C] text-white text-[11px] font-semibold transition-colors"
-              >
-                <span>{s.verifyFoscosBtn}</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            )}
+            <div className="rounded-xl bg-white/85 dark:bg-[#111C17] border border-[#DCE7E0] dark:border-[#22352C] p-2.5 space-y-2">
+              <p className="text-[11px] text-[#526056] dark:text-[#9EB3A6]">
+                <strong className="text-[#18201B] dark:text-[#F2F7F4]">3-Step FoSCoS Check:</strong>{' '}
+                1. Copy the 14-digit number · 2. Open FoSCoS &amp; select FBO Search · 3. Confirm Active status &amp; business name.
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleCopyFssai(fssai.licenseNumber)}
+                  className="min-h-[34px] px-3 py-1.5 rounded-lg bg-[#ECFDF5] dark:bg-[#10B981]/15 border border-[#D1FAE5] dark:border-[#34D399]/30 hover:bg-[#D1FAE5] text-[#047857] dark:text-[#34D399] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  {copiedFssai ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedFssai ? 'Copied 14-Digit No.' : 'Copy 14-Digit No.'}</span>
+                </button>
+                {isSafeHttpUrl(fssai.foscosVerifyUrl) && (
+                  <a
+                    href={fssai.foscosVerifyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-[11px] font-semibold transition-colors"
+                  >
+                    <span>Open Official FoSCoS Portal</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+              </div>
+            </div>
           </div>
         )}
       </div>
@@ -706,153 +791,287 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div className="lg:col-span-6 fqi-card rounded-2xl p-5 sm:p-6 space-y-4">
-        <div>
-          <h2 className="font-serif text-lg font-bold text-[#1B1E1C] dark:text-[#F2F5F2] flex items-center gap-2">
-            <Barcode className="w-5 h-5 text-[#12382A] dark:text-[#34D399]" />
-            <span>{s.title}</span>
-          </h2>
-          <p className="text-xs text-[#565E59] dark:text-[#9CAE9E] mt-1">{s.subtitle}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-serif text-lg font-bold text-[#18201B] dark:text-[#F2F7F4] flex items-center gap-2">
+              <Barcode className="w-5 h-5 text-[#059669] dark:text-[#34D399]" />
+              <span>{s.title}</span>
+            </h2>
+            <p className="text-xs text-[#526056] dark:text-[#9EB3A6] mt-1">{s.subtitle}</p>
+          </div>
+
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-[#ECFDF5] dark:bg-[#16261E] border border-[#D1FAE5] dark:border-[#22352C]">
+            <button
+              type="button"
+              onClick={() => setLookupTab('code')}
+              className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                lookupTab === 'code'
+                  ? 'bg-white dark:bg-[#111C17] text-[#047857] dark:text-[#34D399] shadow-xs'
+                  : 'text-[#526056] dark:text-[#9EB3A6]'
+              }`}
+            >
+              Barcode / FSSAI
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                stopCameraScan();
+                setLookupTab('name');
+              }}
+              className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                lookupTab === 'name'
+                  ? 'bg-white dark:bg-[#111C17] text-[#047857] dark:text-[#34D399] shadow-xs'
+                  : 'text-[#526056] dark:text-[#9EB3A6]'
+              }`}
+            >
+              Search Food Name
+            </button>
+          </div>
         </div>
 
-        {scanningCamera && (
-          <div className="space-y-2.5">
-            <div className="relative rounded-2xl overflow-hidden bg-[#0B110E] aspect-video border border-[#15803D]/40">
-              <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
-              <div className="pointer-events-none absolute inset-6 border-2 border-[#34D399]/80 rounded-xl" />
-              <div className="pointer-events-none absolute left-8 right-8 top-1/2 h-0.5 bg-[#34D399]/80 shadow-[0_0_8px_#34D399]" />
-
-              <div className="absolute top-3 right-3 flex items-center gap-2">
+        {lookupTab === 'name' ? (
+          <div className="space-y-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleNameSearch();
+              }}
+              className="space-y-2"
+            >
+              <label
+                htmlFor="food-name-search-input"
+                className="block text-xs font-semibold text-[#526056] dark:text-[#9EB3A6]"
+              >
+                Enter Packaged Food or Brand Name
+              </label>
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                <input
+                  id="food-name-search-input"
+                  type="text"
+                  value={nameQuery}
+                  onChange={(e) => setNameQuery(e.target.value)}
+                  placeholder="e.g. Quaker Oats, Nutella, Amul Butter, Oreo..."
+                  className="flex-1 min-w-0 min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FAF9F5] dark:bg-[#0B120F] border border-[#DCE7E0] dark:border-[#22352C] text-xs sm:text-sm text-[#18201B] dark:text-[#F2F7F4] focus:outline-none focus:border-[#059669] dark:focus:border-[#34D399]"
+                />
                 <button
-                  type="button"
-                  onClick={() => void handleFlipCamera()}
-                  className="min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 bg-black/65 text-white hover:bg-black/80 cursor-pointer"
+                  type="submit"
+                  disabled={nameSearching || nameQuery.trim().length < 2}
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>{s.flipCameraBtn}</span>
+                  {nameSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                  <span>Search</span>
                 </button>
-                {hasTorch && (
-                  <button
-                    type="button"
-                    onClick={() => void handleToggleTorch()}
-                    className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                      torchOn
-                        ? 'bg-amber-400 text-[#1B1E1C]'
-                        : 'bg-black/65 text-white hover:bg-black/80'
-                    }`}
-                  >
-                    <Flashlight className="w-3.5 h-3.5" />
-                    <span>{torchOn ? s.torchOffBtn : s.torchOnBtn}</span>
-                  </button>
-                )}
               </div>
+            </form>
 
-              <p className="absolute bottom-2 inset-x-3 text-center text-[11px] font-medium text-white bg-black/60 rounded-lg py-1 px-2">
-                {s.scanningHint}
-              </p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-semibold text-[#526056] dark:text-[#9EB3A6]">
+                Try:
+              </span>
+              {['Nutella', 'Quaker Oats', 'Amul Butter', 'Maggi Noodles'].map((term) => (
+                <button
+                  key={term}
+                  type="button"
+                  onClick={() => void handleNameSearch(term)}
+                  className="px-2.5 py-1 rounded-lg bg-[#ECFDF5] dark:bg-[#16261E] hover:bg-[#D1FAE5] dark:hover:bg-[#1E3328] border border-[#D1FAE5] dark:border-[#22352C] text-[11px] font-medium text-[#047857] dark:text-[#34D399] cursor-pointer"
+                >
+                  {term}
+                </button>
+              ))}
             </div>
 
-            <button
-              type="button"
-              onClick={() => void handleCaptureAndAiRead()}
-              disabled={loading || aiReading}
-              className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-[#12382A] hover:bg-[#0B261C] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer border border-[#34D399]/30"
-            >
-              <Sparkles className="w-4 h-4 text-[#BEF264]" />
-              <span>{s.captureDeepScanBtn}</span>
-            </button>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={scanningCamera ? stopCameraScan : () => void startCameraScan()}
-            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#12382A] hover:bg-[#0B261C] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
-          >
-            {scanningCamera ? <VideoOff className="w-4 h-4" /> : <Camera className="w-4 h-4" />}
-            <span>{scanningCamera ? s.stopScan : s.startScan}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => uploadInputRef.current?.click()}
-            disabled={loading}
-            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white dark:bg-[#121B16] hover:bg-[#EEF3EE] dark:hover:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] text-[#1B1E1C] dark:text-[#F2F5F2] text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-          >
-            {aiReading ? (
-              <Loader2 className="w-4 h-4 animate-spin text-[#12382A] dark:text-[#34D399]" />
-            ) : (
-              <Upload className="w-4 h-4 text-[#15803D] dark:text-[#34D399]" />
+            {nameSearchError && (
+              <p role="alert" className="text-xs font-medium text-[#B45309] dark:text-amber-300">
+                {nameSearchError}
+              </p>
             )}
-            <span>{aiReading ? s.aiReadingLabel : s.uploadBarcodePhoto}</span>
-          </button>
-          <input
-            ref={uploadInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleBarcodeImageUpload}
-            className="hidden"
-          />
-        </div>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (manualCode.trim()) void performLookup(manualCode, { forceFssai: looksLikeFssaiInput });
-          }}
-          className="space-y-2 pt-2 border-t border-[#E3E6DF] dark:border-[#26352D]"
-        >
-          <label
-            htmlFor="manual-barcode-input"
-            className="block text-xs font-semibold text-[#565E59] dark:text-[#9CAE9E]"
-          >
-            {s.manualLabel}
-          </label>
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-            <input
-              id="manual-barcode-input"
-              type="text"
-              value={manualCode}
-              onChange={(e) => setManualCode(e.target.value)}
-              placeholder={s.manualPlaceholder}
-              className="flex-1 min-w-0 min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FAF8F4] dark:bg-[#0B110E] border border-[#E3E6DF] dark:border-[#26352D] font-mono text-xs sm:text-sm text-[#1B1E1C] dark:text-[#F2F5F2] focus:outline-none focus:border-[#12382A] dark:focus:border-[#34D399]"
-            />
-            <button
-              type="submit"
-              disabled={loading || !manualCode.trim()}
-              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#12382A] hover:bg-[#0B261C] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-              <span>{looksLikeFssaiInput ? s.fssaiLookupBtn : s.lookupBtn}</span>
-            </button>
+            {nameResults.length > 0 && (
+              <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+                {nameResults.map((item) => (
+                  <button
+                    key={`${item.barcode}-${item.productName}`}
+                    type="button"
+                    onClick={() => handleSelectNamedProduct(item)}
+                    className="w-full p-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B120F] hover:bg-[#ECFDF5] dark:hover:bg-[#16261E] border border-[#DCE7E0] dark:border-[#22352C] flex items-center gap-3 text-left cursor-pointer transition-colors"
+                  >
+                    <div className="w-11 h-11 rounded-lg bg-white dark:bg-[#111C17] border border-[#DCE7E0] dark:border-[#22352C] overflow-hidden shrink-0">
+                      <ProduceImage
+                        src={item.imageUrl}
+                        alt={item.productName}
+                        className="w-full h-full object-contain p-0.5"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-[#18201B] dark:text-[#F2F7F4] truncate">
+                        {item.productName}
+                      </p>
+                      <p className="text-[11px] text-[#526056] dark:text-[#9EB3A6] truncate">
+                        {item.brand || item.dataSource} · #{item.barcode}
+                      </p>
+                    </div>
+                    {item.nutriScore && (
+                      <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#ECFDF5] dark:bg-[#10B981]/20 text-[#047857] dark:text-[#34D399] shrink-0">
+                        {item.nutriScore}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-        </form>
+        ) : (
+          <>
+            {scanningCamera && (
+              <div className="space-y-2.5">
+                <div className="relative rounded-2xl overflow-hidden bg-[#0B120F] aspect-video border border-[#059669]/40">
+                  <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
+                  <div className="pointer-events-none absolute inset-6 border-2 border-[#34D399]/80 rounded-xl" />
+                  <div className="pointer-events-none absolute left-8 right-8 top-1/2 h-0.5 bg-[#34D399]/80 shadow-[0_0_8px_#34D399]" />
 
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="text-[11px] font-semibold text-[#565E59] dark:text-[#9CAE9E]">
-            {s.sampleLabel}
-          </span>
-          {SAMPLE_BARCODES.map((sample) => (
-            <button
-              key={sample.code}
-              type="button"
-              onClick={() => void performLookup(sample.code)}
-              className="px-2.5 py-1 rounded-lg bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] border border-[#E3E6DF] dark:border-[#26352D] text-[11px] font-medium text-[#1B1E1C] dark:text-[#F2F5F2] cursor-pointer"
+                  <div className="absolute top-3 right-3 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleFlipCamera()}
+                      className="min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 bg-black/65 text-white hover:bg-black/80 cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>{s.flipCameraBtn}</span>
+                    </button>
+                    {hasTorch && (
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleTorch()}
+                        className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                          torchOn
+                            ? 'bg-amber-400 text-[#18201B]'
+                            : 'bg-black/65 text-white hover:bg-black/80'
+                        }`}
+                      >
+                        <Flashlight className="w-3.5 h-3.5" />
+                        <span>{torchOn ? s.torchOffBtn : s.torchOnBtn}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <p className="absolute bottom-2 inset-x-3 text-center text-[11px] font-medium text-white bg-black/60 rounded-lg py-1 px-2">
+                    {s.scanningHint}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void handleCaptureAndAiRead()}
+                  disabled={loading || aiReading}
+                  className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4 text-[#FEF3C7]" />
+                  <span>{s.captureDeepScanBtn}</span>
+                </button>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={scanningCamera ? stopCameraScan : () => void startCameraScan()}
+                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              >
+                {scanningCamera ? <VideoOff className="w-4 h-4" /> : <Camera className="w-4 h-4" />}
+                <span>{scanningCamera ? s.stopScan : s.startScan}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => uploadInputRef.current?.click()}
+                disabled={loading}
+                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white dark:bg-[#111C17] hover:bg-[#ECFDF5] dark:hover:bg-[#16261E] border border-[#DCE7E0] dark:border-[#22352C] text-[#18201B] dark:text-[#F2F7F4] text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition-colors"
+              >
+                {aiReading ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-[#059669] dark:text-[#34D399]" />
+                ) : (
+                  <Upload className="w-4 h-4 text-[#059669] dark:text-[#34D399]" />
+                )}
+                <span>{aiReading ? s.aiReadingLabel : s.uploadBarcodePhoto}</span>
+              </button>
+              <input
+                ref={uploadInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleBarcodeImageUpload}
+                className="hidden"
+              />
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (manualCode.trim()) void performLookup(manualCode, { forceFssai: looksLikeFssaiInput });
+              }}
+              className="space-y-2 pt-2 border-t border-[#DCE7E0] dark:border-[#22352C]"
             >
-              {sample.label} ({sample.code})
-            </button>
-          ))}
-        </div>
+              <label
+                htmlFor="manual-barcode-input"
+                className="block text-xs font-semibold text-[#526056] dark:text-[#9EB3A6]"
+              >
+                {s.manualLabel}
+              </label>
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                <input
+                  id="manual-barcode-input"
+                  type="text"
+                  value={manualCode}
+                  onChange={(e) => setManualCode(e.target.value)}
+                  placeholder={s.manualPlaceholder}
+                  className="flex-1 min-w-0 min-h-[42px] px-3.5 py-2 rounded-xl bg-[#FAF9F5] dark:bg-[#0B120F] border border-[#DCE7E0] dark:border-[#22352C] font-mono text-xs sm:text-sm text-[#18201B] dark:text-[#F2F7F4] focus:outline-none focus:border-[#059669] dark:focus:border-[#34D399]"
+                />
+                <button
+                  type="submit"
+                  disabled={loading || !manualCode.trim()}
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                  <span>{looksLikeFssaiInput ? s.fssaiLookupBtn : s.lookupBtn}</span>
+                </button>
+              </div>
+            </form>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="text-[11px] font-semibold text-[#526056] dark:text-[#9EB3A6]">
+                {s.sampleLabel}
+              </span>
+              {SAMPLE_BARCODES.map((sample) => (
+                <button
+                  key={sample.code}
+                  type="button"
+                  onClick={() => void performLookup(sample.code)}
+                  className="px-2.5 py-1 rounded-lg bg-[#ECFDF5] dark:bg-[#16261E] hover:bg-[#D1FAE5] dark:hover:bg-[#1E3328] border border-[#D1FAE5] dark:border-[#22352C] text-[11px] font-medium text-[#047857] dark:text-[#34D399] cursor-pointer"
+                >
+                  {sample.label} ({sample.code})
+                </button>
+              ))}
+            </div>
+          </>
+        )}
 
         {errorMsg && (
           <div
             role="alert"
             className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/35 px-3.5 py-2.5 text-xs text-rose-900 dark:text-rose-200 flex items-start gap-2"
           >
-            <AlertTriangle className="w-4 h-4 text-[#B91C1C] dark:text-rose-400 shrink-0 mt-0.5" />
+            <AlertTriangle className="w-4 h-4 text-[#DC2626] dark:text-rose-400 shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
         )}
+
+        <div className="pt-3 border-t border-[#DCE7E0] dark:border-[#22352C] space-y-1.5">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#526056] dark:text-[#9EB3A6]">
+            Connected Databases &amp; Registries
+          </p>
+          <p className="text-[11px] text-[#526056] dark:text-[#9EB3A6] leading-relaxed">
+            Open Food Facts Global · Open Food Facts India &amp; US · USDA FoodData Central · Open Products, Beauty &amp; Pet Facts · UPCitemdb · Wikidata GTIN · Local 14-digit FSSAI Format Check &amp; FoSCoS Helper{isCloudSignedIn ? ' · Gemini Web Search' : ''}
+          </p>
+        </div>
       </div>
 
       <div className="lg:col-span-6 fqi-card rounded-2xl p-5 sm:p-6 space-y-4">
@@ -928,8 +1147,14 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
             </p>
           </div>
         ) : (
-          <>
-            <div className="flex items-start gap-4 pb-4 border-b border-[#E3E6DF] dark:border-[#26352D]">
+          <div className="space-y-4 fqi-celebrate-in">
+            <div className="rounded-xl bg-[#ECFDF5] dark:bg-[#10B981]/12 border border-[#D1FAE5] dark:border-[#34D399]/30 px-3.5 py-2 flex items-center justify-between gap-2 text-xs text-[#047857] dark:text-[#34D399]">
+              <span className="inline-flex items-center gap-1.5 font-semibold">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>Product details loaded from {product.dataSource || 'open food registry'}</span>
+              </span>
+            </div>
+            <div className="flex items-start gap-4 pb-4 border-b border-[#DCE7E0] dark:border-[#22352C]">
               <div className="w-20 h-20 rounded-xl overflow-hidden bg-[#EEF3EE] dark:bg-[#1A2620] shrink-0">
                 <ProduceImage
                   src={product.imageUrl}
@@ -1338,7 +1563,7 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
               <button
                 type="button"
                 onClick={handleSaveToPantry}
-                className="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-[#12382A] hover:bg-[#0B261C] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
               >
                 {savedFlag ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
                 <span>{savedFlag ? s.savedToPantry : s.saveToPantry}</span>
@@ -1348,14 +1573,14 @@ export const BarcodeScannerPanel: React.FC<BarcodeScannerPanelProps> = ({
                   href={product.sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] text-xs font-semibold text-[#12382A] dark:text-[#34D399] inline-flex items-center gap-1.5"
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#ECFDF5] dark:bg-[#16261E] hover:bg-[#D1FAE5] dark:hover:bg-[#1E3328] text-xs font-semibold text-[#047857] dark:text-[#34D399] inline-flex items-center gap-1.5"
                 >
                   <span>{s.viewOnOff}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               )}
             </div>
-          </>
+          </div>
         )}
       </div>
     </div>

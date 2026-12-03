@@ -104,9 +104,15 @@ function mapOffJsonToProduct(
 
   const dataSource = host.includes('in.openfoodfacts')
     ? 'Open Food Facts India'
-    : host.includes('openfoodfacts')
-      ? 'Open Food Facts'
-      : 'Open Products Facts';
+    : host.includes('us.openfoodfacts')
+      ? 'Open Food Facts US'
+      : host.includes('openfoodfacts')
+        ? 'Open Food Facts Global'
+        : host.includes('openbeautyfacts')
+          ? 'Open Beauty Facts'
+          : host.includes('openpetfoodfacts')
+            ? 'Open Pet Food Facts'
+            : 'Open Products Facts';
 
   return {
     barcode,
@@ -270,7 +276,10 @@ export async function lookupOpenFoodFactsBarcode(
   for (const host of [
     'https://world.openfoodfacts.org',
     'https://in.openfoodfacts.org',
+    'https://us.openfoodfacts.org',
     'https://world.openproductsfacts.org',
+    'https://world.openbeautyfacts.org',
+    'https://world.openpetfoodfacts.org',
   ]) {
     for (const variant of variants) {
       try {
@@ -359,3 +368,72 @@ export async function readPackageWithVisionApi(
   }
   return parsed.data.extracted;
 }
+
+export async function searchProductsByName(rawQuery: string): Promise<{
+  query: string;
+  results: OpenFoodFactsProduct[];
+  sourceError?: string;
+}> {
+  const cleanQuery = rawQuery.trim().replace(/\s+/g, ' ').slice(0, 100);
+  if (cleanQuery.length < 2) {
+    return { query: cleanQuery, results: [] };
+  }
+
+  try {
+    const resp = await apiFetch(`/api/food-search?q=${encodeURIComponent(cleanQuery)}`);
+    const parsed = await safeParseJsonResponse<{
+      query?: string;
+      results?: OpenFoodFactsProduct[];
+      error?: string;
+    }>(resp);
+    if (parsed.ok && !parsed.isHtml && Array.isArray(parsed.data?.results)) {
+      return {
+        query: parsed.data.query || cleanQuery,
+        results: parsed.data.results,
+      };
+    }
+  } catch {
+    // Fall back to direct browser Open Food Facts query
+  }
+
+  const encoded = encodeURIComponent(cleanQuery);
+  const offFields =
+    'code,product_name,product_name_en,generic_name,brands,brand_owner,manufacturing_places,origins,emb_codes,labels,labels_tags,quantity,categories,image_front_small_url,image_url,ingredients_text,ingredients_text_en,allergens_tags,additives_tags,nutriscore_grade,nova_group,nutriments';
+
+  const collected: OpenFoodFactsProduct[] = [];
+  const seen = new Set<string>();
+
+  for (const host of ['https://in.openfoodfacts.org', 'https://world.openfoodfacts.org']) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 7000);
+      const resp = await fetch(
+        `${host}/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=8&fields=${offFields}`,
+        { signal: controller.signal, headers: { Accept: 'application/json' } }
+      );
+      clearTimeout(timer);
+      if (!resp.ok) continue;
+      const json = (await resp.json()) as {
+        products?: Array<Parameters<typeof mapOffJsonToProduct>[2] & { code?: string }>;
+      };
+      for (const p of json.products || []) {
+        const code = String(p.code || '').replace(/[^0-9]/g, '').trim();
+        const name = (p.product_name || p.generic_name || '').trim();
+        if (!code || !name || seen.has(code)) continue;
+        seen.add(code);
+        collected.push(mapOffJsonToProduct(code, host, p));
+      }
+    } catch {
+      // Ignore individual mirror error
+    }
+  }
+
+  return {
+    query: cleanQuery,
+    results: collected.slice(0, 16),
+    ...(collected.length === 0
+      ? { sourceError: 'No matching food products found in open databases. Try another brand or food name.' }
+      : {}),
+  };
+}
+

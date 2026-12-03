@@ -6,9 +6,12 @@ import {
   Bell,
   BookOpen,
   Calendar,
+  Compass,
   FlaskConical,
   History,
   Home,
+  Info,
+  LayoutDashboard,
   Leaf,
   LogIn,
   LogOut,
@@ -64,13 +67,16 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   const isSignedIn = Boolean(user || guestProfile);
 
   const coreGroup: SidebarNavItem[] = [
-    { page: 'landing', label: routes.home, icon: Home, matchPages: ['landing', 'dashboard'] },
+    { page: 'landing', label: routes.home, icon: Home, matchPages: ['landing'] },
     { page: 'scanner', label: routes.scanner, icon: ScanLine, matchPages: ['scanner', 'results'] },
+    { page: 'explore', label: 'Explore Foods', icon: Compass },
     { page: 'ingredients', label: routes.ingredients, icon: FlaskConical },
     { page: 'research', label: routes.research, icon: Microscope },
+    { page: 'about', label: 'About Us', icon: Info },
   ];
 
   const kitchenGroup: SidebarNavItem[] = [
+    { page: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { page: 'inventory', label: routes.inventory, icon: Archive, matchPages: ['inventory'] },
     { page: 'calendar', label: routes.calendar, icon: Calendar },
     { page: 'insights', label: routes.insights, icon: BarChart3 },
@@ -93,7 +99,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
 
   const renderGroup = (title: string, items: SidebarNavItem[]) => (
     <div className="space-y-1">
-      <p className="px-3 text-[11px] font-medium tracking-wide text-[#526056] dark:text-[#9CAE9E]">
+      <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[#526056] dark:text-[#9EB3A6]">
         {title}
       </p>
       <div className="space-y-0.5">
@@ -108,10 +114,10 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               type="button"
               onClick={() => onNavigatePage(item.page)}
               aria-current={isActive ? 'page' : undefined}
-              className={`w-full min-h-[38px] px-3 py-2 rounded-[10px] text-[13px] flex items-center justify-between gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
+              className={`w-full min-h-[38px] px-3 py-2 rounded-xl text-[13px] flex items-center justify-between gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
                 isActive
-                  ? 'bg-[#E8F3EC] dark:bg-[#34D399]/15 text-[#14532D] dark:text-[#34D399] font-semibold'
-                  : 'text-[#526056] dark:text-[#9CAE9E] hover:bg-[#EFF2EC] dark:hover:bg-[#1A2620] hover:text-[#18201B] dark:hover:text-[#F2F5F2] font-medium'
+                  ? 'bg-[#ECFDF5] dark:bg-[#10B981]/15 text-[#047857] dark:text-[#34D399] font-semibold'
+                  : 'text-[#526056] dark:text-[#9EB3A6] hover:bg-[#ECFDF5]/60 dark:hover:bg-[#16261E] hover:text-[#18201B] dark:hover:text-[#F2F7F4] font-medium'
               }`}
             >
               <span className="inline-flex items-center gap-2.5 min-w-0">
@@ -119,7 +125,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                 <span className="truncate">{item.label}</span>
               </span>
               {item.badge !== undefined && (
-                <span className="font-mono text-[11px] font-semibold tabular-nums text-[#14532D] dark:text-[#34D399]">
+                <span className="font-mono text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded-md bg-[#FEF3C7] dark:bg-[#F59E0B]/20 text-[#B45309] dark:text-[#FBBF24]">
                   {item.badge}
                 </span>
               )}
@@ -144,14 +150,14 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
         isOpen ? 'lg:translate-x-0' : 'lg:-translate-x-full lg:pointer-events-none'
       }`}
     >
-      <div className="h-14 px-4 border-b border-[#DCE2D8] dark:border-[#26352D] flex items-center justify-between gap-2">
+      <div className="h-14 px-4 border-b border-[#DCE7E0] dark:border-[#22352C] flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => onNavigatePage('landing')}
-          className="inline-flex items-center gap-2.5 text-[15px] font-semibold tracking-tight text-[#18201B] dark:text-[#F2F5F2] whitespace-nowrap min-w-0 cursor-pointer"
+          className="inline-flex items-center gap-2.5 text-[15px] font-semibold tracking-tight text-[#18201B] dark:text-[#F2F7F4] whitespace-nowrap min-w-0 cursor-pointer"
         >
-          <span className="w-7 h-7 rounded-[8px] bg-[#14532D] flex items-center justify-center text-white shrink-0">
-            <Leaf className="w-4 h-4 text-[#A7F3D0]" />
+          <span className="w-7 h-7 rounded-xl bg-[#059669] flex items-center justify-center text-white shrink-0 shadow-xs">
+            <Leaf className="w-4 h-4 text-[#FEF3C7]" />
           </span>
           <span className="truncate">{t.appName}</span>
         </button>
@@ -162,7 +168,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             onClick={onToggleOpen}
             aria-label="Close sidebar"
             title="Close sidebar"
-            className="min-h-[34px] min-w-[34px] rounded-[8px] border border-transparent hover:border-[#DCE2D8] dark:hover:border-[#26352D] hover:bg-[#EFF2EC] dark:hover:bg-[#1A2620] text-[#526056] dark:text-[#9CAE9E] hover:text-[#18201B] dark:hover:text-[#F2F5F2] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            className="min-h-[34px] min-w-[34px] rounded-xl border border-transparent hover:border-[#DCE7E0] dark:hover:border-[#22352C] hover:bg-[#ECFDF5] dark:hover:bg-[#16261E] text-[#526056] dark:text-[#9EB3A6] hover:text-[#047857] dark:hover:text-[#34D399] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
           >
             <PanelLeftClose className="w-4 h-4" />
           </button>
@@ -170,29 +176,29 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
-        {renderGroup('Intelligence', coreGroup)}
-        {renderGroup('Kitchen & Data', kitchenGroup)}
+        {renderGroup('Explore & Screen', coreGroup)}
+        {renderGroup('Workspace & Kitchen', kitchenGroup)}
         {renderGroup('Account', accountGroup)}
       </nav>
 
-      <div className="p-3 border-t border-[#DCE2D8] dark:border-[#26352D] space-y-2">
+      <div className="p-3 border-t border-[#DCE7E0] dark:border-[#22352C] space-y-2">
         <PWAInstallButton language={language} compact />
 
         {isSignedIn ? (
-          <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-[10px] bg-[#EFF2EC] dark:bg-[#1A2620]">
+          <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#ECFDF5] dark:bg-[#16261E] border border-[#D1FAE5] dark:border-[#22352C]">
             <button
               type="button"
               onClick={() => onNavigatePage('profile')}
               className="min-w-0 flex items-center gap-2 text-left cursor-pointer"
             >
-              <div className="w-7 h-7 rounded-[8px] bg-[#14532D] text-white text-xs font-semibold flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-[#059669] text-white text-xs font-semibold flex items-center justify-center shrink-0">
                 {accountLabel.slice(0, 1).toUpperCase()}
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-[#18201B] dark:text-[#F2F5F2] truncate">
+                <p className="text-xs font-semibold text-[#18201B] dark:text-[#F2F7F4] truncate">
                   {accountLabel}
                 </p>
-                <p className="text-[11px] text-[#526056] dark:text-[#9CAE9E] truncate">
+                <p className="text-[11px] text-[#526056] dark:text-[#9EB3A6] truncate">
                   {user?.emailVerified ? 'Verified sync' : guestProfile ? 'Local mode' : 'Unverified'}
                 </p>
               </div>
@@ -202,7 +208,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               onClick={onSignOut}
               title={t.auth.signOutTitle}
               aria-label={t.auth.signOutTitle}
-              className="p-1.5 rounded-lg text-[#526056] dark:text-[#9CAE9E] hover:text-[#B91C1C] dark:hover:text-[#F87171] cursor-pointer"
+              className="p-1.5 rounded-lg text-[#526056] dark:text-[#9EB3A6] hover:text-[#DC2626] dark:hover:text-[#F87171] cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -211,7 +217,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           <button
             type="button"
             onClick={() => onNavigatePage('login')}
-            className="w-full min-h-[40px] px-3 py-2 rounded-[10px] bg-[#14532D] hover:bg-[#0F3F22] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+            className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
           >
             <LogIn className="w-4 h-4" />
             <span>{t.auth.signIn}</span>

@@ -8,19 +8,24 @@
 }
 
 :root {
-  --fqi-canvas: #faf8f4;
+  --fqi-canvas: #faf9f5;
   --fqi-surface: #ffffff;
-  --fqi-surface-subtle: #eef3ee;
-  --fqi-ink: #1b1e1c;
-  --fqi-ink-muted: #565e59;
-  --fqi-forest: #12382a;
-  --fqi-forest-hover: #0b261c;
-  --fqi-sage: #15803d;
-  --fqi-sage-soft: #e6efe8;
-  --fqi-border: #e3e6df;
-  --fqi-border-subtle: #eceee8;
-  --fqi-warn: #b45309;
-  --fqi-danger: #b91c1c;
+  --fqi-surface-subtle: #ecfdf5;
+  --fqi-mint-soft: #e6f6ef;
+  --fqi-ink: #18201b;
+  --fqi-ink-muted: #526056;
+  --fqi-forest: #059669;
+  --fqi-forest-deep: #047857;
+  --fqi-forest-hover: #047857;
+  --fqi-sage: #10b981;
+  --fqi-sage-soft: #d1fae5;
+  --fqi-sunny: #f59e0b;
+  --fqi-sunny-soft: #fef3c7;
+  --fqi-orange: #ea580c;
+  --fqi-border: #dce7e0;
+  --fqi-border-subtle: #e7f0ea;
+  --fqi-warn: #d97706;
+  --fqi-danger: #dc2626;
 
   /* Compatibility aliases for existing utility references */
   --bv-canvas: var(--fqi-canvas);
@@ -28,23 +33,28 @@
   --bv-surface-tint: var(--fqi-surface-subtle);
   --bv-ink: var(--fqi-ink);
   --bv-ink-muted: var(--fqi-ink-muted);
-  --bv-primary: var(--fqi-forest);
+  --bv-primary: var(--fqi-forest-deep);
   --bv-primary-deep: var(--fqi-forest-hover);
   --bv-border: var(--fqi-border);
 }
 
 .dark {
-  --fqi-canvas: #0b110e;
-  --fqi-surface: #121b16;
-  --fqi-surface-subtle: #1a2620;
-  --fqi-ink: #f2f5f2;
-  --fqi-ink-muted: #9cae9e;
-  --fqi-forest: #34d399;
-  --fqi-forest-hover: #10b981;
-  --fqi-sage: #6ee7b7;
-  --fqi-sage-soft: rgba(52, 211, 153, 0.12);
-  --fqi-border: #26352d;
-  --fqi-border-subtle: #1c2922;
+  --fqi-canvas: #0b120f;
+  --fqi-surface: #111c17;
+  --fqi-surface-subtle: #16261e;
+  --fqi-mint-soft: #162a20;
+  --fqi-ink: #f2f7f4;
+  --fqi-ink-muted: #9eb3a6;
+  --fqi-forest: #10b981;
+  --fqi-forest-deep: #059669;
+  --fqi-forest-hover: #34d399;
+  --fqi-sage: #34d399;
+  --fqi-sage-soft: rgba(16, 185, 129, 0.14);
+  --fqi-sunny: #fbbf24;
+  --fqi-sunny-soft: rgba(245, 158, 11, 0.16);
+  --fqi-orange: #fb923c;
+  --fqi-border: #22352c;
+  --fqi-border-subtle: #192921;
   --fqi-warn: #fbbf24;
   --fqi-danger: #f87171;
 
@@ -85,21 +95,41 @@
 
 .bv-botanical-canvas {
   background-color: var(--fqi-canvas);
+  background-image:
+    radial-gradient(1080px 440px at 88% -6%, rgba(5, 150, 105, 0.085), transparent 65%),
+    radial-gradient(620px 320px at 8% 12%, rgba(245, 158, 11, 0.055), transparent 60%);
   color: var(--fqi-ink);
+}
+
+.dark .bv-botanical-canvas {
+  background-image:
+    radial-gradient(1080px 440px at 88% -6%, rgba(16, 185, 129, 0.1), transparent 65%),
+    radial-gradient(620px 320px at 8% 12%, rgba(251, 191, 36, 0.045), transparent 60%);
 }
 
 .fqi-card,
 .bv-card {
   background-color: var(--fqi-surface);
   border: 1px solid var(--fqi-border);
-  border-radius: 16px;
-  box-shadow: 0 1px 3px rgba(18, 56, 42, 0.04);
-  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  border-radius: 18px;
+  box-shadow:
+    0 1px 2px rgba(4, 120, 87, 0.04),
+    0 12px 30px -18px rgba(4, 120, 87, 0.12);
+  transition: background-color 160ms ease, border-color 180ms ease, box-shadow 200ms ease, transform 200ms ease;
+}
+
+.fqi-hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 6px 14px -6px rgba(4, 120, 87, 0.12),
+    0 18px 34px -18px rgba(4, 120, 87, 0.16);
 }
 
 .dark .fqi-card,
 .dark .bv-card {
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    0 14px 32px -18px rgba(0, 0, 0, 0.6);
 }
 
 .fqi-surface-subtle {
@@ -113,26 +143,26 @@
 }
 
 .bv-sticky-header {
-  background-color: rgba(250, 248, 244, 0.94);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background-color: rgba(250, 249, 245, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--fqi-border);
 }
 
 .dark .bv-sticky-header {
-  background-color: rgba(11, 17, 14, 0.94);
+  background-color: rgba(11, 18, 15, 0.92);
   border-bottom: 1px solid var(--fqi-border);
 }
 
 .bv-obsidian-dock {
   background-color: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-top: 1px solid var(--fqi-border);
 }
 
 .dark .bv-obsidian-dock {
-  background-color: rgba(18, 27, 22, 0.96);
+  background-color: rgba(17, 28, 23, 0.96);
   border-top: 1px solid var(--fqi-border);
 }
 
@@ -175,6 +205,17 @@
   }
 }
 
+@keyframes fqi-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
 .bv-scan-beam {
   animation: bv-scan-sweep 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
   will-change: transform, opacity;
@@ -185,13 +226,21 @@
   will-change: transform, opacity;
 }
 
+.fqi-celebrate-in {
+  animation: fqi-pop-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   .bv-scan-beam,
-  .bv-laser-beam {
+  .bv-laser-beam,
+  .fqi-celebrate-in {
     animation: none !important;
+    transform: none !important;
+  }
+  .fqi-hover-lift:hover {
     transform: none !important;
   }
 }

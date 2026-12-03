@@ -32,6 +32,7 @@ import {
   HelpCircle,
   Download,
   Microscope,
+  CheckCircle2,
 } from 'lucide-react';
 import { EASE_OUT_EXPO, SPRING_SNAPPY } from '../utils/motionPresets';
 import scannerProduceImg from '../assets/images/scanner_produce_specimen_1796216902301.jpg';
@@ -77,9 +78,9 @@ import {
   setCachedScanResult,
 } from '../utils/scanCache';
 import {
-  EDGE_MODEL_UNAVAILABLE_REASON,
   runClientOpenFdaFallback,
 } from '../services/edgeAiAnalyzer';
+import { auth } from '../firebase';
 import { apiFetch, isSafeHttpUrl, safeParseJsonResponse } from '../utils/security';
 import { trackEvent } from '../utils/analytics';
 import { decodeBarcodeFromFile } from '../utils/barcodeDecoder';
@@ -184,14 +185,21 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showFlagModal, setShowFlagModal] = useState(false);
   const [justLoggedId, setJustLoggedId] = useState<string | null>(null);
+  const [scanSuccessName, setScanSuccessName] = useState<string | null>(null);
   const [shareCopied, setShareCopied] = useState(false);
   const [feedbackChoice, setFeedbackChoice] = useState<'helpful' | 'needs_work' | null>(null);
   const [feedbackComment, setFeedbackComment] = useState('');
   const [feedbackSent, setFeedbackSent] = useState(false);
   const [gatePrompt, setGatePrompt] = useState<'recalls' | 'saveFood' | 'feedback' | null>(null);
 
-  // Crop modal state & auto-detected barcode from uploaded photo
+  // Crop modal state, uploaded preview draft & auto-detected barcode from uploaded photo
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  const [uploadedPhotoDraft, setUploadedPhotoDraft] = useState<{
+    base64: string;
+    mimeType: string;
+    previewUrl: string;
+  } | null>(null);
+  const [analysisAuthNeeded, setAnalysisAuthNeeded] = useState(false);
   const [detectedPhotoBarcode, setDetectedPhotoBarcode] = useState<string | null>(null);
   const [handoffBarcode, setHandoffBarcode] = useState<string | null>(null);
 
@@ -235,7 +243,13 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
     if (isSignedIn) {
       setGatePrompt(null);
     }
-  }, [isSignedIn]);
+    if (isCloudSignedIn) {
+      setAnalysisAuthNeeded(false);
+      setErrorMessage((prev) =>
+        prev && prev.toLowerCase().includes('sign in') ? null : prev
+      );
+    }
+  }, [isSignedIn, isCloudSignedIn]);
 
   useEffect(() => {
     if (!isAnalyzing) {
@@ -260,9 +274,16 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   }, [stop]);
 
   const openFileForCropOrScan = async (file: File) => {
+    setScannerMode('photo');
     setErrorMessage(null);
+    setAnalysisAuthNeeded(false);
     setDetectedPhotoBarcode(null);
     stopCamera();
+
+    if (!isProbablyImageFile(file)) {
+      setErrorMessage(upg.errors.photoFormat);
+      return;
+    }
 
     // Non-blocking background barcode check in case the user uploaded a packaged food barcode photo
     void decodeBarcodeFromFile(file)
@@ -279,6 +300,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
     } catch {
       try {
         const { base64, mimeType, previewUrl } = await fileToCompressedBase64(file, language);
+        setUploadedPhotoDraft({ base64, mimeType, previewUrl });
         await runDualEngineInspection(base64, mimeType, previewUrl);
       } catch (err) {
         const message = err instanceof Error ? err.message : upg.errors.uploadFailed;
@@ -357,6 +379,15 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
       return;
     }
 
+    const hasVerifiedCloudAuth = isCloudSignedIn || Boolean(auth.currentUser?.emailVerified);
+    if (!hasVerifiedCloudAuth) {
+      setAnalysisAuthNeeded(true);
+      setErrorMessage(
+        'Please sign in with a verified Google account (or verified Email) to run Cloud Gemini Vision analysis.'
+      );
+      return;
+    }
+
     setIsAnalyzing(true);
     setLoaderStep(0);
     trackEvent('scan_started', { language, hasHint: Boolean(itemHint), enginePreference });
@@ -366,7 +397,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
       let engineUsed: AnalysisEngine = 'gemini-vision';
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 11000);
+      const timeoutId = setTimeout(() => controller.abort(), 30_000);
       let analyzeErrorMsg: string | null = null;
 
       try {
@@ -401,30 +432,46 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
           diagnostic = parsedResp.data.diagnostic;
           engineUsed = parsedResp.data.engineUsed || 'gemini-vision';
         } else if (response.status === 401 || response.status === 403) {
+          setAnalysisAuthNeeded(true);
           analyzeErrorMsg =
             parsedResp.data?.error ||
-            'Please sign in with a verified account (Google or Email/Password) to run Cloud Gemini Vision analysis.';
+            'Please sign in with a verified Google account (or verified Email) to run Cloud Gemini Vision analysis.';
         } else if (response.status === 429) {
           analyzeErrorMsg =
             parsedResp.data?.error ||
             'AI rate limit or daily quota reached. Please wait a moment and try again.';
         } else if (response.status === 400 || response.status === 413) {
           analyzeErrorMsg = parsedResp.data?.error || upg.errors.photoFormat;
+        } else if (parsedResp.isHtml) {
+          analyzeErrorMsg =
+            'Cloud AI backend is unavailable on this static host. Please open the full-stack app URL or use Barcode, FSSAI & Food Search.';
         } else {
           analyzeErrorMsg =
-            parsedResp.data?.error || EDGE_MODEL_UNAVAILABLE_REASON;
+            parsedResp.data?.error ||
+            'Cloud Gemini Vision is temporarily unavailable. Please try again in a moment.';
         }
-      } catch {
-        analyzeErrorMsg = EDGE_MODEL_UNAVAILABLE_REASON;
+      } catch (fetchErr) {
+        if (fetchErr instanceof DOMException && fetchErr.name === 'AbortError') {
+          analyzeErrorMsg =
+            'Cloud Gemini Vision analysis timed out. Please try again with a clearer, well-lit food photo.';
+        } else {
+          analyzeErrorMsg =
+            'Could not reach Cloud Gemini Vision right now. Please check your connection and try again.';
+        }
       } finally {
         clearTimeout(timeoutId);
       }
 
       if (!diagnostic) {
-        setErrorMessage(analyzeErrorMsg || EDGE_MODEL_UNAVAILABLE_REASON);
+        setErrorMessage(
+          analyzeErrorMsg ||
+            'Cloud Gemini Vision is temporarily unavailable. Please try again in a moment.'
+        );
         return;
       }
 
+      setUploadedPhotoDraft(null);
+      setAnalysisAuthNeeded(false);
       if (!diagnostic.visualDisclaimer) {
         diagnostic = { ...diagnostic, visualDisclaimer: v2.safety.visualDisclaimer };
       }
@@ -458,6 +505,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
         freshnessScore: diagnostic.freshnessScore,
         engineUsed,
       });
+      setScanSuccessName(diagnostic.itemName);
       onScanComplete(scannedItem);
     } catch (err) {
       const message = err instanceof Error ? err.message : upg.errors.readSampleFailed;
@@ -468,6 +516,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
   };
 
   const handleAnalyzeActiveOrCamera = async () => {
+    setAnalysisAuthNeeded(false);
     if (isCameraActive && videoRef.current) {
       const video = videoRef.current;
       const canvas = document.createElement('canvas');
@@ -480,6 +529,15 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
       const { previewUrl } = await canvasToFastScanPayloads(canvas);
       stopCamera();
       setCropImageSrc(previewUrl);
+      return;
+    }
+
+    if (uploadedPhotoDraft) {
+      await runDualEngineInspection(
+        uploadedPhotoDraft.base64,
+        uploadedPhotoDraft.mimeType,
+        uploadedPhotoDraft.previewUrl
+      );
       return;
     }
 
@@ -708,29 +766,29 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
       <div className="fqi-card overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-8 p-5 sm:p-6 flex flex-col justify-between gap-4">
           <div>
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#15803D] dark:text-[#34D399]">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#059669] dark:text-[#34D399]">
               Optical &amp; Label Screening
             </p>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#1B1E1C] dark:text-[#F2F5F2] mt-1">
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#18201B] dark:text-[#F2F7F4] mt-1">
               {t.scanner.title}
             </h1>
-            <p className="text-sm text-[#565E59] dark:text-[#9CAE9E] mt-1">{t.scanner.subtitle}</p>
-            <p className="text-xs text-[#565E59] dark:text-[#9CAE9E] mt-1">{extra.trustLine}</p>
+            <p className="text-sm text-[#526056] dark:text-[#9EB3A6] mt-1">{t.scanner.subtitle}</p>
+            <p className="text-xs text-[#526056] dark:text-[#9EB3A6] mt-1">{extra.trustLine}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {/* Scanner Mode Tabs: Food Photo AI vs Barcode & Packaged Food */}
-            <div className="flex items-center gap-1 p-1 bg-[#EEF3EE] dark:bg-[#1A2620] border border-[#E3E6DF] dark:border-[#26352D] rounded-xl">
+            {/* Scanner Mode Tabs: Food Photo AI vs Barcode, FSSAI & Name Search */}
+            <div className="flex items-center gap-1 p-1 bg-[#ECFDF5] dark:bg-[#16261E] border border-[#D1FAE5] dark:border-[#22352C] rounded-xl">
               <button
                 type="button"
                 onClick={() => setScannerMode('photo')}
                 className={`relative min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                   scannerMode === 'photo'
-                    ? 'bg-white dark:bg-[#121B16] text-[#12382A] dark:text-[#34D399] shadow-xs'
-                    : 'text-[#565E59] dark:text-[#9CAE9E] hover:text-[#1B1E1C] dark:hover:text-[#F2F5F2]'
+                    ? 'bg-white dark:bg-[#111C17] text-[#047857] dark:text-[#34D399] shadow-xs'
+                    : 'text-[#526056] dark:text-[#9EB3A6] hover:text-[#18201B] dark:hover:text-[#F2F7F4]'
                 }`}
               >
-                <ScanLine className="w-3.5 h-3.5 text-[#12382A] dark:text-[#34D399]" />
+                <ScanLine className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
                 <span>{v2.scannerModes.photoTab}</span>
               </button>
               <button
@@ -741,20 +799,24 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 }}
                 className={`relative min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                   scannerMode === 'barcode'
-                    ? 'bg-white dark:bg-[#121B16] text-[#12382A] dark:text-[#34D399] shadow-xs'
-                    : 'text-[#565E59] dark:text-[#9CAE9E] hover:text-[#1B1E1C] dark:hover:text-[#F2F5F2]'
+                    ? 'bg-white dark:bg-[#111C17] text-[#047857] dark:text-[#34D399] shadow-xs'
+                    : 'text-[#526056] dark:text-[#9EB3A6] hover:text-[#18201B] dark:hover:text-[#F2F7F4]'
                 }`}
               >
-                <Barcode className="w-3.5 h-3.5 text-[#12382A] dark:text-[#34D399]" />
-                <span>{v2.scannerModes.barcodeTab}</span>
+                <Barcode className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
+                <span>Barcode, FSSAI &amp; Food Search</span>
               </button>
             </div>
 
-            <div className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-lg bg-[#EEF3EE] dark:bg-[#34D399]/12 border border-[#E3E6DF] dark:border-[#26352D] text-xs font-semibold text-[#12382A] dark:text-[#34D399]">
+            <div className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-xl bg-[#FEF3C7]/75 dark:bg-[#F59E0B]/15 border border-[#FCD34D]/60 dark:border-[#F59E0B]/30 text-xs font-semibold text-[#92400E] dark:text-[#FBBF24]">
               <Cpu className="w-3.5 h-3.5 shrink-0" />
               <span>{upg.engine.badgeGemini}</span>
             </div>
           </div>
+
+          <p className="text-[11px] font-medium text-[#526056] dark:text-[#9EB3A6]">
+            Quick photo tips: Use bright natural light · Center the food item · Crop tightly before checking.
+          </p>
         </div>
 
         <div className="lg:col-span-4 min-h-[160px] bg-[#121B16]">
@@ -873,14 +935,14 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
               }`}
             >
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-11 h-11 rounded-xl bg-[#EEF3EE] dark:bg-[#34D399]/15 flex items-center justify-center shrink-0">
-                  <Upload className="w-5 h-5 text-[#12382A] dark:text-[#34D399]" />
+                <div className="w-11 h-11 rounded-xl bg-[#ECFDF5] dark:bg-[#10B981]/15 flex items-center justify-center shrink-0">
+                  <Upload className="w-5 h-5 text-[#059669] dark:text-[#34D399]" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-[#1B1E1C] dark:text-[#F2F5F2] truncate">
+                  <p className="text-sm font-bold text-[#18201B] dark:text-[#F2F7F4] truncate">
                     {wsStrings.dropzoneTitle}
                   </p>
-                  <p className="text-xs text-[#565E59] dark:text-[#9CAE9E] truncate">
+                  <p className="text-xs text-[#526056] dark:text-[#9EB3A6] truncate">
                     {wsStrings.dropzoneHint}
                   </p>
                 </div>
@@ -889,7 +951,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 <button
                   type="button"
                   onClick={() => fileInputTriggerRef.current?.click()}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#12382A] hover:bg-[#0B261C] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   <span>{wsStrings.dropzoneBrowse}</span>
@@ -897,9 +959,9 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 <button
                   type="button"
                   onClick={isCameraActive ? stopCamera : startCamera}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#EEF3EE] dark:bg-[#1A2620] hover:bg-[#E3E6DF] dark:hover:bg-[#26352D] text-[#1B1E1C] dark:text-[#F2F5F2] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#ECFDF5] dark:bg-[#16261E] hover:bg-[#D1FAE5] dark:hover:bg-[#1E3328] text-[#047857] dark:text-[#34D399] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
-                  <Camera className="w-3.5 h-3.5 text-[#12382A] dark:text-[#34D399]" />
+                  <Camera className="w-3.5 h-3.5" />
                   <span>{wsStrings.dropzoneCamera}</span>
                 </button>
               </div>
@@ -931,8 +993,8 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 />
               ) : (
                 <ProduceImage
-                  src={activeItem.imageUrl}
-                  alt={diag.itemName}
+                  src={uploadedPhotoDraft?.previewUrl || activeItem.imageUrl}
+                  alt={uploadedPhotoDraft ? 'Uploaded food photo preview' : diag.itemName}
                   isScanning={isAnalyzing}
                   className={`w-full h-full object-cover transition-all duration-200 ${
                     spectralMode ? 'contrast-125 saturate-150 brightness-105' : ''
@@ -945,13 +1007,19 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                   <span className="font-mono font-semibold text-[#12382A] dark:text-[#34D399] tabular-nums">
                     {isCameraActive
                       ? t.scanner.liveFeed
-                      : activeItem.isLiveAiScan
-                        ? t.scanner.aiChecked
-                        : t.scanner.sampleTag}
+                      : uploadedPhotoDraft
+                        ? 'Uploaded Photo'
+                        : activeItem.isLiveAiScan
+                          ? t.scanner.aiChecked
+                          : t.scanner.sampleTag}
                   </span>
                   <span className="text-[#565E59] dark:text-[#9CAE9E]" aria-hidden="true">·</span>
                   <span className="truncate max-w-[140px] sm:max-w-xs">
-                    {isCameraActive ? t.scanner.readyToSnap : diag.itemName}
+                    {isCameraActive
+                      ? t.scanner.readyToSnap
+                      : uploadedPhotoDraft
+                        ? 'Ready for inspection'
+                        : diag.itemName}
                   </span>
                 </div>
 
@@ -1106,10 +1174,22 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
             {(errorMessage || cameraError) && (
               <div
                 role="alert"
-                className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/35 px-4 py-3 text-xs text-rose-900 dark:text-rose-200 flex items-start gap-2.5"
+                className="rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/35 px-4 py-3 text-xs text-rose-900 dark:text-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
               >
-                <AlertTriangle className="w-4 h-4 text-[#B91C1C] dark:text-rose-400 shrink-0 mt-0.5" />
-                <span>{errorMessage || cameraError}</span>
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-[#B91C1C] dark:text-rose-400 shrink-0 mt-0.5" />
+                  <span>{errorMessage || cameraError}</span>
+                </div>
+                {analysisAuthNeeded && (
+                  <button
+                    type="button"
+                    onClick={onRequireSignIn}
+                    className="min-h-[34px] px-3 py-1.5 rounded-lg bg-[#12382A] hover:bg-[#0B261C] text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>{t.auth.signIn}</span>
+                  </button>
+                )}
               </div>
             )}
 
@@ -1121,7 +1201,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 transition={SPRING_SNAPPY}
                 disabled={isAnalyzing}
                 onClick={handleAnalyzeActiveOrCamera}
-                className="bv-btn-sheen sm:col-span-6 min-h-[48px] px-5 py-3 rounded-xl bg-[#12382A] hover:bg-[#0B261C] disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_8px_20px_-6px_rgba(18,56,42,0.4)] transition-colors duration-150 cursor-pointer"
+                className="bv-btn-sheen sm:col-span-6 min-h-[48px] px-5 py-3 rounded-xl bg-[#059669] hover:bg-[#047857] disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_8px_20px_-6px_rgba(5,150,105,0.45)] transition-colors duration-150 cursor-pointer"
               >
                 <Sparkles className="w-4 h-4 text-[#BEF264]" />
                 <span>{isCameraActive ? t.scanner.snapAndCheck : t.scanner.analyzeWithAi}</span>
@@ -1148,16 +1228,6 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                 <Upload className="w-4 h-4 text-[#15803D] dark:text-[#34D399]" />
                 <span>{t.scanner.uploadPhoto}</span>
               </button>
-
-              {/* FIXED: No capture="environment" so gallery/files always open cleanly */}
-              <input
-                ref={fileInputTriggerRef}
-                type="file"
-                accept="image/*"
-                onChange={handleFileUpload}
-                className="hidden"
-                aria-label={t.scanner.uploadPhoto}
-              />
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#565E59] dark:text-[#9CAE9E]">
@@ -1190,6 +1260,8 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
                       type="button"
                       onClick={() => {
                         stopCamera();
+                        setUploadedPhotoDraft(null);
+                        setAnalysisAuthNeeded(false);
                         setErrorMessage(null);
                         setCacheHitNotice(false);
                         onSelectSample(rawSample);
@@ -1222,6 +1294,24 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
 
           {/* Right: Result Card, Defect Signals & Safety Notice */}
           <div className="lg:col-span-5 flex flex-col gap-4">
+            {scanSuccessName && (
+              <div
+                role="status"
+                className="fqi-celebrate-in rounded-xl bg-[#ECFDF5] dark:bg-[#10B981]/15 border border-[#A7F3D0] dark:border-[#34D399]/35 px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-[#047857] dark:text-[#34D399]"
+              >
+                <span className="inline-flex items-center gap-2 font-semibold truncate">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span className="truncate">Screening complete for {scanSuccessName}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setScanSuccessName(null)}
+                  className="text-[11px] font-semibold underline shrink-0 cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
             {isInconclusive && (
               <div
                 role="status"
@@ -1800,6 +1890,15 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
         )}
       </AnimatePresence>
 
+      <input
+        ref={fileInputTriggerRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFileUpload}
+        className="hidden"
+        aria-label={t.scanner.uploadPhoto}
+      />
+
       <ImageCropModal
         open={Boolean(cropImageSrc)}
         imageSrc={cropImageSrc}
@@ -1811,6 +1910,7 @@ export const ScannerView: React.FC<ScannerViewProps> = ({
         }}
         onConfirm={({ base64, mimeType, previewUrl }) => {
           setCropImageSrc(null);
+          setUploadedPhotoDraft({ base64, mimeType, previewUrl });
           void runDualEngineInspection(base64, mimeType, previewUrl);
         }}
       />

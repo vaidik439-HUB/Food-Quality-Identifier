@@ -77,7 +77,7 @@ export function buildSecurityHeaders(isApi: boolean): Record<string, string> {
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data: blob: https:",
       "media-src 'self' data: blob:",
-      "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://api.fda.gov https://world.openfoodfacts.org https://in.openfoodfacts.org https://world.openproductsfacts.org https://storage.googleapis.com https://tfhub.dev https://*.kaggle.com https://cdn.jsdelivr.net https://www.themealdb.com ws: wss:",
+      "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.google-analytics.com https://api.fda.gov https://world.openfoodfacts.org https://in.openfoodfacts.org https://us.openfoodfacts.org https://world.openproductsfacts.org https://world.openbeautyfacts.org https://world.openpetfoodfacts.org https://api.nal.usda.gov https://storage.googleapis.com https://tfhub.dev https://*.kaggle.com https://cdn.jsdelivr.net https://www.themealdb.com ws: wss:",
       "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
       "frame-ancestors 'self' https://aistudio.google.com https://*.google.com",
     ].join('; '),
@@ -444,14 +444,30 @@ export function isApiUnavailableError(error: unknown): boolean {
 
 export function shouldFallbackFromPrimary(error: unknown): boolean {
   if (isQuotaOrRateLimitError(error)) return true;
+  if (isApiUnavailableError(error)) return false;
   const err = error as { status?: number; message?: string };
-  if (err?.status === 503 || err?.status === 504) return true;
+  if (
+    err?.status === 500 ||
+    err?.status === 502 ||
+    err?.status === 503 ||
+    err?.status === 504 ||
+    err?.status === 404 ||
+    err?.status === 400
+  ) {
+    return true;
+  }
   const msg = error instanceof Error ? error.message.toLowerCase() : String(error || '').toLowerCase();
   return (
     msg.includes('timed out') ||
     msg.includes('timeout') ||
+    msg.includes('500') ||
+    msg.includes('502') ||
     msg.includes('503') ||
-    msg.includes('unavailable')
+    msg.includes('504') ||
+    msg.includes('404') ||
+    msg.includes('not found') ||
+    msg.includes('unavailable') ||
+    msg.includes('internal')
   );
 }
 
@@ -1031,16 +1047,22 @@ function mapOffProductRecord(
   p: Record<string, unknown>
 ): Record<string, unknown> {
   const nutr = (p.nutriments as Record<string, unknown>) || {};
-  const brand = String(p.brands || '').trim();
+  const brand = String(p.brands || p.brand_owner || '').trim();
   const manufacturer = String(
     p.manufacturing_places || p.origins || p.brand_owner || ''
   ).trim();
   const ingredientsText = String(p.ingredients_text_en || p.ingredients_text || '').trim();
+  const sodiumG = numOrUndef(nutr['sodium_100g']);
+  const derivedSalt =
+    numOrUndef(nutr['salt_100g']) ??
+    (sodiumG !== undefined ? Math.round(sodiumG * 2.5 * 10) / 10 : undefined);
+  const nutriGrade = String(p.nutriscore_grade || p.nutrition_grades || '').toUpperCase();
+
   const missingFields: string[] = [];
   if (!brand) missingFields.push('Brand');
   if (!ingredientsText) missingFields.push('Ingredients');
   if (numOrUndef(nutr['energy-kcal_100g']) === undefined) missingFields.push('Nutrition');
-  if (!p.nutriscore_grade) missingFields.push('Nutri-Score');
+  if (!nutriGrade) missingFields.push('Nutri-Score');
 
   const fssaiInfo = extractFssaiFromTexts(
     p.emb_codes,
@@ -1053,19 +1075,30 @@ function mapOffProductRecord(
 
   const dataSource = host.includes('in.openfoodfacts')
     ? 'Open Food Facts India'
-    : host.includes('openfoodfacts')
-      ? 'Open Food Facts'
-      : 'Open Products Facts';
+    : host.includes('us.openfoodfacts')
+      ? 'Open Food Facts US'
+      : host.includes('openfoodfacts')
+        ? 'Open Food Facts Global'
+        : host.includes('openbeautyfacts')
+          ? 'Open Beauty Facts'
+          : host.includes('openpetfoodfacts')
+            ? 'Open Pet Food Facts'
+            : 'Open Products Facts';
+
+  const rawCategories = String(p.categories || '').trim();
+  const firstCategory =
+    rawCategories.split(',')[0]?.trim() ||
+    cleanOffTags(p.categories_tags)[0] ||
+    'Packaged Food';
 
   return {
     barcode: variant,
     productName:
-      String(p.product_name || p.generic_name || '').trim() || `Barcode ${variant}`,
+      String(p.product_name || p.product_name_en || p.generic_name || '').trim() || `Barcode ${variant}`,
     brand,
     manufacturer: manufacturer || undefined,
     quantity: String(p.quantity || '').trim(),
-    categories:
-      String(p.categories || 'Packaged Food').split(',')[0]?.trim() || 'Packaged Food',
+    categories: firstCategory,
     imageUrl: (() => {
       const candidate = String(p.image_front_small_url || p.image_url || '').trim();
       return isSafeHttpUrl(candidate) ? candidate : '';
@@ -1074,7 +1107,7 @@ function mapOffProductRecord(
     allergens: cleanOffTags(p.allergens_tags),
     additives: cleanOffTags(p.additives_tags).map((a) => a.toUpperCase()).slice(0, 12),
     labels: cleanOffTags(p.labels_tags).slice(0, 8),
-    nutriScore: String(p.nutriscore_grade || '').toUpperCase(),
+    nutriScore: nutriGrade,
     novaGroup: typeof p.nova_group === 'number' ? p.nova_group : null,
     nutriments: {
       energyKcal100g: numOrUndef(nutr['energy-kcal_100g']),
@@ -1084,11 +1117,84 @@ function mapOffProductRecord(
       sugars100g: numOrUndef(nutr['sugars_100g']),
       fiber100g: numOrUndef(nutr['fiber_100g']),
       proteins100g: numOrUndef(nutr['proteins_100g']),
-      salt100g: numOrUndef(nutr['salt_100g']),
+      salt100g: derivedSalt,
     },
     missingFields,
     sourceUrl: `${host}/product/${encodeURIComponent(variant)}`,
     dataSource,
+    gs1Info: analyzeGs1Barcode(variant),
+    ...(fssaiInfo ? { fssaiInfo } : {}),
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
+function mapUsdaBrandedFoodRecord(
+  variant: string,
+  food: Record<string, unknown>
+): Record<string, unknown> {
+  const rawNutrients = Array.isArray(food.foodNutrients)
+    ? (food.foodNutrients as Array<Record<string, unknown>>)
+    : [];
+  const getNutrient = (id: number, nameFragment?: string): number | undefined => {
+    const match = rawNutrients.find(
+      (n) =>
+        Number(n.nutrientId) === id ||
+        (nameFragment &&
+          String(n.nutrientName || '')
+            .toLowerCase()
+            .includes(nameFragment))
+    );
+    return match ? numOrUndef(match.value) : undefined;
+  };
+
+  const sodiumMg = getNutrient(1093, 'sodium');
+  const saltG = sodiumMg !== undefined ? Math.round((sodiumMg * 2.5) / 10) / 100 : undefined;
+  const brand = String(food.brandName || food.brandOwner || '').trim();
+  const manufacturer = String(food.brandOwner || '').trim();
+  const ingredientsText = String(food.ingredients || '').trim();
+  const fdcId = String(food.fdcId || '').trim();
+  const fssaiInfo = extractFssaiFromTexts(ingredientsText, manufacturer);
+
+  const energyKcal100g = getNutrient(1008, 'energy');
+  const missingFields: string[] = [];
+  if (!brand) missingFields.push('Brand');
+  if (!ingredientsText) missingFields.push('Ingredients');
+  if (energyKcal100g === undefined) missingFields.push('Nutrition');
+  missingFields.push('Nutri-Score');
+
+  return {
+    barcode: variant,
+    productName: sanitizePlainText(food.description || '', 160) || `Barcode ${variant}`,
+    brand: sanitizePlainText(brand, 100),
+    manufacturer: sanitizePlainText(manufacturer, 140) || undefined,
+    quantity: sanitizePlainText(
+      food.packageWeight ||
+        (food.servingSize ? `${food.servingSize} ${food.servingSizeUnit || ''}`.trim() : ''),
+      60
+    ),
+    categories: sanitizePlainText(food.foodCategory || 'Branded Food', 80) || 'Branded Food',
+    imageUrl: '',
+    ingredientsText: sanitizePlainText(ingredientsText, 1200),
+    allergens: [],
+    additives: [],
+    labels: [],
+    nutriScore: '',
+    novaGroup: null,
+    nutriments: {
+      energyKcal100g,
+      fat100g: getNutrient(1004, 'total lipid'),
+      saturatedFat100g: getNutrient(1258, 'fatty acids, total saturated'),
+      carbs100g: getNutrient(1005, 'carbohydrate'),
+      sugars100g: getNutrient(2000, 'sugars'),
+      fiber100g: getNutrient(1079, 'fiber'),
+      proteins100g: getNutrient(1003, 'protein'),
+      salt100g: saltG,
+    },
+    missingFields,
+    sourceUrl: fdcId
+      ? `https://fdc.nal.usda.gov/fdc-app.html#/food-details/${encodeURIComponent(fdcId)}/nutrients`
+      : 'https://fdc.nal.usda.gov/',
+    dataSource: 'USDA FoodData Central',
     gs1Info: analyzeGs1Barcode(variant),
     ...(fssaiInfo ? { fssaiInfo } : {}),
     fetchedAt: new Date().toISOString(),
@@ -1229,16 +1335,17 @@ export function formatGroundedBarcodeProduct(
 /**
  * Multi-source barcode lookup waterfall shared by Node.js and Cloudflare Workers:
  * 1) Local 14-digit FSSAI preliminary structural check (no invented ownership or status)
- * 2) Open Food Facts Global (`world.openfoodfacts.org`) & India (`in.openfoodfacts.org`)
- * 3) Open Products Facts (`world.openproductsfacts.org`)
- * 4) UPCitemdb public trial API (`api.upcitemdb.com`)
+ * 2) Open Food Facts Global, India, US & v0 API mirrors (concurrent)
+ * 3) Open Products Facts, Open Beauty Facts, Open Pet Food Facts & USDA FoodData Central (concurrent)
+ * 4) UPCitemdb open lookup & Wikidata GTIN SPARQL registry (concurrent)
  * 5) Optional public Web Grounding fallback (`groundedLookupFn`) for retail barcodes only
  */
 export async function lookupMultiSourceBarcode(
   rawCode: string,
   userAgent = 'FoodQualityIdentifier/2.0',
   groundedLookupFn?: (code: string, isFssai: boolean) => Promise<Record<string, unknown> | null>,
-  forceFssaiMode = false
+  forceFssaiMode = false,
+  usdaApiKey = 'DEMO_KEY'
 ): Promise<Record<string, unknown> | null> {
   const clean = rawCode.replace(/[^0-9]/g, '').trim();
   if (clean.length < 6 || clean.length > 18) return null;
@@ -1276,23 +1383,21 @@ export async function lookupMultiSourceBarcode(
   }
 
   const variants = buildBarcodeVariants(clean);
+  const variantSet = new Set(variants);
 
-  // Query Global + India Open Food Facts mirrors concurrently per variant
+  // Tier 1: Query Open Food Facts Global, India, US & classic v0 mirrors concurrently per variant
   for (const variant of variants) {
-    const [globalRes, indiaRes] = await Promise.all([
-      fetchJsonSafe(
-        `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(variant)}.json`,
-        userAgent
-      ),
-      fetchJsonSafe(
-        `https://in.openfoodfacts.org/api/v2/product/${encodeURIComponent(variant)}.json`,
-        userAgent
-      ),
+    const encoded = encodeURIComponent(variant);
+    const [globalRes, indiaRes, usRes] = await Promise.all([
+      fetchJsonSafe(`https://world.openfoodfacts.org/api/v2/product/${encoded}.json`, userAgent, 4500),
+      fetchJsonSafe(`https://in.openfoodfacts.org/api/v2/product/${encoded}.json`, userAgent, 4500),
+      fetchJsonSafe(`https://us.openfoodfacts.org/api/v2/product/${encoded}.json`, userAgent, 4500),
     ]);
 
     for (const [host, res] of [
       ['https://world.openfoodfacts.org', globalRes],
       ['https://in.openfoodfacts.org', indiaRes],
+      ['https://us.openfoodfacts.org', usRes],
     ] as const) {
       const p = res.data?.product as Record<string, unknown> | undefined;
       if (res.ok && res.data?.status !== 0 && p) {
@@ -1301,60 +1406,133 @@ export async function lookupMultiSourceBarcode(
     }
   }
 
+  // Tier 2: Query Open Products Facts, Open Beauty Facts, Open Pet Food Facts & USDA FoodData Central concurrently
+  const resolvedUsdaKey = (usdaApiKey || 'DEMO_KEY').trim() || 'DEMO_KEY';
   for (const variant of variants) {
-    const res = await fetchJsonSafe(
-      `https://world.openproductsfacts.org/api/v2/product/${encodeURIComponent(variant)}.json`,
-      userAgent
-    );
-    const p = res.data?.product as Record<string, unknown> | undefined;
-    if (res.ok && res.data?.status !== 0 && p) {
-      return mapOffProductRecord(variant, 'https://world.openproductsfacts.org', p);
-    }
-  }
+    const encoded = encodeURIComponent(variant);
+    const [productsRes, beautyRes, petRes, usdaRes] = await Promise.all([
+      fetchJsonSafe(`https://world.openproductsfacts.org/api/v2/product/${encoded}.json`, userAgent, 4500),
+      fetchJsonSafe(`https://world.openbeautyfacts.org/api/v2/product/${encoded}.json`, userAgent, 4500),
+      fetchJsonSafe(`https://world.openpetfoodfacts.org/api/v2/product/${encoded}.json`, userAgent, 4500),
+      fetchJsonSafe(
+        `https://api.nal.usda.gov/fdc/v1/foods/search?api_key=${encodeURIComponent(resolvedUsdaKey)}&dataType=Branded&query=${encoded}&pageSize=3`,
+        userAgent,
+        4500
+      ),
+    ]);
 
-  for (const variant of variants) {
-    const upcRes = await fetchJsonSafe(
-      `https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(variant)}`,
-      userAgent,
-      5000
-    );
-    const items = Array.isArray(upcRes.data?.items)
-      ? (upcRes.data?.items as Array<Record<string, unknown>>)
+    for (const [host, res] of [
+      ['https://world.openproductsfacts.org', productsRes],
+      ['https://world.openbeautyfacts.org', beautyRes],
+      ['https://world.openpetfoodfacts.org', petRes],
+    ] as const) {
+      const p = res.data?.product as Record<string, unknown> | undefined;
+      if (res.ok && res.data?.status !== 0 && p) {
+        return mapOffProductRecord(variant, host, p);
+      }
+    }
+
+    const usdaFoods = Array.isArray(usdaRes.data?.foods)
+      ? (usdaRes.data?.foods as Array<Record<string, unknown>>)
       : [];
-    const hit = items[0];
-    if (upcRes.ok && hit && (hit.title || hit.brand)) {
-      const images = Array.isArray(hit.images) ? (hit.images as string[]) : [];
-      const desc = String(hit.description || '').trim();
-      const fssaiInfo = extractFssaiFromTexts(desc, hit.brand, hit.title);
-      return {
-        barcode: variant,
-        productName: String(hit.title || '').trim() || `Barcode ${variant}`,
-        brand: String(hit.brand || '').trim(),
-        quantity: String(hit.size || hit.weight || '').trim(),
-        categories:
-          String(hit.category || 'Packaged Food').split('>').pop()?.trim() || 'Packaged Food',
-        imageUrl: (() => {
-          const candidate = String(images[0] || '').trim();
-          return isSafeHttpUrl(candidate) ? candidate : '';
-        })(),
-        ingredientsText: desc,
-        allergens: [],
-        additives: [],
-        labels: [],
-        nutriScore: '',
-        novaGroup: null,
-        nutriments: {},
-        missingFields: ['Ingredients', 'Nutrition', 'Nutri-Score', 'Allergens'],
-        sourceUrl: `https://world.openfoodfacts.org/product/${encodeURIComponent(variant)}`,
-        dataSource: 'UPCitemdb (Open Lookup)',
-        gs1Info: analyzeGs1Barcode(variant),
-        ...(fssaiInfo ? { fssaiInfo } : {}),
-        fetchedAt: new Date().toISOString(),
-      };
+    const exactUsdaHit = usdaFoods.find((f) => {
+      const gtin = String(f.gtinUpc || '').replace(/[^0-9]/g, '').trim();
+      if (!gtin) return false;
+      const gtinVariants = buildBarcodeVariants(gtin);
+      return gtinVariants.some((gv) => variantSet.has(gv));
+    });
+    if (usdaRes.ok && exactUsdaHit) {
+      return mapUsdaBrandedFoodRecord(variant, exactUsdaHit);
     }
   }
 
-  // Live Web & FSSAI Registry Grounding fallback when open catalogs lack this brand/regional SKU
+  // Tier 3: Query UPCitemdb & Wikidata GTIN SPARQL concurrently
+  const sparqlValues = variants.map((v) => `"${v}"`).join(' ');
+  const wikidataUrl =
+    'https://query.wikidata.org/sparql?format=json&query=' +
+    encodeURIComponent(
+      `SELECT ?item ?itemLabel ?brandLabel WHERE { VALUES ?gtin { ${sparqlValues} } ?item wdt:P3962 ?gtin . OPTIONAL { ?item wdt:P1716|wdt:P176 ?brand . } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } LIMIT 1`
+    );
+
+  const [upcFirstRes, wikidataRes] = await Promise.all([
+    fetchJsonSafe(
+      `https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(variants[0])}`,
+      userAgent,
+      4000
+    ),
+    fetchJsonSafe(wikidataUrl, userAgent, 4000),
+  ]);
+
+  const upcItems = Array.isArray(upcFirstRes.data?.items)
+    ? (upcFirstRes.data?.items as Array<Record<string, unknown>>)
+    : [];
+  const upcHit = upcItems[0];
+  if (upcFirstRes.ok && upcHit && (upcHit.title || upcHit.brand)) {
+    const images = Array.isArray(upcHit.images) ? (upcHit.images as string[]) : [];
+    const desc = String(upcHit.description || '').trim();
+    const fssaiInfo = extractFssaiFromTexts(desc, upcHit.brand, upcHit.title);
+    return {
+      barcode: variants[0],
+      productName: String(upcHit.title || '').trim() || `Barcode ${variants[0]}`,
+      brand: String(upcHit.brand || '').trim(),
+      quantity: String(upcHit.size || upcHit.weight || '').trim(),
+      categories:
+        String(upcHit.category || 'Packaged Food').split('>').pop()?.trim() || 'Packaged Food',
+      imageUrl: (() => {
+        const candidate = String(images[0] || '').trim();
+        return isSafeHttpUrl(candidate) ? candidate : '';
+      })(),
+      ingredientsText: desc,
+      allergens: [],
+      additives: [],
+      labels: [],
+      nutriScore: '',
+      novaGroup: null,
+      nutriments: {},
+      missingFields: ['Ingredients', 'Nutrition', 'Nutri-Score', 'Allergens'],
+      sourceUrl: `https://world.openfoodfacts.org/product/${encodeURIComponent(variants[0])}`,
+      dataSource: 'UPCitemdb (Open Lookup)',
+      gs1Info: analyzeGs1Barcode(variants[0]),
+      ...(fssaiInfo ? { fssaiInfo } : {}),
+      fetchedAt: new Date().toISOString(),
+    };
+  }
+
+  const wikiBindings = Array.isArray(
+    (wikidataRes.data?.results as Record<string, unknown> | undefined)?.bindings
+  )
+    ? ((wikidataRes.data?.results as Record<string, unknown>).bindings as Array<Record<string, Record<string, string>>>)
+    : [];
+  const wikiRow = wikiBindings[0];
+  const wikiLabel = wikiRow?.itemLabel?.value?.trim();
+  const wikiItemUri = wikiRow?.item?.value?.trim();
+  if (wikidataRes.ok && wikiLabel && !/^Q\d+$/.test(wikiLabel)) {
+    const wikiBrand = wikiRow?.brandLabel?.value?.trim() || '';
+    return {
+      barcode: clean,
+      productName: sanitizePlainText(wikiLabel, 140),
+      brand: /^Q\d+$/.test(wikiBrand) ? '' : sanitizePlainText(wikiBrand, 100),
+      quantity: '',
+      categories: 'Packaged Product',
+      imageUrl: '',
+      ingredientsText: '',
+      allergens: [],
+      additives: [],
+      labels: [],
+      nutriScore: '',
+      novaGroup: null,
+      nutriments: {},
+      missingFields: ['Ingredients', 'Nutrition', 'Nutri-Score', 'Allergens'],
+      sourceUrl: isSafeHttpUrl(wikiItemUri)
+        ? wikiItemUri!
+        : `https://world.openfoodfacts.org/product/${encodeURIComponent(clean)}`,
+      dataSource: 'Wikidata GTIN Registry',
+      gs1Info: analyzeGs1Barcode(clean),
+      fetchedAt: new Date().toISOString(),
+    };
+  }
+
+  // Tier 4: Live Web & FSSAI Registry Grounding fallback when open catalogs lack this brand/regional SKU
   if (groundedLookupFn) {
     const groundedProduct = await groundedLookupFn(clean, false).catch(() => null);
     if (groundedProduct) {
@@ -1363,6 +1541,89 @@ export async function lookupMultiSourceBarcode(
   }
 
   return null;
+}
+
+/**
+ * Multi-source product name search across Open Food Facts (Global + India)
+ * and USDA FoodData Central Branded catalog. Shared between Node and CF Worker.
+ */
+export async function searchFoodCatalogByName(
+  rawQuery: string,
+  userAgent = 'FoodQualityIdentifier/2.0',
+  usdaApiKey = 'DEMO_KEY'
+): Promise<Array<Record<string, unknown>>> {
+  const cleanQuery = sanitizePlainText(rawQuery, 100);
+  if (cleanQuery.length < 2) return [];
+
+  const encoded = encodeURIComponent(cleanQuery);
+  const resolvedUsdaKey = (usdaApiKey || 'DEMO_KEY').trim() || 'DEMO_KEY';
+  const offFields =
+    'code,product_name,product_name_en,generic_name,brands,brand_owner,manufacturing_places,origins,emb_codes,emb_codes_tags,labels,labels_tags,quantity,categories,categories_tags,image_front_small_url,image_url,ingredients_text,ingredients_text_en,allergens_tags,additives_tags,nutriscore_grade,nutrition_grades,nova_group,nutriments';
+
+  const [offGlobalRes, offIndiaRes, usdaRes] = await Promise.all([
+    fetchJsonSafe(
+      `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=8&fields=${offFields}`,
+      userAgent,
+      5500
+    ),
+    fetchJsonSafe(
+      `https://in.openfoodfacts.org/cgi/search.pl?search_terms=${encoded}&search_simple=1&action=process&json=1&page_size=6&fields=${offFields}`,
+      userAgent,
+      5500
+    ),
+    fetchJsonSafe(
+      `https://api.nal.usda.gov/fdc/v1/foods/search?api_key=${encodeURIComponent(resolvedUsdaKey)}&dataType=Branded&query=${encoded}&pageSize=6`,
+      userAgent,
+      5500
+    ),
+  ]);
+
+  const results: Array<Record<string, unknown>> = [];
+  const seenKeys = new Set<string>();
+
+  const pushUnique = (mapped: Record<string, unknown>) => {
+    const code = String(mapped.barcode || '').trim();
+    const title = String(mapped.productName || '').trim();
+    if (!title || title.startsWith('Barcode ')) return;
+    const dedupeKey = code || title.toLowerCase();
+    if (seenKeys.has(dedupeKey)) return;
+    seenKeys.add(dedupeKey);
+    results.push(mapped);
+  };
+
+  for (const [host, res] of [
+    ['https://in.openfoodfacts.org', offIndiaRes],
+    ['https://world.openfoodfacts.org', offGlobalRes],
+  ] as const) {
+    const products = Array.isArray(res.data?.products)
+      ? (res.data?.products as Array<Record<string, unknown>>)
+      : [];
+    for (const p of products) {
+      const code = String(p.code || '').replace(/[^0-9]/g, '').trim();
+      const name = String(p.product_name || p.product_name_en || p.generic_name || '').trim();
+      if (!code || !name) continue;
+      pushUnique(mapOffProductRecord(code, host, p));
+    }
+  }
+
+  const usdaFoods = Array.isArray(usdaRes.data?.foods)
+    ? (usdaRes.data?.foods as Array<Record<string, unknown>>)
+    : [];
+  for (const f of usdaFoods) {
+    const gtin = String(f.gtinUpc || f.fdcId || '').replace(/[^0-9]/g, '').trim();
+    if (!gtin) continue;
+    pushUnique(mapUsdaBrandedFoodRecord(gtin, f));
+  }
+
+  results.sort((a, b) => {
+    const score = (item: Record<string, unknown>) =>
+      (item.imageUrl ? 2 : 0) +
+      (item.ingredientsText ? 2 : 0) +
+      (item.nutriScore ? 1 : 0);
+    return score(b) - score(a);
+  });
+
+  return results.slice(0, 16);
 }
 
 // ---------------------------------------------------------------------------

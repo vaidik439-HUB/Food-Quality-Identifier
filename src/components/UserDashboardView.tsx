@@ -109,30 +109,30 @@ export const UserDashboardView: React.FC<UserDashboardViewProps> = ({
     <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-          <p className="font-mono text-xs font-medium uppercase tracking-wider text-[#14532D] dark:text-[#34D399]">
+          <p className="font-mono text-xs font-medium uppercase tracking-wider text-[#059669] dark:text-[#34D399]">
             Workspace Overview
           </p>
-          <h1 className="text-2xl sm:text-3xl font-semibold text-[#18201B] dark:text-[#F2F5F2] mt-1">
+          <h1 className="text-2xl sm:text-3xl font-semibold text-[#18201B] dark:text-[#F2F7F4] mt-1">
             {copy.title}
           </h1>
-          <p className="text-sm text-[#526056] dark:text-[#9CAE9E] mt-1">{copy.subtitle}</p>
+          <p className="text-sm text-[#526056] dark:text-[#9EB3A6] mt-1">{copy.subtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => onNavigatePage('scanner')}
-            className="min-h-[40px] px-4 py-2 rounded-[10px] bg-[#14532D] hover:bg-[#0F3F22] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
-            <ScanLine className="w-4 h-4" />
+            <ScanLine className="w-4 h-4 text-[#FEF3C7]" />
             <span>{copy.quickScanBtn}</span>
           </button>
           <button
             type="button"
             onClick={() => onNavigatePage('inventory')}
-            className="min-h-[40px] px-4 py-2 rounded-[10px] bg-white dark:bg-[#121B16] border border-[#DCE2D8] dark:border-[#26352D] hover:bg-[#EFF2EC] dark:hover:bg-[#1A2620] text-xs font-semibold text-[#18201B] dark:text-[#F2F5F2] inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-white dark:bg-[#111C17] border border-[#DCE7E0] dark:border-[#22352C] hover:bg-[#ECFDF5] dark:hover:bg-[#16261E] text-xs font-semibold text-[#18201B] dark:text-[#F2F7F4] inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Archive className="w-4 h-4 text-[#14532D] dark:text-[#34D399]" />
+            <Archive className="w-4 h-4 text-[#059669] dark:text-[#34D399]" />
             <span>{copy.openInventoryBtn}</span>
           </button>
           <button

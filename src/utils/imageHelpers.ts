@@ -49,8 +49,30 @@ export function isProbablyImageFile(file: File): boolean {
   return ALLOWED_IMAGE_MIME_TYPES.has(normalizedType);
 }
 
+async function hasDisallowedMarkupHeader(blob: Blob): Promise<boolean> {
+  try {
+    const slice = blob.slice(0, 256);
+    const bytes = new Uint8Array(await slice.arrayBuffer());
+    let ascii = '';
+    for (let i = 0; i < bytes.length; i += 1) {
+      const c = bytes[i];
+      if (c >= 9 && c <= 126) ascii += String.fromCharCode(c).toLowerCase();
+    }
+    return (
+      ascii.includes('<svg') ||
+      ascii.includes('<html') ||
+      ascii.includes('<!doctype') ||
+      ascii.includes('<script') ||
+      ascii.includes('<?xml')
+    );
+  } catch {
+    return false;
+  }
+}
+
 async function hasImageMagicBytes(blob: Blob): Promise<boolean> {
   try {
+    if (await hasDisallowedMarkupHeader(blob)) return false;
     const slice = blob.slice(0, 12);
     const buf = new Uint8Array(await slice.arrayBuffer());
     if (buf.length < 4) return false;
@@ -183,12 +205,19 @@ export async function fileToEditableDataUrl(
   language: SupportedLanguage = 'en'
 ): Promise<string> {
   validateImageFile(file, language);
-  const validMagic = await hasImageMagicBytes(file);
-  if (!validMagic) {
+  if (await hasDisallowedMarkupHeader(file)) {
     throw new Error(UPGRADE_STRINGS[language].errors.photoFormat);
   }
-  const { canvas } = await decodeBlobToCanvas(file, 1440);
-  return canvas.toDataURL('image/jpeg', 0.9);
+  const validMagic = await hasImageMagicBytes(file);
+  try {
+    const { canvas } = await decodeBlobToCanvas(file, 1440);
+    return canvas.toDataURL('image/jpeg', 0.9);
+  } catch {
+    if (!validMagic) {
+      throw new Error(UPGRADE_STRINGS[language].errors.photoFormat);
+    }
+    throw new Error('Could not decode this photo format in the browser. Try JPG, PNG, or WebP.');
+  }
 }
 
 /**
@@ -200,12 +229,19 @@ export async function fileToCompressedBase64(
   language: SupportedLanguage = 'en'
 ): Promise<{ base64: string; mimeType: string; previewUrl: string; firestoreThumbnailUrl: string }> {
   validateImageFile(file, language);
-  const validMagic = await hasImageMagicBytes(file);
-  if (!validMagic) {
+  if (await hasDisallowedMarkupHeader(file)) {
     throw new Error(UPGRADE_STRINGS[language].errors.photoFormat);
   }
-  const { canvas } = await decodeBlobToCanvas(file, FAST_ANALYSIS_MAX_DIM);
-  return canvasToFastScanPayloads(canvas);
+  const validMagic = await hasImageMagicBytes(file);
+  try {
+    const { canvas } = await decodeBlobToCanvas(file, FAST_ANALYSIS_MAX_DIM);
+    return canvasToFastScanPayloads(canvas);
+  } catch {
+    if (!validMagic) {
+      throw new Error(UPGRADE_STRINGS[language].errors.photoFormat);
+    }
+    throw new Error('Could not decode this photo format in the browser. Try JPG, PNG, or WebP.');
+  }
 }
 
 export async function canvasToFastScanPayloads(
@@ -263,11 +299,13 @@ export async function getCroppedImagePayloads(
     el.src = imageSrc;
   });
 
+  const naturalW = image.naturalWidth || image.width || 640;
+  const naturalH = image.naturalHeight || image.height || 480;
   const rotRad = (rotation * Math.PI) / 180;
   const sin = Math.abs(Math.sin(rotRad));
   const cos = Math.abs(Math.cos(rotRad));
-  const bBoxWidth = Math.max(1, Math.round(image.width * cos + image.height * sin));
-  const bBoxHeight = Math.max(1, Math.round(image.width * sin + image.height * cos));
+  const bBoxWidth = Math.max(1, Math.round(naturalW * cos + naturalH * sin));
+  const bBoxHeight = Math.max(1, Math.round(naturalW * sin + naturalH * cos));
 
   const rotatedCanvas = document.createElement('canvas');
   rotatedCanvas.width = bBoxWidth;
@@ -277,28 +315,20 @@ export async function getCroppedImagePayloads(
 
   rCtx.translate(bBoxWidth / 2, bBoxHeight / 2);
   rCtx.rotate(rotRad);
-  rCtx.translate(-image.width / 2, -image.height / 2);
-  rCtx.drawImage(image, 0, 0);
+  rCtx.translate(-naturalW / 2, -naturalH / 2);
+  rCtx.drawImage(image, 0, 0, naturalW, naturalH);
 
-  const safeW = Math.max(16, Math.round(pixelCrop.width));
-  const safeH = Math.max(16, Math.round(pixelCrop.height));
+  const sx = Math.max(0, Math.min(bBoxWidth - 1, Math.round(pixelCrop.x)));
+  const sy = Math.max(0, Math.min(bBoxHeight - 1, Math.round(pixelCrop.y)));
+  const safeW = Math.max(1, Math.min(bBoxWidth - sx, Math.round(pixelCrop.width)));
+  const safeH = Math.max(1, Math.min(bBoxHeight - sy, Math.round(pixelCrop.height)));
   const cropCanvas = document.createElement('canvas');
   cropCanvas.width = safeW;
   cropCanvas.height = safeH;
   const cCtx = cropCanvas.getContext('2d');
   if (!cCtx) throw new Error('Canvas 2D context is unavailable.');
 
-  cCtx.drawImage(
-    rotatedCanvas,
-    Math.max(0, Math.round(pixelCrop.x)),
-    Math.max(0, Math.round(pixelCrop.y)),
-    safeW,
-    safeH,
-    0,
-    0,
-    safeW,
-    safeH
-  );
+  cCtx.drawImage(rotatedCanvas, sx, sy, safeW, safeH, 0, 0, safeW, safeH);
 
   return canvasToFastScanPayloads(cropCanvas);
 }

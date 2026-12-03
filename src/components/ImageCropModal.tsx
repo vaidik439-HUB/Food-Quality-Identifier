@@ -1,6 +1,7 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Cropper, { type Area } from 'react-easy-crop';
-import { Crop, RotateCw, Check, RefreshCw, Maximize2, X } from 'lucide-react';
+import 'react-easy-crop/react-easy-crop.css';
+import { Crop, RotateCw, Check, RefreshCw, Maximize2, X, AlertTriangle } from 'lucide-react';
 import { motion } from 'motion/react';
 import type { SupportedLanguage } from '../i18n/translations';
 import { V2_STRINGS } from '../i18n/v2Strings';
@@ -39,6 +40,15 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
   const [aspect, setAspect] = useState<number>(4 / 3);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<CropPixelRect | null>(null);
   const [isApplying, setIsApplying] = useState(false);
+  const [cropError, setCropError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCrop({ x: 0, y: 0 });
+    setZoom(1);
+    setRotation(0);
+    setCroppedAreaPixels(null);
+    setCropError(null);
+  }, [imageSrc, open]);
 
   const onCropComplete = useCallback((_croppedArea: Area, areaPixels: Area) => {
     setCroppedAreaPixels({
@@ -51,39 +61,45 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
 
   if (!open || !imageSrc) return null;
 
-  const handleApplyCrop = async () => {
+  const handleUseFull = async () => {
     if (isApplying) return;
     setIsApplying(true);
+    setCropError(null);
     try {
-      const targetRect: CropPixelRect = croppedAreaPixels || {
-        x: 0,
-        y: 0,
-        width: 640,
-        height: 480,
-      };
-      const payloads = await getCroppedImagePayloads(imageSrc, targetRect, rotation);
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Could not decode uploaded photo.'));
+        el.src = imageSrc;
+      });
+      const w = img.naturalWidth || img.width || 640;
+      const h = img.naturalHeight || img.height || 480;
+      const payloads = await getCroppedImagePayloads(
+        imageSrc,
+        { x: 0, y: 0, width: w, height: h },
+        rotation
+      );
       onConfirm(payloads);
+    } catch (err) {
+      setCropError(err instanceof Error ? err.message : 'Unable to prepare this photo. Please try another image.');
     } finally {
       setIsApplying(false);
     }
   };
 
-  const handleUseFull = async () => {
+  const handleApplyCrop = async () => {
     if (isApplying) return;
+    if (!croppedAreaPixels || croppedAreaPixels.width <= 2 || croppedAreaPixels.height <= 2) {
+      await handleUseFull();
+      return;
+    }
     setIsApplying(true);
+    setCropError(null);
     try {
-      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-        const el = new Image();
-        el.onload = () => resolve(el);
-        el.onerror = () => reject(new Error('Image load failed'));
-        el.src = imageSrc;
-      });
-      const payloads = await getCroppedImagePayloads(
-        imageSrc,
-        { x: 0, y: 0, width: img.width || 640, height: img.height || 480 },
-        rotation
-      );
+      const payloads = await getCroppedImagePayloads(imageSrc, croppedAreaPixels, rotation);
       onConfirm(payloads);
+    } catch (err) {
+      setCropError(err instanceof Error ? err.message : 'Unable to crop this photo. Try "Use Full Photo".');
     } finally {
       setIsApplying(false);
     }
@@ -136,6 +152,16 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = ({
             onCropComplete={onCropComplete}
           />
         </div>
+
+        {cropError && (
+          <div
+            role="alert"
+            className="mx-4 mt-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/35 px-3 py-2 text-xs text-rose-900 dark:text-rose-200 flex items-center gap-2"
+          >
+            <AlertTriangle className="w-4 h-4 shrink-0 text-[#B91C1C]" />
+            <span>{cropError}</span>
+          </div>
+        )}
 
         <div className="p-4 sm:p-5 space-y-4 bg-white dark:bg-[#121B16]">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

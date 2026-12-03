@@ -95,6 +95,8 @@ import { ScanHistoryView } from './components/ScanHistoryView';
 import { StorageGuideView } from './components/StorageGuideView';
 import { IngredientLabView } from './components/IngredientLabView';
 import { ResearchCentreView } from './components/ResearchCentreView';
+import { ExploreFoodsView } from './components/ExploreFoodsView';
+import { AboutUsView } from './components/AboutUsView';
 import { UserProfileView } from './components/UserProfileView';
 import { UserSettingsView } from './components/UserSettingsView';
 import { NotFoundView } from './components/NotFoundView';
@@ -151,8 +153,10 @@ const PAGE_TO_PATH: Record<Exclude<AppPage, 'not-found'>, string> = {
   landing: '/',
   scanner: '/scanner',
   results: '/results',
+  explore: '/explore',
   ingredients: '/ingredients',
   research: '/research',
+  about: '/about',
   insights: '/insights',
   assistant: '/assistant',
   login: '/login',
@@ -1608,7 +1612,7 @@ export default function App() {
                       <motion.span
                         layoutId="workspaceTabActiveIndicator"
                         transition={SPRING_SNAPPY}
-                        className="absolute inset-0 rounded-xl bg-[#12382A] dark:bg-[#15803D] shadow-sm -z-0"
+                        className="absolute inset-0 rounded-xl bg-[#059669] dark:bg-[#059669] shadow-sm -z-0"
                         aria-hidden="true"
                       />
                     )}
@@ -1618,8 +1622,8 @@ export default function App() {
                       <span
                         className={`relative z-10 min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[10px] font-bold inline-flex items-center justify-center ${
                           isActive
-                            ? 'bg-[#34D399] text-[#0B110E]'
-                            : 'bg-[#12382A] text-white dark:bg-[#15803D]'
+                            ? 'bg-[#FEF3C7] text-[#92400E]'
+                            : 'bg-[#059669] text-white'
                         }`}
                       >
                         {tab.badge}
@@ -1849,6 +1853,22 @@ export default function App() {
       return renderWorkspace('diagnostics');
     }
 
+    if (currentPage === 'explore') {
+      return (
+        <ExploreFoodsView
+          language={language}
+          isSignedIn={isSignedIn}
+          timezone={userSettings.timezone}
+          storageCondition={activeItem.storageCondition}
+          onRequireSignIn={() => navigatePage('login')}
+          onNavigatePage={navigatePage}
+          onSaveProductToPantry={handleLogToPantry}
+          onRecordScanHistory={handleRecordScanHistory}
+          onOpenInBarcodeScanner={() => handleJumpToWorkspaceTab('scanner', 'barcode')}
+        />
+      );
+    }
+
     if (currentPage === 'ingredients') {
       return (
         <IngredientLabView
@@ -1864,6 +1884,15 @@ export default function App() {
       return (
         <ResearchCentreView
           language={language}
+          onNavigatePage={navigatePage}
+          onOpenMethodology={() => setMethodologyOpen(true)}
+        />
+      );
+    }
+
+    if (currentPage === 'about') {
+      return (
+        <AboutUsView
           onNavigatePage={navigatePage}
           onOpenMethodology={() => setMethodologyOpen(true)}
         />

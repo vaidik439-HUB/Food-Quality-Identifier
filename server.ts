@@ -41,6 +41,7 @@ import {
   sanitizeMultilineText,
   sanitizePlainText,
   scrubSecretsFromText,
+  searchFoodCatalogByName,
   shouldFallbackFromPrimary,
   validateAnalyzeRequest,
   validateAndNormalizeBarcodeVision,
@@ -163,15 +164,23 @@ function verifySignedCsrfToken(token?: string): boolean {
   return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
 }
 
+function normalizeHostValue(raw: string): string {
+  return raw
+    .split(',')[0]
+    .trim()
+    .toLowerCase()
+    .replace(/:(80|443)$/, '');
+}
+
 function isSameOriginOrTrusted(req: Request): boolean {
   const origin = req.headers.origin;
-  if (!origin) return true;
+  if (!origin || origin === 'null') return true;
   try {
-    const originHost = new URL(origin).host;
-    const reqHost = String(req.headers['x-forwarded-host'] || req.headers.host || '');
+    const originHost = normalizeHostValue(new URL(origin).host);
+    const reqHost = normalizeHostValue(String(req.headers['x-forwarded-host'] || req.headers.host || ''));
     if (originHost && reqHost && originHost === reqHost) return true;
     if (process.env.APP_URL) {
-      const appHost = new URL(process.env.APP_URL).host;
+      const appHost = normalizeHostValue(new URL(process.env.APP_URL).host);
       if (originHost === appHost) return true;
     }
   } catch {
@@ -242,21 +251,23 @@ async function generateWithFallback(
         model: PRIMARY_MODEL,
         config: primaryConfig,
       }),
-      9000,
+      12_000,
       PRIMARY_MODEL
     );
     return { ok: true, response, modelUsed: PRIMARY_MODEL, quotaHit: false };
   } catch (primaryErr) {
+    const primaryMsg = scrubSecretsFromText((primaryErr as Error)?.message || 'unknown');
     if (!shouldFallbackFromPrimary(primaryErr)) {
       const quotaHit = isQuotaOrRateLimitError(primaryErr);
       if (quotaHit) {
         await recordUpstreamQuotaExhaustion(rateStore, 60, nowMs);
       }
+      console.warn(`Primary model ${PRIMARY_MODEL} error (no fallback):`, primaryMsg);
       return { ok: false, modelUsed: PRIMARY_MODEL, quotaHit };
     }
 
     console.warn(
-      `Primary model ${PRIMARY_MODEL} unavailable/rate-limited; falling back once to ${LITE_MODEL}.`
+      `Primary model ${PRIMARY_MODEL} unavailable (${primaryMsg}); falling back once to ${LITE_MODEL}.`
     );
 
     try {
@@ -265,7 +276,7 @@ async function generateWithFallback(
           ...params,
           model: LITE_MODEL,
         }),
-        10_000,
+        12_000,
         LITE_MODEL
       );
       return { ok: true, response, modelUsed: LITE_MODEL, quotaHit: false };
@@ -274,6 +285,10 @@ async function generateWithFallback(
       if (quotaHit) {
         await recordUpstreamQuotaExhaustion(rateStore, 60, nowMs);
       }
+      console.warn(
+        `Fallback model ${LITE_MODEL} failed:`,
+        scrubSecretsFromText((liteErr as Error)?.message || 'unknown')
+      );
       return { ok: false, modelUsed: LITE_MODEL, quotaHit };
     }
   }
@@ -787,7 +802,8 @@ export async function createServerApp(options: ServerRuntimeOptions = {}) {
       rawCode,
       'FoodQualityIdentifier/2.0 (NodeServer)',
       groundedLookupFn,
-      forceFssai
+      forceFssai,
+      process.env.USDA_FDC_API_KEY || 'DEMO_KEY'
     );
     res.json({
       found: Boolean(product),
@@ -795,6 +811,24 @@ export async function createServerApp(options: ServerRuntimeOptions = {}) {
       gs1Info: analyzeGs1Barcode(rawCode),
       fssaiInfo: parseFssaiLicense(rawCode),
       product,
+    });
+  });
+
+  app.get('/api/food-search', async (req: Request, res: Response) => {
+    const rawQuery = sanitizePlainText(req.query.q || '', 100);
+    if (rawQuery.length < 2) {
+      res.status(400).json({ error: 'Please enter at least 2 characters to search foods.' });
+      return;
+    }
+    const results = await searchFoodCatalogByName(
+      rawQuery,
+      'FoodQualityIdentifier/2.0 (NodeServer)',
+      process.env.USDA_FDC_API_KEY || 'DEMO_KEY'
+    );
+    res.json({
+      query: rawQuery,
+      count: results.length,
+      results,
     });
   });
 
@@ -985,7 +1019,7 @@ export async function createServerApp(options: ServerRuntimeOptions = {}) {
         });
         res.status(503).json({
           error:
-            'Cloud Gemini Vision is temporarily unavailable and no verified local TensorFlow freshness model is installed.',
+            'Cloud Gemini Vision is temporarily unavailable. Please try again in a moment or use Barcode & Food Search.',
           code: 'AI_UNAVAILABLE',
           edgeModelAvailable: false,
         });
